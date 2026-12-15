@@ -1,0 +1,55 @@
+# Local comparison project, packaged games and test output
+/Godot/
+/Builds/
+/Verification/
+/Tools/Diagnostics/
+/Tools/MaterialLab/
+
+# Unreal Engine and project plugins
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+**/Build/*/FileOpenOrder/
+**/Build/Receipts/
+**/Content/Developers/
+**/Content/Collections/*/Local/
+**/Config/DefaultCrypto.ini
+**/Config/DefaultEncryption.ini
+**/Config/User*.ini
+*.sln
+*.slnx
+*.vcxproj*
+*.suo
+*.opensdf
+*.opendb
+*.VC.db
+*.xcodeproj/
+*.xcworkspace/
+*.pdb
+*.log
+
+# Editor state and temporary source files
+.vs/
+.idea/
+.vscode/
+.cache/
+.codex/
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+*.blend@
+*.tmp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.keystore
