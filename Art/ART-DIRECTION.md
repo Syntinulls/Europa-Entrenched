@@ -37,7 +37,7 @@ Early near-future engineering should feel serviceable with gloved hands. Give ea
 | Painted metal | Chipped ochre enamel, exposed metal at corners, varying roughness | Broad planes and narrow bevel highlights |
 | Rubber and fabric | Seals, compressed folds, reinforced stitching, wet patches | Soft highlights distinct from metal |
 | Glass | Recessed edge, sparse scratches, droplets after surfacing | A narrow reflection clear of the characters |
-| Instruments | Mint phosphor, sharp ticks, restrained glow, amber faults | Stable digits, readable symbols and a visible physical housing |
+| Instruments | Monochrome green phosphor, fixed scanlines, soft bleed around all lit marks | Sharp digit cores, distinctive fault symbols and a visible physical housing |
 
 ### Palette for the first lighting study
 
@@ -51,7 +51,7 @@ These suggested colors describe the intended screen image. Tune against the two 
 | Charcoal rubber | `#202326` |
 | Worn equipment ochre | `#A56D21` |
 | Cabin practical light | `#F2B96C` |
-| Instrument phosphor | `#A0ECCA` |
+| Instrument phosphor | `#65F477` |
 
 **P01-B material trial.** [Ochre enamel base color v01](Textures/P01-Ochre-Enamel-BaseColor-v01.png) is a 1254 × 1254 sRGB study for roughly 22 cm of painted lamp housing. Place the largest uninterrupted section on the upper casing. Keep seams under the grip or gasket. Compare the result under the cabin light and in cool reflected light before extending it to other equipment. UV fit, roughness, normal detail and localized edge wear still need a mesh pass.
 
@@ -64,7 +64,7 @@ First Sound remains a useful technical comparison. Its mesh detail, surface trea
 | Under the hatch | Lamp off, then on | The strobe stays local. The beam reveals the shelf and suspended material without revealing the floor. |
 | Along the ice | Near fracture, receding shelf and open water in one frame | Foreground texture is crisp. The shelf loses contrast gradually and disappears before a visible cutoff. |
 | Wrist raised underwater | Screen on, lamp off, then a slow turn | The glove, shell and glass separate visually. Text stays legible without a glowing silhouette. |
-| Wrist raised in cabin | Same pose after entry | Warm light reveals paint, fabric and wear. The screen remains mint and the viewport stays dark. |
+| Wrist raised in cabin | Same pose after entry | Warm light reveals paint, fabric and wear. The screen remains green and the viewport stays dark. |
 | Rapid turn | Sweep the lamp across the ice and back | No lingering bright trail, abrupt fog boundary or exposure surge reveals distant terrain. |
 
 GPT owns composition, material direction and visual review. Fable owns rendering integration and performance checks. Record comparisons with the build, quality setting, camera location and lamp state. Recheck the lowest supported quality for the same visibility limits.

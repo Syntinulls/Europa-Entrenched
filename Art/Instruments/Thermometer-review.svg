@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 880 356" width="880" height="356">
+  <title>P01 · Body temperature · visor and wrist state references</title>
+  <defs>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#03100a" stroke-width="1.6"/></pattern>
+    <g id="face" fill="none" stroke="#65f477" stroke-width="2.6">
+      <path d="M43 82V10a7 7 0 0 1 14 0v72a10 10 0 1 1-14 0Z" fill="#03160c"/>
+      <path d="M21 19c7-6-5-8 2-15m5 15c7-6-5-8 2-15m5 15c7-6-5-8 2-15" stroke-linecap="round"/>
+      <path d="M25 78v20m-9-15 18 10m-18 0 18-10M21 80l4 4 4-4m-8 16 4-4 4 4" stroke-width="2.3"/>
+      <circle cx="50" cy="89" r="6" fill="#65f477" stroke="none"/>
+    </g>
+    <path id="cap" d="M47 0h6" stroke="#94ff9f" stroke-width="4"/>
+    <path id="up" d="M19 54 27 46 35 54" stroke="#94ff9f" stroke-width="4" fill="none"/>
+    <g id="cold"><use xlink:href="#face"/><path d="M50 73v16" stroke="#65f477" stroke-width="6"/><use xlink:href="#cap" y="73"/></g>
+  </defs>
+  <rect width="880" height="356" fill="#071912"/>
+  <path d="M32 59h816M32 282h816M230 77v185m210 0V77m210 0v185" stroke="#28593e"/>
+  <g font-family="monospace" font-size="16" letter-spacing="2" fill="#94ff9f">
+    <text x="32" y="37">P01   /   BODY TEMPERATURE</text><text x="848" y="37" text-anchor="end">VISOR + WRIST</text>
+    <g text-anchor="middle"><text x="125" y="323">COOLING</text><text x="335" y="323">RECOVERING</text><text x="545" y="323">NEUTRAL</text><text x="755" y="323">OVERHEATING</text></g>
+  </g>
+  <g transform="translate(35 80) scale(1.8)"><use xlink:href="#cold"/><use xlink:href="#up" transform="translate(0 100) scale(1 -1)"/></g>
+  <g transform="translate(245 80) scale(1.8)"><use xlink:href="#cold"/><use xlink:href="#up" y="-6"/><use xlink:href="#up" y="6" opacity=".55"/></g>
+  <g transform="translate(455 80) scale(1.8)"><use xlink:href="#face"/><path d="M50 45v44" stroke="#65f477" stroke-width="6"/><use xlink:href="#cap" y="45"/></g>
+  <g transform="translate(665 80) scale(1.8)"><use xlink:href="#face"/><path d="M50 15v74" stroke="#65f477" stroke-width="6"/><use xlink:href="#cap" y="15"/><use xlink:href="#up" y="-12"/><use xlink:href="#up" opacity=".62"/><use xlink:href="#up" y="12" opacity=".45"/></g>
+  <rect width="880" height="356" fill="url(#scan)" opacity=".34"/>
+</svg>

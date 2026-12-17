@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>ER 07 · Emergence</title>
+<style>body{margin:0;background:#071319}svg{display:block;width:100%;height:auto}#study{display:none}#study:target{display:block}#study:target ~ g{display:none}</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" aria-label="Irregular wet patches spread across the visor, merge into a film and drain from the top down">
+<defs>
+<filter id="wetField" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" filterRes="640 360">
+<feTurbulence type="fractalNoise" baseFrequency=".009 .0065" numOctaves="4" seed="37"/>
+<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"/>
+<feGaussianBlur stdDeviation="1.4"/>
+</filter>
+<rect id="field" width="1280" height="720" filter="url(#wetField)"/>
+<filter id="spread" x="0" y="0" width="100%" height="100%">
+<feComponentTransfer><feFuncA type="linear" slope="22" intercept="-13.6">
+<animate attributeName="intercept" dur="1.5s" repeatCount="indefinite" keyTimes="0;.0174;.0348;.0522;.063;.06956;1" values="-13.6;-11.9;-10.5;-8.9;-6.6;1;1"/>
+</feFuncA></feComponentTransfer>
+</filter>
+<filter id="half" x="0" y="0" width="100%" height="100%">
+<feComponentTransfer><feFuncA type="linear" slope="22" intercept="-10.5"/></feComponentTransfer>
+</filter>
+<mask id="film" mask-type="alpha"><g filter="url(#spread)"><use href="#field"/></g></mask>
+<mask id="sample" mask-type="alpha"><g filter="url(#half)"><use href="#field"/></g></mask>
+<image id="wet" width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-04.png"/>
+<linearGradient id="drop" x2=".3" y2="1"><stop stop-color="#e6f7fa" stop-opacity=".75"/><stop offset=".27" stop-color="#809aa6" stop-opacity=".23"/><stop offset=".73" stop-color="#172b32" stop-opacity=".65"/><stop offset="1" stop-color="#e5be8b" stop-opacity=".52"/></linearGradient>
+<g id="bead"><path d="M0 -11 C-2 -5 -8 0 -6 6 Q-4 12 2 10 C10 9 6 2 0 -11" fill="url(#drop)"/><path d="M-4 0 Q-6 3 -4 6" fill="none" stroke="#cfedf2" stroke-width="1.6"/></g>
+<g id="trail"><path d="M0 0 Q5 34 1 60 T2 146 Q-3 169 2 214" fill="none" stroke="url(#drop)" stroke-width="5"/><use href="#bead" transform="translate(2 214) scale(1.3 1.7)"/></g>
+</defs>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-23.png"/>
+<g id="study"><use href="#wet" mask="url(#sample)"/></g>
+<g visibility="hidden">
+<animate attributeName="visibility" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;.08696;1" values="visible;hidden;hidden"/>
+<use href="#wet" mask="url(#film)"/>
+</g>
+<g>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-05.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.08696;0.10435;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-06.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.10435;0.12174;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-07.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.12174;0.13913;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-08.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.13913;0.15652;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-09.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.15652;0.17391;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-10.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.17391;0.19130;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-11.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.19130;0.20870;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-12.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.20870;0.22609;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-13.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.22609;0.24348;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-14.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.24348;0.26087;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-15.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.26087;0.27826;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-16.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.27826;0.29565;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-17.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.29565;0.31304;1" values="0;1;0;0"/></image>
+<image width="1280" height="720" href="../../Instruments/Runoff-v03/PNG/Frame-18.png" opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.31304;0.33043;1" values="0;1;0;0"/></image>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="1.5s" repeatCount="indefinite" keyTimes="0;.12;.21;.88;.99;1" values="0;0;.85;.85;0;0"/>
+<use href="#bead" transform="translate(95 434) scale(.92 1.1)"/><use href="#bead" transform="translate(183 249) scale(1.3 1.5)"/><use href="#bead" transform="translate(1082 132) scale(.8 1)"/><use href="#bead" transform="translate(1200 343) scale(1.1 1.6)"/>
+<use href="#bead" transform="translate(58 568) scale(.6 .7)"/><use href="#bead" transform="translate(1150 530) scale(.8 .95)"/><use href="#bead" transform="translate(267 74) scale(.55 .8)"/><use href="#bead" transform="translate(995 210) scale(.73 .85)"/>
+<g><animateTransform attributeName="transform" type="translate" dur="1.5s" repeatCount="indefinite" keyTimes="0;.115;.21;.29;.4;1" values="0 0;0 0;0 48;0 271;0 740;0 740"/>
+<use href="#trail" transform="translate(51 134)"/><use href="#trail" transform="translate(179 233) scale(.7 .8)"/><use href="#trail" transform="translate(1080 86) scale(.82 1.3)"/><use href="#trail" transform="translate(1210 288) scale(1 1.1)"/>
+</g></g></svg>

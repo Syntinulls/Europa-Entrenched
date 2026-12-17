@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Failing breath • narrowing field of view</title>
+<defs>
+  <radialGradient id="narrow" cx=".5" cy=".5" r=".39">
+    <stop offset=".23" stop-color="#000" stop-opacity="0"/>
+    <stop offset=".46" stop-color="#000" stop-opacity=".15"/>
+    <stop offset=".72" stop-color="#000" stop-opacity=".81"/>
+    <stop offset="1" stop-color="#000"/>
+  </radialGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#narrow)"/>
+</svg>

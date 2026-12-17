@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Visor drainage • individual drainage paths</title>
+<defs>
+  <radialGradient id="glass" cx=".36" cy=".76" r=".78">
+    <stop stop-color="#c1eafa" stop-opacity=".45"/>
+    <stop offset=".44" stop-color="#789aaf" stop-opacity=".08"/>
+    <stop offset=".85" stop-color="#02141f" stop-opacity=".61"/>
+    <stop offset="1" stop-color="#9dc5d4" stop-opacity=".34"/>
+  </radialGradient>
+  <g id="drop">
+    <path fill="url(#glass)" d="M-7 2Q-8-7 0-10Q6-10 7-1Q9 8 1 9Q-6 10-7 2"/>
+    <path fill="none" stroke="#ecfaff" stroke-width="1.4" stroke-linecap="round" d="M-5 4Q-4 8 1 7"/>
+    <ellipse cx="2" cy="-6" rx="2.1" ry="1.2" fill="#ffedcc"/>
+  </g>
+  <g id="cluster">
+    <use href="#drop"/>
+    <use href="#drop" transform="translate(12 -10) scale(.37)"/>
+    <use href="#drop" transform="translate(-4 -27) scale(.24)"/>
+    <use href="#drop" transform="translate(33 8) scale(.16)"/>
+    <use href="#drop" transform="translate(41 -14) scale(.44)"/>
+    <use href="#drop" transform="translate(27 34) scale(.29)"/>
+  </g>
+</defs>
+<g opacity="0.33" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M172.29 596.16L172.37 602.83L172.33 609.51L172.19 616.18L172.03 622.86L171.87 629.53" stroke="#05151c" stroke-width="3.97" opacity=".44"/>
+<path d="M170.62 597.83L170.66 605.59L170.55 613.35L170.37 621.11L170.18 628.87" stroke="#bbd5dd" stroke-width="0.68" opacity=".62"/>
+<path d="M173.74 603.5L173.69 609.76L173.56 616.02L173.41 622.27L173.26 628.53" stroke="#ffecd0" stroke-width="0.9" opacity=".5"/>
+<path d="M170.4 621.19L170.3 625.19L170.21 629.2" stroke="#d6f3ff" stroke-width="1.02" opacity=".8"/>
+<use href="#drop" transform="translate(171.87 629.53) scale(0.56 0.93)"/>
+<use href="#cluster" transform="translate(161.45 123) scale(0.23)"/>
+</g>
+<g opacity="0.11" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M330.88 494.43L330.87 499.26L330.83 504.1" stroke="#05151c" stroke-width="3.33" opacity=".44"/>
+<path d="M329.45 494.91L329.44 499.41L329.4 503.9" stroke="#bbd5dd" stroke-width="0.57" opacity=".62"/>
+<path d="M332.02 496.55L331.98 503.81" stroke="#ffecd0" stroke-width="0.75" opacity=".5"/>
+<path d="M329.45 501.68L329.43 504" stroke="#d6f3ff" stroke-width="0.86" opacity=".8"/>
+<use href="#drop" transform="translate(330.83 504.1) scale(0.47 0.8)"/>
+<use href="#cluster" transform="translate(317.55 157) scale(0.19)"/>
+</g>
+<g opacity="0.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M1215.93 433.4L1215.54 441.01L1215.18 448.63" stroke="#05151c" stroke-width="2.56" opacity=".44"/>
+<path d="M1214.79 434.17L1214.43 441.24L1214.1 448.32" stroke="#bbd5dd" stroke-width="0.44" opacity=".62"/>
+<path d="M1216.64 436.75L1216.35 442.46L1216.08 448.17" stroke="#ffecd0" stroke-width="0.58" opacity=".5"/>
+<path d="M1214.27 444.82L1214.11 448.47" stroke="#d6f3ff" stroke-width="0.66" opacity=".8"/>
+<use href="#drop" transform="translate(1215.18 448.63) scale(0.36 0.61)"/>
+<use href="#cluster" transform="translate(1205.97 56) scale(0.15)"/>
+</g>
+<g opacity="0.09" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M1235.15 656.12L1235.43 663.1L1235.83 670.07" stroke="#05151c" stroke-width="6.14" opacity=".44"/>
+<path d="M1232.53 656.82L1232.8 663.31L1233.17 669.79" stroke="#bbd5dd" stroke-width="1.06" opacity=".62"/>
+<path d="M1237.37 659.19L1237.61 664.42L1237.92 669.65" stroke="#ffecd0" stroke-width="1.39" opacity=".5"/>
+<path d="M1233.02 666.58L1233.23 669.93" stroke="#d6f3ff" stroke-width="1.58" opacity=".8"/>
+<use href="#drop" transform="translate(1235.83 670.07) scale(0.86 1.47)"/>
+<use href="#cluster" transform="translate(1228.54 -10) scale(0.35)"/>
+</g>
+</svg>

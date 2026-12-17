@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Europa • Breaking the surface</title>
+<style>
+@font-face{font-family:Plex;src:url('../Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf')}
+*{box-sizing:border-box}
+body{max-width:1280px;margin:24px auto;background:#101719;color:#e3e6de;font:16px/1.5 system-ui}
+header,footer{padding:0 16px}
+small,label,a{color:#ffc174;font:14px Plex,monospace}
+h1{font-size:24px;margin:8px 0 16px}
+input{position:absolute;opacity:0}
+input:focus-visible+label{outline:2px solid white}
+label{display:inline-block;border:1px solid #42615b;padding:9px 13px;cursor:pointer;margin-bottom:12px}
+input:checked+label{color:#0a1717;background:#a2f4d2}
+main{position:relative;aspect-ratio:16/9;overflow:hidden;background:#101419 url('../Wear-v02/P01-Blockout.png') center/cover}
+main img{position:absolute;inset:0;width:100%;height:100%}
+.glass{position:absolute;inset:0;box-shadow:inset 0 0 22px 6px #041116cc;border-radius:7% / 13%;outline:80px solid #030a0c}
+.stream{visibility:hidden}
+#impact:checked~main .f1,#cover:checked~main .f5,#pull:checked~main .f11,#drain:checked~main .f16,#beads:checked~main .f20{visibility:visible}
+#off:checked~main .glass{display:none}
+#play:checked~main{--duration:.45s}
+#slow:checked~main:first-of-type,#slow:not(:checked)~main:last-of-type{display:none}
+#slow:checked~main{--duration:1.8s}
+:is(#play,#slow):checked~main .stream{animation:frame calc(var(--duration) / 24) step-end calc(var(--duration) * var(--index) / 24) 1}
+
+:is(#play,#slow):checked~main .glass{animation:clear var(--duration) linear forwards}
+@keyframes frame{from{visibility:visible}to{visibility:hidden}}
+@keyframes clear{0%,72%{opacity:1}100%{opacity:0}}
+footer{color:#b4c7c4}a{margin-right:16px}
+</style>
+<header><small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P01-C &nbsp; / &nbsp; v03</small><h1>Breaking the surface</h1></header>
+<input id="impact" name="stage" type="radio"><label for="impact">01 / Splash</label>
+<input id="cover" name="stage" type="radio"><label for="cover">02 / Full sheet</label>
+<input id="pull" name="stage" type="radio" checked><label for="pull">03 / Pull</label>
+<input id="drain" name="stage" type="radio"><label for="drain">04 / Breakup</label>
+<input id="beads" name="stage" type="radio"><label for="beads">05 / Droplets</label>
+<input id="off" name="stage" type="radio"><label for="off">06 / Clear</label>
+<input id="play" name="stage" type="radio"><label for="play">Play · 0.45 s</label>
+<input id="slow" name="stage" type="radio"><label for="slow">Slow · ¼ speed</label>
+<main aria-label="Water draining from the visor over the cabin reference">
+<img class="stream f0" style="--index:0" src="Runoff-v03/PNG/Frame-00.png" alt="">
+<img class="stream f1" style="--index:1" src="Runoff-v03/PNG/Frame-01.png" alt="">
+<img class="stream f2" style="--index:2" src="Runoff-v03/PNG/Frame-02.png" alt="">
+<img class="stream f3" style="--index:3" src="Runoff-v03/PNG/Frame-03.png" alt="">
+<img class="stream f4" style="--index:4" src="Runoff-v03/PNG/Frame-04.png" alt="">
+<img class="stream f5" style="--index:5" src="Runoff-v03/PNG/Frame-05.png" alt="">
+<img class="stream f6" style="--index:6" src="Runoff-v03/PNG/Frame-06.png" alt="">
+<img class="stream f7" style="--index:7" src="Runoff-v03/PNG/Frame-07.png" alt="">
+<img class="stream f8" style="--index:8" src="Runoff-v03/PNG/Frame-08.png" alt="">
+<img class="stream f9" style="--index:9" src="Runoff-v03/PNG/Frame-09.png" alt="">
+<img class="stream f10" style="--index:10" src="Runoff-v03/PNG/Frame-10.png" alt="">
+<img class="stream f11" style="--index:11" src="Runoff-v03/PNG/Frame-11.png" alt="">
+<img class="stream f12" style="--index:12" src="Runoff-v03/PNG/Frame-12.png" alt="">
+<img class="stream f13" style="--index:13" src="Runoff-v03/PNG/Frame-13.png" alt="">
+<img class="stream f14" style="--index:14" src="Runoff-v03/PNG/Frame-14.png" alt="">
+<img class="stream f15" style="--index:15" src="Runoff-v03/PNG/Frame-15.png" alt="">
+<img class="stream f16" style="--index:16" src="Runoff-v03/PNG/Frame-16.png" alt="">
+<img class="stream f17" style="--index:17" src="Runoff-v03/PNG/Frame-17.png" alt="">
+<img class="stream f18" style="--index:18" src="Runoff-v03/PNG/Frame-18.png" alt="">
+<img class="stream f19" style="--index:19" src="Runoff-v03/PNG/Frame-19.png" alt="">
+<img class="stream f20" style="--index:20" src="Runoff-v03/PNG/Frame-20.png" alt="">
+<img class="stream f21" style="--index:21" src="Runoff-v03/PNG/Frame-21.png" alt="">
+<img class="stream f22" style="--index:22" src="Runoff-v03/PNG/Frame-22.png" alt="">
+<img class="stream f23" style="--index:23" src="Runoff-v03/PNG/Frame-23.png" alt="">
+<div class="glass"></div>
+</main>
+<main aria-label="Water draining from the visor at quarter speed">
+<img class="stream f0" style="--index:0" src="Runoff-v03/PNG/Frame-00.png" alt="">
+<img class="stream f1" style="--index:1" src="Runoff-v03/PNG/Frame-01.png" alt="">
+<img class="stream f2" style="--index:2" src="Runoff-v03/PNG/Frame-02.png" alt="">
+<img class="stream f3" style="--index:3" src="Runoff-v03/PNG/Frame-03.png" alt="">
+<img class="stream f4" style="--index:4" src="Runoff-v03/PNG/Frame-04.png" alt="">
+<img class="stream f5" style="--index:5" src="Runoff-v03/PNG/Frame-05.png" alt="">
+<img class="stream f6" style="--index:6" src="Runoff-v03/PNG/Frame-06.png" alt="">
+<img class="stream f7" style="--index:7" src="Runoff-v03/PNG/Frame-07.png" alt="">
+<img class="stream f8" style="--index:8" src="Runoff-v03/PNG/Frame-08.png" alt="">
+<img class="stream f9" style="--index:9" src="Runoff-v03/PNG/Frame-09.png" alt="">
+<img class="stream f10" style="--index:10" src="Runoff-v03/PNG/Frame-10.png" alt="">
+<img class="stream f11" style="--index:11" src="Runoff-v03/PNG/Frame-11.png" alt="">
+<img class="stream f12" style="--index:12" src="Runoff-v03/PNG/Frame-12.png" alt="">
+<img class="stream f13" style="--index:13" src="Runoff-v03/PNG/Frame-13.png" alt="">
+<img class="stream f14" style="--index:14" src="Runoff-v03/PNG/Frame-14.png" alt="">
+<img class="stream f15" style="--index:15" src="Runoff-v03/PNG/Frame-15.png" alt="">
+<img class="stream f16" style="--index:16" src="Runoff-v03/PNG/Frame-16.png" alt="">
+<img class="stream f17" style="--index:17" src="Runoff-v03/PNG/Frame-17.png" alt="">
+<img class="stream f18" style="--index:18" src="Runoff-v03/PNG/Frame-18.png" alt="">
+<img class="stream f19" style="--index:19" src="Runoff-v03/PNG/Frame-19.png" alt="">
+<img class="stream f20" style="--index:20" src="Runoff-v03/PNG/Frame-20.png" alt="">
+<img class="stream f21" style="--index:21" src="Runoff-v03/PNG/Frame-21.png" alt="">
+<img class="stream f22" style="--index:22" src="Runoff-v03/PNG/Frame-22.png" alt="">
+<img class="stream f23" style="--index:23" src="Runoff-v03/PNG/Frame-23.png" alt="">
+<div class="glass"></div>
+</main>
+<footer><p>Choose a still, then Play or Slow. Water catches at the top, covers the glass and pulls away in uneven strands. The fixed cabin view shows refraction through the wet areas.</p>
+<a href="Visor-review.html">Exposure studies</a><a href="../Audio/P01/Hatch-Roundtrip-Preview-v02.wav">Separate audio reference</a></footer>
+</html>

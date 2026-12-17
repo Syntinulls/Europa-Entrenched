@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Visor drainage • rivulets</title>
+<defs>
+  <linearGradient id="water">
+    <stop stop-color="#ceeafa" stop-opacity=".6"/>
+    <stop offset=".16" stop-color="#0b161e" stop-opacity=".5"/>
+    <stop offset=".43" stop-color="#1c3542" stop-opacity=".08"/>
+    <stop offset=".8" stop-color="#f4e0b8" stop-opacity=".32"/>
+    <stop offset="1" stop-color="#a8d4ec" stop-opacity=".71"/>
+  </linearGradient>
+  <g id="trail">
+    <path fill="url(#water)" d="M0 0C7 36-9 48 1 80S-5 159 4 175Q17 203 4 207C-12 207 1 170-2 153S2 96-3 81C-13 49 4 16 0 0"/>
+    <path fill="none" stroke="#e3f6ff" stroke-width="1.3" opacity=".68" d="M-1 42q-5 11-1 23m2 67-1 20m2 47q0 4 4 4"/>
+    <path fill="none" stroke="#ffedd0" stroke-width="2" opacity=".5" d="M3 85q2 7 1 23m1 75 2 8"/>
+  </g>
+</defs>
+<use href="#trail" transform="translate(67 -18) scale(1.9 1.7)"/>
+<use href="#trail" transform="translate(113 86) scale(-.6 1.1)"/>
+<use href="#trail" transform="translate(196 114) scale(-1.3 1.9)"/>
+<use href="#trail" transform="translate(218 206) scale(.7 .75)"/>
+<use href="#trail" transform="translate(299 -30) scale(.8 .85)"/>
+<use href="#trail" transform="translate(408 57) scale(.65 1.2)"/>
+<use href="#trail" transform="translate(528 121) scale(-.45 .42)"/>
+<use href="#trail" transform="translate(785 24) scale(.63 .78)"/>
+<use href="#trail" transform="translate(871 143) scale(-.82 1.22)"/>
+<use href="#trail" transform="translate(998 -68) scale(1.7 1.8)"/>
+<use href="#trail" transform="translate(1046 123) scale(-.52 .91)"/>
+<use href="#trail" transform="translate(1154 84) scale(-1.2 2.12)"/>
+<use href="#trail" transform="translate(1182 112) scale(.67 1.13)"/>
+<use href="#trail" transform="translate(1238 218) scale(.94 1.42)"/>
+</svg>

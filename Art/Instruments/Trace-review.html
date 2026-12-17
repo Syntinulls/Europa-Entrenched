@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Europa • Finding the pod</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101719;color:#ece9df;margin:4vh auto;padding:0 16px;max-width:940px;font:16px/1.5 system-ui}
+small,h2,summary,a{font:bold 14px monospace;letter-spacing:.07em;color:#ffc075}
+h1{margin:.25em 0}p{color:#afc2c0;max-width:70ch}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+details{background:#182325;border:1px solid #314345}
+summary{cursor:pointer;list-style:none;padding-bottom:14px}
+summary:focus-visible{outline:2px solid #95ecca}
+summary span{margin:0 16px}summary span:after{content:" +";float:right;margin-right:16px}
+details[open] span:after{content:" −"}
+figure{margin:0 0 14px;padding:12px 0 28px;background:radial-gradient(ellipse at 45% 180%,#193238,#030d10 70%)}
+img{display:block;width:min(100%,320px);height:auto;margin:auto;filter:drop-shadow(0 0 3px #59ff6036)}
+details p{margin:0 16px 16px}strong{color:#abf9d5}
+footer{margin-top:26px;border-top:1px solid #314345;padding-top:16px}
+audio{display:block;width:min(100%,430px);margin:16px 0}
+</style>
+<small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P01-D &nbsp; / &nbsp; VISOR</small>
+<h1>Finding the pod</h1>
+<p>Imagine you’re looking up at the top of your visor. Which way would you turn for each signal? Select a trace to reveal the intended bearing.</p>
+<main>
+<details><summary><figure><img src="Trace-Behind.svg" alt="Two half peaks at opposite edges"></figure><span>01 &nbsp; REVEAL BEARING</span></summary><p><strong>Behind you.</strong> Turn either way. The two halves belong to one pulse that wraps around the strip.</p></details>
+<details><summary><figure><img src="Trace-Right.svg" alt="A peak right of center"></figure><span>02 &nbsp; REVEAL BEARING</span></summary><p><strong>To your right.</strong> Turn right until the peak sits between the two center marks.</p></details>
+<details><summary><figure><img src="Trace-Ahead.svg" alt="A peak between the center marks"></figure><span>03 &nbsp; REVEAL BEARING</span></summary><p><strong>Straight ahead.</strong> Hold this heading and look for the strobe as you get closer.</p></details>
+<details><summary><figure><img src="Trace-Left.svg" alt="A peak left of center"></figure><span>04 &nbsp; REVEAL BEARING</span></summary><p><strong>To your left.</strong> Turn left to bring the pulse back to center.</p></details>
+</main>
+<footer>
+<h2>BETWEEN PULSES</h2>
+<figure><img src="Trace-Quiet.svg" alt="Quiet scale without a peak"></figure>
+<p>These stills show the proposed size at 720p. The audio below is a separate listening reference. It starts on the left, crosses center and settles back on course.</p>
+<audio controls preload="none" src="../Audio/P01/Beacon-Return-Preview-v01.wav"></audio>
+<a href="Wrist-review.html">Wrist display</a>
+</footer></html>

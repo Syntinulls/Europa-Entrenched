@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Cold glass • Rime</title>
+<defs>
+  <filter id="grain" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence baseFrequency=".029 .043" numOctaves="5" seed="13" result="rough"/>
+    <feDisplacementMap in="SourceGraphic" in2="rough" scale="87" xChannelSelector="R" yChannelSelector="G" result="cloud"/>
+    <feTurbulence baseFrequency=".44" numOctaves="2" seed="2" result="dust"/>
+    <feComposite in="dust" in2="cloud" operator="in" result="specks"/>
+    <feBlend in="specks" in2="cloud" mode="screen"/>
+  </filter>
+  <g id="twig" fill="#c7efff">
+    <path d="M0-1 32 0 0 1ZM6 0 14-13 8 0 16 12 5 0ZM11 0 23-17 13 0 21 13 11 1ZM17 0 25-9 19 0 25 7ZM23 0 28-5 24 0 30 4Z"/>
+    <path fill="#8fc4d9" d="M14-6 15-14 15-7 22-9ZM12 5 19 8 13 7 13 12ZM19-4 26-6 20-4 20-9Z"/>
+  </g>
+  <g id="fern">
+    <path fill="#d3f4ff" d="M0-2 69-1 104 0 23 2 0 3Z"/>
+    <use href="#twig" transform="translate(8) rotate(-58) scale(1.7)"/>
+    <use href="#twig" transform="translate(13) rotate(56) scale(1.1)"/>
+    <use href="#twig" transform="translate(23) rotate(-54) scale(1.35)"/>
+    <use href="#twig" transform="translate(29) rotate(59) scale(1.42)"/>
+    <use href="#twig" transform="translate(39) rotate(-57) scale(.75)"/>
+    <use href="#twig" transform="translate(43) rotate(52) scale(.96)"/>
+    <use href="#twig" transform="translate(50) rotate(-55) scale(1.13)"/>
+    <use href="#twig" transform="translate(61) rotate(54) scale(.68)"/>
+    <use href="#twig" transform="translate(65) rotate(-60) scale(.65)"/>
+    <use href="#twig" transform="translate(74) rotate(62) scale(.51)"/>
+    <use href="#twig" transform="translate(80) rotate(-58) scale(.35)"/>
+    <use href="#twig" transform="translate(78) scale(.83)"/>
+  </g>
+  <g id="fan">
+    <use href="#fern" opacity=".55" transform="rotate(-33) scale(.65)"/>
+    <use href="#fern" opacity=".43" transform="rotate(41) scale(.7)"/>
+    <use href="#fern" opacity=".38" transform="rotate(15) scale(.78)"/>
+    <use href="#fern" opacity=".64"/>
+  </g>
+  <g id="growth">
+<use href="#fan" transform="translate(4 44) rotate(36) scale(1.1)"/>
+<use href="#fan" transform="translate(114 1) rotate(109) scale(.68)"/>
+<use href="#fan" transform="translate(1 160) rotate(-22) scale(.44)"/>
+<use href="#fan" transform="translate(1 419) rotate(14) scale(.48)"/>
+<use href="#fan" transform="translate(1278 33) rotate(146) scale(.97)"/>
+<use href="#fan" transform="translate(1199 2) rotate(88) scale(.61)"/>
+<use href="#fan" transform="translate(1278 228) rotate(203) scale(.56)"/>
+<use href="#fan" transform="translate(1278 507) rotate(152) scale(.42)"/>
+<use href="#fan" transform="translate(438 720) rotate(-109) scale(.34)"/>
+  </g>
+</defs>
+<g filter="url(#grain)" opacity=".32">
+<g fill="none" stroke="#6194af"><path d="M-3 464V68Q-3 1 95 1H290M932 1H1190Q1280 3 1280 108V280M1280 399V601M362 720H490M761 720H880" stroke-width="31"/></g>
+<use href="#growth"/>
+</g>
+<use href="#growth" opacity=".58"/>
+</svg>

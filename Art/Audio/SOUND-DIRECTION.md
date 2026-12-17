@@ -42,9 +42,9 @@ These are original synthesized trials. Source RMS is about 16 dB below v01. The 
 
 ## P01-E · Suit and hatch audition
 
-**Archive · v01.** Retain this pass for comparison and use the unchanged hardware and cabin cues below. Replace the old breathing pair and timing with v02.
+The current breathing tracks use v02. See the [hatch study](../P01-Impact/Review.html) for the final entry and landing sounds.
 
-[Full cabin-to-water return, 34.5 seconds](P01/Hatch-Roundtrip-Preview-v01.wav) · [Breathing and beacon comparison, 24 seconds](P01/Suit-Return-Preview-v01.wav)
+[Full cabin-to-water return, 34.5 seconds](P01/Hatch-Roundtrip-Preview-v02.wav) · [Breathing and beacon comparison, 24 seconds](P01/Suit-Return-Preview-v02.wav)
 
 These stereo previews compress the timing for listening. Start in the cabin. The seal begins at 4.2 seconds and the waterline passes at 4.9. Breathing accelerates in the middle, slows as the swimmer regains the bearing and gives way to cabin air near 28 seconds. The preview uses the approved reference mix. Play the separate source tracks in Unreal. Leave all preview files out of the runtime package.
 
@@ -54,7 +54,7 @@ These stereo previews compress the timing for listening. Start in the cabin. The
 | [Helmet seal](P01/Helmet-Seal-v01.wav) | Start at closure onset. The latch lands around 0.25 s into the 0.3 s seal. Allow the short tail to play. |
 | [Waterline](P01/Hatch-Waterline-v01.wav) | One movement of water per actual surface crossing. Avoid overlapping full-volume tails on rapid reversals. |
 | [Helmet release](P01/Helmet-Release-v01.wav) | Start when the helmet opens in breathable air. Keep the latch close and let cabin noise return. |
-| [Inhale](P01/Inhale-v01.wav) · [valve](P01/Valve-v01.wav) · [exhale](P01/Exhale-v01.wav) | Center on the listener. Start with a relaxed five-second cycle. Put a quiet valve click just before release. Shorten the gaps with effort, then shorten the breaths. Leave a pause after exhalation. |
+| [Inhale](P01/Inhale-v02.wav) · [exhale](P01/Exhale-v02.wav) | Keep both breaths light and centered. Follow the quiet breathing timing above. |
 | [Lamp switch](P01/Lamp-Switch-v01.wav) | Two-part mechanical click, aligned to the physical switch. |
 | [Wrist raise](P01/Wrist-Raise-v01.wav) | Fabric and cuff movement. The soft stop falls near the end of the 0.2 s gesture. |
 

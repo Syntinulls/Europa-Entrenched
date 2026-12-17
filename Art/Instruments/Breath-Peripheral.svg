@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Empty tank • peripheral dimming</title>
+<defs>
+  <radialGradient id="shade" cx=".5" cy=".5" r=".58">
+    <stop offset=".37" stop-color="#000204" stop-opacity="0"/>
+    <stop offset=".62" stop-color="#000204" stop-opacity=".31"/>
+    <stop offset=".87" stop-color="#000102" stop-opacity=".86"/>
+    <stop offset="1" stop-color="#000" stop-opacity=".98"/>
+  </radialGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#shade)"/>
+</svg>

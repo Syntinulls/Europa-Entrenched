@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Europa • Step 3 review</title>
+<style>
+@font-face{font-family:Plex;src:url('../Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf')}
+*{box-sizing:border-box}body{background:#080f13;color:#e3efee;font:16px/1.55 system-ui;margin:0 auto;padding:4vw 5vw;max-width:1200px}
+a{color:#90dfcc;text-underline-offset:4px}p{color:#afc2c9;max-width:78ch}h1,h2{line-height:1.15;margin:.4em 0}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.04em}
+small,nav,label,figcaption{font:14px/1.6 Plex,monospace;color:#efb76f}nav{display:flex;gap:18px;flex-wrap:wrap}
+section{border-top:1px solid #324249;margin-top:32px;padding-top:24px}figure{margin:0}img,video,audio{width:100%;display:block}video{background:#061115}
+.row,.sounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:18px 0}figcaption{margin:10px 0}audio{height:38px}figure{min-width:0}
+input{accent-color:#8cd7ba}label{margin-right:12px;cursor:pointer}
+#still:checked~.loop,#moving:checked~.pose,#pad:checked~.row .key,#key:checked~.row .pad,#lost:checked~.row .act,#lost:checked~.row .focus{display:none}
+.display{height:212px;display:grid;place-content:center;position:relative;background:radial-gradient(ellipse at 70% 90%,#17405a,#02080e 70%);color:#89ff97;font:16px Plex,monospace;text-shadow:0 1px 2px black,0 0 5px #4def5888}
+.display img{width:26px;display:inline}.display .focus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px}
+.act,.line,.fault{display:flex;align-items:center;gap:10px}.wet .act{position:absolute;left:50%;top:calc(50% + 32px);transform:translateX(-50%);white-space:nowrap}
+.dry{background:#1b1915}.face{position:relative;padding:12px 20px;background:#052009;width:254px;min-height:116px;border:5px solid #655035;outline:2px solid #070904;border-radius:6px}.line{padding-bottom:6px;border-bottom:1px solid #346233;margin-bottom:7px}.fault{color:#aeffb4;margin-bottom:6px}
+.face:after,.wet:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0004 0 1px,transparent 1px 3px);pointer-events:none}
+</style>
+<small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P01 &nbsp; / &nbsp; 03</small>
+<h1>The return swim</h1>
+<p>Approved for integration · 16 December. These are offline studies. Gameplay checks follow integration.</p>
+<nav><a href="#wrist">01 Wrist</a><a href="#signal">02 Signal + voice</a><a href="#display">03 Controls</a><a href="#paint">04 Hull</a></nav>
+<section id="wrist"><small>01 / DIVER</small><h2>Checking the tank</h2>
+<p>The forearm settles at a gentler 6° angle. The glove spans 23% of the view. The screen uses sample readings.</p>
+<input type="radio" name="pose" id="moving" checked><label for="moving">Motion loop</label><input type="radio" name="pose" id="still"><label for="still">Hold pose</label>
+<figure class="loop"><img src="Wrist/Wrist.webp" alt="Animated wrist check"></figure>
+<figure class="pose"><img src="Wrist/Wrist.png" alt="Monitor and angled glove"></figure>
+<a href="../../Verification/P01-Water/Captures/P01-09-wrist-water.png">Previous in-game framing</a> · <a href="Wrist/Wrist.png">Full resolution</a></section>
+<section id="signal"><small>02 / SIGNAL + AUDIO</small><h2>Finding home on low oxygen</h2>
+<p>The diagram places both lamp flashes and the visor peak on the ping. At 6.6 seconds the critical warning starts on the same beat. Listen for the direction of the ping under the warning. The three tank states are accelerated for review.</p>
+<video poster="Signal.png" controls playsinline preload="metadata" src="Signal.mp4"></video>
+<div class="sounds">
+<figure><figcaption>25% · OXYGEN LOW</figcaption><audio controls src="Audio/Helmet-Low.wav"></audio></figure>
+<figure><figcaption>10% · OXYGEN CRITICAL</figcaption><audio controls src="Audio/Helmet-Critical.wav"></audio></figure>
+<figure><figcaption>0 L · OXYGEN DEPLETED</figcaption><audio controls src="Audio/Helmet-Depleted.wav"></audio></figure>
+</div><p>Local synthesized voice for prototype review. <a href="../Instruments/Trace-review.html">Check all four bearings</a></p></section>
+<section id="display"><small>03 / DISPLAYS</small><h2>Hatch and filter</h2>
+<p>Switch inputs or look away. In the cabin, the action stays on the equipment. The filter warning remains even when the player looks away.</p>
+<input id="key" type="radio" name="bind" checked><label for="key">Keyboard</label><input id="pad" type="radio" name="bind"><label for="pad">Controller</label><input id="lost" type="radio" name="bind"><label for="lost">Look away</label>
+<div class="row">
+<div class="display wet"><div class="act"><img class="key" src="Displays/Key-E.png" alt="E"><img class="pad" src="Displays/Pad-X.png" alt="X">ENTER POD</div><img class="focus" src="Displays/Focus.png" alt="Focus"></div>
+<div class="display dry"><div class="face"><div class="line"><img src="Displays/Hatch.png" alt="">LOWER HATCH</div><div class="act"><img class="key" src="Displays/Key-E.png" alt="E"><img class="pad" src="Displays/Pad-X.png" alt="X">EXIT POD</div></div></div>
+<div class="display dry"><div class="face"><div class="line"><img src="Displays/Filter.png" alt="">TANK FILTER</div><div class="fault"><img src="Displays/Alert.png" alt=""> OFFLINE</div><div class="act"><img class="key" src="Displays/Key-E.png" alt="E"><img class="pad" src="Displays/Pad-X.png" alt="X">INSPECT</div></div></div>
+</div><a href="../Instruments/Interaction-review.html">Original layouts and mineral study</a></section>
+<section id="paint"><small>04 / ESCAPE POD</small><h2>Service markings</h2><p>Compare the paint loss along the lettering and the scratches that cross onto the underlying plate.</p>
+<a href="Pod/Compare.png"><img src="Pod/Compare.png" alt="Original and chipped exterior plate"></a>
+<p>The upright panes will use the floor port’s wear treatment in Unreal. A side-by-side glass comparison awaits Fable’s build.</p></section></html>

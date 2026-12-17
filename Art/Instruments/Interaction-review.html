@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Europa • Interaction studies</title>
+<style>
+@font-face{font-family:Plex;src:url('../Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf')}
+*{box-sizing:border-box}
+body{background:#101719;color:#e4e9e3;font:16px/1.5 system-ui;max-width:1000px;margin:4vh auto;padding:0 16px}
+small,label,h2,a{font:14px Plex,monospace;color:#94ff9f}
+h1{font-size:26px;margin:6px 0 12px}
+p{color:#b2c2bd;margin:8px 0 20px}
+label{cursor:pointer;padding:8px 14px;display:inline-block;border:1px solid #48615b;margin:0 0 6px}
+input{position:absolute;opacity:0}
+input:focus-visible+label{outline:2px solid white}
+input:checked+label{background:#a5f3cf;color:#0c1819}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 24px}
+figure{margin:0;height:200px;display:grid;place-content:center;position:relative;background:radial-gradient(ellipse at 35% 25%,#244350,#061218 55%,#02090d);color:#65f477;font:16px Plex,monospace;text-shadow:0 1px 3px black,0 0 6px #49ff544e}
+.wet{border-top:1px solid #436465}
+.wet .focus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px}
+.hint{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.wet .hint{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%)}
+.hint:before{content:"";width:26px;height:26px;background:url('Interaction/Key-E.svg') center/contain no-repeat}
+#pad:checked~main .hint:before{background-image:url('Interaction/Pad-X.svg')}
+.dry{background:radial-gradient(ellipse at 50% 0,#503e2b,#191814 70%);box-shadow:inset 0 0 42px #0008}
+.case{border:5px solid #604423;border-top-color:#a97431;outline:2px solid #140e08;border-radius:8px;padding:9px 18px;box-shadow:0 6px 11px #000b,inset 0 4px 8px #000a;background:linear-gradient(135deg,#06290b,#021005);width:268px}
+.plate{display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:1.5px;padding-bottom:7px;border-bottom:1px solid #328b42}
+.plate img{width:25px}
+.fault{color:#94ff9f;display:flex;align-items:center;gap:12px;font-size:18px;margin-top:8px}
+.fault img{width:24px}
+.dry .hint{margin-top:9px;font-size:15px}
+.dry .hint:before{width:24px;height:24px}
+#idle:checked~main .hint,#idle:checked~main .focus{visibility:hidden}
+footer{border-top:1px solid #314345;padding-top:16px}
+a{margin-right:18px}
+.plate,.fault,.hint,.focus{filter:drop-shadow(0 0 1px #43ed596b) drop-shadow(0 0 4px #43ed5953);mask-image:repeating-linear-gradient(to bottom,#0008 0 1px,#000 1px 3px)}
+</style>
+<small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P01-D</small>
+<h1>Within reach</h1>
+<p>Switch inputs or look away. Each frame shows a detail at the proposed 720p size.</p>
+<input name="device" id="key" type="radio" checked><label for="key">Keyboard</label>
+<input name="device" id="pad" type="radio"><label for="pad">Controller</label>
+<input name="device" id="idle" type="radio"><label for="idle">Look away</label>
+<main>
+<section><h2>01 / UNDER ICE</h2>
+<figure class="wet"><img class="focus" src="Interaction/Focus.svg" alt="Open focus brackets"><div class="hint">INSPECT</div></figure>
+<p>The mineral stays unnamed. The center clears when you turn away.</p></section>
+<section><h2>02 / BELOW THE HATCH</h2>
+<figure class="wet"><img class="focus" src="Interaction/Focus.svg" alt="Open focus brackets"><div class="hint">ENTER POD</div></figure>
+<p>You can also swim straight up through the opening.</p></section>
+<section><h2>03 / DECK CONTROL</h2>
+<figure class="dry"><div class="case"><div class="plate"><img src="Interaction/Hatch.svg" alt="">LOWER HATCH</div><div class="hint">EXIT POD</div></div></figure>
+<p>The control sits on the dry side of the hatch. Leaving requires a deliberate press.</p></section>
+<section><h2>04 / FILTER PANEL</h2>
+<figure class="dry"><div class="case"><div class="plate"><img src="Interaction/Filter.svg" alt="">TANK FILTER</div><div class="fault"><img src="Dials/Alert.svg" alt="">OFFLINE</div><div class="hint">INSPECT</div></div></figure>
+<p>The filter warning stays visible even when the prompt disappears.</p></section>
+</main>
+<footer><a href="Visor-review.html">Visor</a><a href="Wrist-review.html">Wrist</a><a href="../Wear-v02/P01-Blockout.png">Cabin reference</a></footer>
+</html>

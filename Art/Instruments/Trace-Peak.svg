@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="96" viewBox="-30 0 60 48">
+  <title>Pod signal • Peak</title><defs><filter id="glow" x="-25%" y="-40%" width="150%" height="180%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="3.7" result="wide"/>
+<feGaussianBlur in="SourceGraphic" stdDeviation="1.15" result="tight"/>
+<feMerge result="bleed"><feMergeNode in="wide"/><feMergeNode in="tight"/></feMerge>
+<feComponentTransfer in="bleed" result="soft"><feFuncA type="linear" slope="0.70"/></feComponentTransfer>
+<feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="lines" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="3" fill="white"/><rect width="4" height="1" fill="#888"/></pattern><mask id="raster" maskUnits="userSpaceOnUse" x="-30" y="0" width="60" height="48"><rect x="-30" width="60" height="48" fill="url(#lines)"/></mask></defs><g mask="url(#raster)" filter="url(#glow)">
+  <path fill="none" stroke="#65f477" stroke-width="2" stroke-linecap="round" d="M-27 24v2m5-3v4m5-6v8m5-10v12m5-16v20m7-24v28m7-24v20m5-16v12m5-10v8m5-6v4m5-3v2"/>
+</g></svg>

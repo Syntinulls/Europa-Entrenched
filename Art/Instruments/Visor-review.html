@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Europa • Visor readout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Plex;src:url('../Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf')}
+*{box-sizing:border-box}
+body{max-width:1280px;margin:24px auto;background:#101719;color:#e3e6de;font:16px system-ui}
+header,footer{padding:0 15px}h1{font-size:23px;margin:8px 0 20px}
+small,a,label{color:#ffc174;font:14px Plex,monospace}
+label{display:inline-block;padding:8px 12px;cursor:pointer;border:1px solid #425451;margin-bottom:12px}
+input{position:absolute;opacity:0}input:focus-visible+label{outline:2px solid white}
+input:checked+label{color:#0b1917;background:#a1efcd}
+svg{display:block;width:100%}
+text{font-family:Plex,monospace;fill:#65f477;text-anchor:middle}
+.cold,.severe,.swim,.hot,.danger,.empty,.faint,.neutral,.bearing,.drytank,.low{display:none}
+:is(#mild,#return):checked~svg .cold,#return:checked~svg .severe,
+:is(#swim,#heat,#hot):checked~svg .swim,
+:is(#heat,#hot):checked~svg .hot,#hot:checked~svg .danger,
+:is(#empty,#fade):checked~svg .empty,#fade:checked~svg .faint,
+:is(#swim,#empty,#fade,#low):checked~svg .neutral,
+#swim:checked~svg .bearing,input:not(#swim):checked~svg .drytank,
+:is(#mild,#return,#low):checked~svg .low{display:inline}
+svg{background:radial-gradient(ellipse at 48% 47%,#3e5960 0%,#1b363e 14%,transparent 39%),radial-gradient(ellipse at 20% 13%,#234957,transparent 51%),linear-gradient(160deg,#0a2028,#02090e 80%)}
+#fade:checked~svg .rim{opacity:.03}
+#return:checked~svg .rim{stroke:#94cddb;opacity:.35}
+footer{color:#afc2bc;line-height:1.55}a{margin-right:20px}
+</style>
+<header><small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P01-D</small><h1>Inside the visor</h1></header>
+<input type="radio" name="state" id="swim"><label for="swim">01 / Clear</label>
+<input type="radio" name="state" id="mild"><label for="mild">02 / First frost</label>
+<input type="radio" name="state" id="return"><label for="return">03 / Heavy frost</label>
+<input type="radio" name="state" id="heat"><label for="heat">04 / Heat</label>
+<input type="radio" name="state" id="hot" checked><label for="hot">05 / Overheating</label>
+<input type="radio" name="state" id="low"><label for="low">06 / Low tank</label>
+<input type="radio" name="state" id="empty"><label for="empty">07 / Empty</label>
+<input type="radio" name="state" id="fade"><label for="fade">08 / Failing breath</label>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five visor dials with acoustic navigation at the top">
+<defs>
+<g id="Health"><path d="M12 21 3 12C-3 4 8-1 12 7 16-1 27 4 21 12Z" fill="none" stroke="#65f477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Food"><path d="M4 2v6q0 4 4 4t4-4V2M8 2v20M20 22V2q-5 2-5 12h5" fill="none" stroke="#65f477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Water"><path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 16q2 4 6 1" fill="none" stroke="#65f477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Temperature"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v9" fill="none" stroke="#65f477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Alert"><path d="M12 2 23 21H1ZM12 9v5m0 3v.5" fill="none" stroke="#94ff9f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Oxygen"><path d="M2 6l3-3h5l3 3v10l-3 3H5l-3-3ZM16 14q0-3 3-3t3 3q0 2-6 7h6" fill="none" stroke="#65f477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g id="Needle"><path d="M47 49 50 13 53 49Z" fill="#88ff96"/><circle cx="50" cy="50" r="3" fill="#88ff96"/></g>
+<g id="Reserve">  <path transform="rotate(-120 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-115 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-110 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-100 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-95 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-85 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-80 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-70 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-65 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-55 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-50 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-40 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-35 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-25 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-20 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-10 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(0 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(5.000000000000014 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(10 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(20 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(25 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(30 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(35 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(40 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(50 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(55 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(65 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(70 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(75 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(80 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(85 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(90 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(95 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(100 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(105 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(110 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(115 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(120 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/></g>
+<g id="Vital">  <path transform="rotate(-120 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-112.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-97.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-82.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-67.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-52.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-37.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-22.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(-7.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(0 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(7.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(22.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(30 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(37.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(52.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(67.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(75 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(82.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(90 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(97.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(105 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(112.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.68"/>
+  <path transform="rotate(120 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.68"/></g>
+<g id="Thermal">  <path transform="rotate(-120 50 50)" d="M50 4v9" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-112.5 50 50)" d="M50 4v5" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v5" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-97.5 50 50)" d="M50 4v5" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v9" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-82.5 50 50)" d="M50 4v5" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v5" stroke="#43ce55" stroke-dasharray="2 1" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(-67.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-52.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-37.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-22.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(-7.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(0 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(7.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(15 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(22.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(30 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(37.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(45 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(52.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(60 50 50)" d="M50 4v9" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(67.5 50 50)" d="M50 4v5" stroke="#65f477" stroke-width="1.4" opacity="0.96"/>
+  <path transform="rotate(75 50 50)" d="M50 4v5" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(82.5 50 50)" d="M50 4v5" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(90 50 50)" d="M50 4v9" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(97.5 50 50)" d="M50 4v5" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(105 50 50)" d="M50 4v5" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(112.5 50 50)" d="M50 4v5" stroke="#94ff9f" stroke-width="3" opacity="0.96"/>
+  <path transform="rotate(120 50 50)" d="M50 4v9" stroke="#94ff9f" stroke-width="3" opacity="0.96"/></g>
+<filter id="glow" x="-25%" y="-40%" width="150%" height="180%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="3.7" result="wide"/>
+<feGaussianBlur in="SourceGraphic" stdDeviation="1.15" result="tight"/>
+<feMerge result="bleed"><feMergeNode in="wide"/><feMergeNode in="tight"/></feMerge>
+<feComponentTransfer in="bleed" result="soft"><feFuncA type="linear" slope="0.70"/></feComponentTransfer>
+<feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="lines" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="3" fill="white"/><rect width="4" height="1" fill="#888"/></pattern><mask id="raster" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><rect width="1280" height="720" fill="url(#lines)"/></mask>
+</defs>
+<rect class="rim" x="4" y="4" width="1272" height="712" rx="95" fill="none" stroke="#547381" opacity=".23" stroke-width="9"/>
+<g class="cold">
+<image width="1280" height="720" href="Frost-Rime.svg"/>
+<image class="severe" width="1280" height="720" href="Frost-Spread.svg"/>
+</g>
+<image class="hot" width="1280" height="720" href="Heat-Edge.svg"/>
+<image class="danger" width="1280" height="720" href="Heat-Rise.svg"/>
+<image class="empty" width="1280" height="720" href="Breath-Peripheral.svg"/>
+<image class="faint" width="1280" height="720" href="Breath-Narrow.svg"/>
+<image class="bearing" x="480" y="5" width="320" height="48" href="Trace-Left.svg"/>
+<image class="drytank" x="480" y="5" width="320" height="48" href="Trace-Ahead.svg"/>
+<g mask="url(#raster)" filter="url(#glow)">
+<g transform="translate(63 583) scale(1.3)">
+<use href="#Reserve"/>
+<g class="swim">  <path transform="rotate(-120 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-115 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-110 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-100 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-95 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-85 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-80 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-70 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-65 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-55 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-50 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-40 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-35 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-25 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-20 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-10 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(-5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(0 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(5.000000000000014 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(10 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(20 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(25 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(35 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(40 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(50 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(55 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/>
+  <path transform="rotate(60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="2.8"/></g>
+<g class="low">  <path transform="rotate(-120 50 50)" d="M50 4v7" stroke="#94ff9f" stroke-width="2.8"/>
+  <path transform="rotate(-115 50 50)" d="M50 4v7" stroke="#94ff9f" stroke-width="2.8"/>
+  <path transform="rotate(-110 50 50)" d="M50 4v7" stroke="#94ff9f" stroke-width="2.8"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v7" stroke="#94ff9f" stroke-width="2.8"/>
+  <path transform="rotate(-100 50 50)" d="M50 4v7" stroke="#94ff9f" stroke-width="2.8"/></g>
+<use href="#Oxygen" transform="translate(41 28) scale(.75)"/>
+<g font-size="19"><text class="swim" x="44" y="68">184</text><text class="low" x="44" y="68" style="fill:#94ff9f">024</text><text class="empty" x="44" y="68" style="fill:#94ff9f">000</text><text x="71" y="68" font-size="15">L</text></g>
+</g>
+<g transform="translate(193 605)">
+<use href="#Thermal"/>
+<use class="neutral" href="#Needle" transform="rotate(8 50 50)"/>
+<use class="hot" href="#Needle" transform="rotate(93 50 50)"/>
+<use class="cold" href="#Needle" transform="rotate(-93 50 50)"/>
+<use href="#Temperature" x="38" y="57"/>
+</g>
+<g class="low">
+<use href="#Alert" x="79" y="552"/><text x="142" y="570" font-size="16" style="fill:#94ff9f">LOW O₂</text>
+</g>
+<g class="empty">
+<use href="#Alert" x="70" y="552"/><text x="145" y="570" font-size="16" style="fill:#94ff9f">O₂ EMPTY</text>
+</g>
+<g class="hot">
+<use href="#Alert" x="207" y="572"/><text x="260" y="590" font-size="16" style="fill:#94ff9f">HEAT</text>
+</g>
+<g class="cold">
+<use href="#Alert" x="207" y="572"/><text x="260" y="590" font-size="16" style="fill:#94ff9f">COLD</text>
+</g>
+<g transform="translate(928 610) scale(.9)">
+<use href="#Vital"/>
+  <path transform="rotate(-120 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-112.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-97.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-82.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-67.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(0 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(67.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(82.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(90 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(97.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(105 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(112.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(120 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+<use href="#Health" x="38" y="26"/>
+<text x="50" y="74" font-size="22">100</text>
+</g>
+<g transform="translate(1030 610) scale(.9)">
+<use href="#Vital"/>
+  <path transform="rotate(-120 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-112.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-97.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-82.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-67.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(0 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(67.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+<use href="#Food" x="38" y="26"/>
+<text x="50" y="74" font-size="22">082</text>
+</g>
+<g transform="translate(1133 610) scale(.9)">
+<use href="#Vital"/>
+  <path transform="rotate(-120 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-112.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-105 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-97.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-90 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-82.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-75 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-67.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(-7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(0 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(7.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(15 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(22.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(30 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(37.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(45 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(52.5 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+  <path transform="rotate(60 50 50)" d="M50 4v7" stroke="#65f477" stroke-width="4.1"/>
+<use href="#Water" x="38" y="26"/>
+<text x="50" y="74" font-size="22">076</text>
+</g>
+</g>
+</svg>
+<footer><p>Compare 04 and 05 for heat, then 06 through 08 for the return on an empty tank. The light patch stands in for a lamp beam so you can see the loss of peripheral vision. Readings are illustrative.</p>
+<a href="../Visor-P01-v01.png">Approved concept</a><a href="Trace-review.html">Bearing test</a><a href="Wrist-review.html">Wrist display</a></footer></html>

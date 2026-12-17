@@ -6,10 +6,10 @@ Two Windows x64 trials of the same short swim. These are local graphics and trav
 
 ## Play
 
-For matching 1280 × 720 windows with a 120 FPS cap, use [Play Godot](Builds/Play%20Godot.cmd) and [Play Unreal](Builds/Play%20Unreal.cmd). The standalone executables also work directly with engine defaults.
+The [Godot launcher](Builds/Play%20Godot.cmd) remains available locally. The separate Unreal comparison package was retired after P01.
 
 - **Godot 4.7.2 Forward+** — open [Builds/Godot/Europa.exe](Builds/Godot/Europa.exe).
-- **Unreal Engine 5.9** — open [Builds/Unreal/Windows/Europa.exe](Builds/Unreal/Windows/Europa.exe).
+- **Unreal Engine 5.9** — open `Builds/Prototype01-Art/Windows/Europa.exe` directly to select First Sound.
 - Keep each executable next to all of its companion files. Use headphones and keep the display brightness and volume unchanged between runs.
 
 | Action | Keyboard and mouse | Xbox-style controller |

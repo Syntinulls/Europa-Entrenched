@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="96" viewBox="0 0 320 48">
+  <title>Pod signal • Quiet</title><defs><filter id="glow" x="-25%" y="-40%" width="150%" height="180%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="3.7" result="wide"/>
+<feGaussianBlur in="SourceGraphic" stdDeviation="1.15" result="tight"/>
+<feMerge result="bleed"><feMergeNode in="wide"/><feMergeNode in="tight"/></feMerge>
+<feComponentTransfer in="bleed" result="soft"><feFuncA type="linear" slope="0.70"/></feComponentTransfer>
+<feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="lines" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="3" fill="white"/><rect width="4" height="1" fill="#888"/></pattern><mask id="raster" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><rect width="1280" height="720" fill="url(#lines)"/></mask></defs><g mask="url(#raster)" filter="url(#glow)">
+  <g fill="none" stroke="#43ce55">
+    <path opacity=".55" d="M4 16v16m312-16v16M4 25h312"/>
+    <path opacity=".78" stroke-width="2" stroke-dasharray="1 12" d="M17 30h287"/>
+    <path d="M82 30v5m156-5v5M156 6l4 4 4-4m-8 36 4-4 4 4"/>
+  </g>
+  <defs><clipPath id="limits"><rect x="3" width="314" height="48"/></clipPath></defs>
+  <g clip-path="url(#limits)"></g>
+</g></svg>

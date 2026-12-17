@@ -5,6 +5,11 @@
 /Tools/Diagnostics/
 /Tools/MaterialLab/
 
+# Imported from Art/Audio/P01 and Art/P01-Final by Unreal/sound.py and Unreal/art.py
+/Unreal/Content/P01/
+/Unreal/Content/P01Motion/
+/Unreal/Content/P01Type/
+
 # Unreal Engine and project plugins
 Binaries/
 DerivedDataCache/

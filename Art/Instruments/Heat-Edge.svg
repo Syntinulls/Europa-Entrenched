@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Thermal warning • amber perimeter</title>
+<defs>
+  <linearGradient id="band">
+    <stop stop-color="#ffab43" stop-opacity=".42"/>
+    <stop offset=".09" stop-color="#ed7a26" stop-opacity=".27"/>
+    <stop offset=".4" stop-color="#a8471f" stop-opacity=".13"/>
+    <stop offset="1" stop-color="#a93918" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="fade" x2="0" y2="1">
+    <stop stop-color="white" stop-opacity="0"/>
+    <stop offset=".2" stop-color="white"/>
+    <stop offset=".68" stop-color="white" stop-opacity=".86"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <mask id="ends"><rect width="220" height="610" fill="url(#fade)"/></mask>
+  <g id="side" mask="url(#ends)">
+    <rect width="220" height="610" fill="url(#band)"/>
+    <path d="M9 55V555" stroke="#ffad54" stroke-width="2" opacity=".4"/>
+    <path d="M16 90V490" stroke="#ffb267" stroke-width="5" stroke-dasharray="1 9" opacity=".64"/>
+  </g>
+</defs>
+<use href="#side" y="7"/>
+<use href="#side" transform="translate(1280 7) scale(-1 1)"/>
+</svg>

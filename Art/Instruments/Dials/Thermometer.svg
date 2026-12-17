@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="300" height="300">
+  <title>Body temperature · neutral · stationary</title>
+  <g id="face" fill="none" stroke="#65f477" stroke-width="2.6">
+    <path d="M43 82V10a7 7 0 0 1 14 0v72a10 10 0 1 1-14 0Z" fill="#03160c" fill-opacity=".82"/>
+    <path d="M21 19c7-6-5-8 2-15m5 15c7-6-5-8 2-15m5 15c7-6-5-8 2-15" stroke-linecap="round"/>
+    <path d="M25 78v20m-9-15 18 10m-18 0 18-10M21 80l4 4 4-4m-8 16 4-4 4 4" stroke-width="2.3"/>
+  </g>
+  <g id="mercury" fill="#65f477">
+    <circle cx="50" cy="89" r="6"/>
+    <path id="column" d="M47 45h6v44h-6Z"/>
+  </g>
+  <path id="cap" d="M47 45h6" stroke="#94ff9f" stroke-width="4"/>
+</svg>

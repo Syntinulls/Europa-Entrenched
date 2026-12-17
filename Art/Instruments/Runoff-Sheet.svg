@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+<title>Water peeling off the visor</title>
+<defs>
+  <linearGradient id="film" x2="0" y2="1">
+    <stop stop-color="#afdeed" stop-opacity=".14"/>
+    <stop offset=".19" stop-color="#507b8d" stop-opacity=".24"/>
+    <stop offset="1" stop-color="#06192a" stop-opacity=".58"/>
+  </linearGradient>
+  <linearGradient id="light">
+    <stop stop-color="#b7d7e5" stop-opacity=".08"/>
+    <stop offset=".16" stop-color="#fff2cc" stop-opacity=".89"/>
+    <stop offset=".34" stop-color="#adcbd6" stop-opacity=".12"/>
+    <stop offset=".54" stop-color="#c0ebff" stop-opacity=".38"/>
+    <stop offset=".74" stop-color="#fff0ca" stop-opacity=".8"/>
+    <stop offset="1" stop-color="#6598ae" stop-opacity=".15"/>
+  </linearGradient>
+  <filter id="ripples" x="-10%" y="-15%" width="120%" height="130%">
+    <feTurbulence type="fractalNoise" baseFrequency=".016 .005" numOctaves="4" seed="9" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="58" xChannelSelector="R" yChannelSelector="B"/>
+  </filter>
+  <path id="lip" d="M-50 105Q56 168 111 122T189 151C220 235 281 129 312 143S360 99 403 161C444 210 489 197 537 260S677 331 752 231Q791 187 847 199C930 211 961 115 990 120S1027 201 1060 140Q1095 82 1151 133T1340 90V800H-50Z"/>
+</defs>
+<g filter="url(#ripples)">
+  <use href="#lip" fill="url(#film)" stroke="#071820" stroke-opacity=".56" stroke-width="9"/>
+  <use href="#lip" fill="none" stroke="url(#light)" stroke-width="3" y="-4"/>
+  <use href="#lip" fill="none" stroke="url(#light)" stroke-width="1.5" y="6" opacity=".58"/>
+  <path fill="none" stroke="url(#light)" stroke-width="2" opacity=".4" d="M61 170q61-52 97-20t66 46m161-25q75 85 117 76m222 43q41-65 112-68t116-38m64-8q30 26 61-32"/>
+</g>
+</svg>
