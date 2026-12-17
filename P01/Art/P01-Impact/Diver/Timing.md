@@ -30,5 +30,3 @@ Time starts at the key press. The animation uses the nearest frame at 60 fps. Ke
 - Preserve the pose on reversal. Check the visor, grip, air source and cue cancellation on either side of each impact. Avoid doubling the visor movement with standalone helmet actions.
 - [Inspect](../../P01-Final/Diver/Inspect.png) keeps the display low during contact at frame 24. Compare the temperature dial with the mineral playtest view at 720p. Leave identification targets in place.
 - Check both loadouts from behind while crouching and swimming where applicable. The Blender [round trip](../../../Verification/ImpactDiver/measure.py) measured less than 0.001 mm of socket separation across all 14 full and four free-hand clips, and no measurable lamp motion during visor travel. Check material appearance, loaded rig and camera alignment separately in Unreal.
-
-[Pose comparison](../../../Verification/ImpactDiver/Poses.jpg) · [Crouch](../../../Verification/ImpactDiver/Cabin_Crouch-030.png) · [Cruise](../../../Verification/ImpactDiver/Fin_Cruise-000.png) · [Socket measurements](../../../Verification/ImpactDiver/Socket.txt)

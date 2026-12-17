@@ -1,6 +1,6 @@
 # P01-E · Supplemental sound review
 
-The approved first mix remains intact. The director approved all eleven additional cues on 16 December. In-game balance remains open. Start with [Return Study](Return-Study.wav) at the same playback volume as the original [game trip](../../../Verification/P01-Sound/Trip.wav). The study uses the approved ocean layers at unity. It is a studio mix of the new assets and selected existing tracks. The timestamps describe this audition only.
+The approved first mix remains intact. The director approved all eleven additional cues on 16 December. In-game balance remains open. Start with [Return Study](Return-Study.wav). The study uses the approved ocean layers at unity. It is a studio mix of the new assets and selected existing tracks. The timestamps describe this audition only.
 
 | Seconds | Listen for |
 | --- | --- |

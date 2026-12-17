@@ -1,6 +1,6 @@
 # Prototype 01 — The return swim
 
-**Scope approved 15 December 2026** · Design 0.41 · Unreal 5.9 · Windows x64 trial · [Master decisions](EUROPA_ENTRENCHED.md) · [Shared handoff](HANDOFF.md)
+**Scope approved 15 December 2026** · Design 0.41 · Unreal 5.9 · Windows x64 trial · [Master decisions](../EUROPA_ENTRENCHED.md) · [Shared handoff](HANDOFF.md)
 
 **Final Windows build · 17 December 2026, 08:44.** [Local launcher](Builds/Prototype01-Art/Windows/Play%20Prototype%2001.cmd) · [Closeout](HANDOFF.md#prototype-01-closeout) · [Listening page](Art/Audio/P01-Listening.html).
 

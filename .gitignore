@@ -2,13 +2,17 @@
 /Godot/
 /Builds/
 /Verification/
+/P[0-9][0-9]/Builds/
+/P[0-9][0-9]/Verification/*
+!/P[0-9][0-9]/Verification/Approved/
+!/P[0-9][0-9]/Verification/README.md
 /Tools/Diagnostics/
 /Tools/MaterialLab/
 
 # Imported from Art/Audio/P01 and Art/P01-Final by Unreal/sound.py and Unreal/art.py
-/Unreal/Content/P01/
-/Unreal/Content/P01Motion/
-/Unreal/Content/P01Type/
+/P[0-9][0-9]/Unreal/Content/P[0-9][0-9]/
+/P[0-9][0-9]/Unreal/Content/P[0-9][0-9]Motion/
+/P[0-9][0-9]/Unreal/Content/P[0-9][0-9]Type/
 
 # Unreal Engine and project plugins
 Binaries/

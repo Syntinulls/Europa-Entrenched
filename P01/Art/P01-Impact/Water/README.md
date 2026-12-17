@@ -30,4 +30,4 @@ Glass matches the v03 transparent PNG specification at 2560 × 1440, straight al
 
 Plume/Cluster-0…2 are 2048 square RGBA atlases. Read 8 × 8 cells from upper left across each row, 256 square per cell. Play once over roughly 0.9 s. Inset UVs and pad mip levels to avoid neighboring cells. Single-0…3 are individual 256 square bubbles. Pair each with its -N RGB texture as linear tangent normals, positive green down the image, blue toward viewer. Use color alpha for coverage. Vary sprite scale and lamp response while keeping highlights subdued.
 
-Regenerate with Python and Pillow from the project root using `python Art/P01-Impact/Water/render.py plume glass trunk`. The script reads the original v03 PNGs without changing them. Review stills live in [Verification](../../../Verification/ImpactWater/). No in-game verification is implied.
+Regenerate with Python and Pillow from the project root using `python Art/P01-Impact/Water/render.py plume glass trunk`. The script reads the original v03 PNGs without changing them. Review stills live in Verification. No in-game verification is implied.

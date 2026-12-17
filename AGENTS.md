@@ -4,6 +4,10 @@ Read [project responsibilities](EUROPA_ENTRENCHED.md#project-responsibilities) a
 
 GPT manages the project, develops and evaluates ideas with the creative director, maintains the master design document and creates all game assets.
 
+## Standalone prototypes
+
+Follow the director's [prototype layout](README.md#prototype-layout) for every prototype. Work inside its own numbered folder. Keep earlier approved prototypes independent. Record decisions and delivery evidence in that prototype's handoff and link it from the shared handoff. Read both before work begins.
+
 ## Delegation and coordination
 
 For each new project assignment, divide the work into distinct segments before assigning work to fresh agents. Give each agent a specific deliverable, exclusive file ownership, dependencies and reporting checkpoints. Use the smallest team that saves meaningful time for the tokens spent. Start with one agent for a focused assignment and add agents only for independent work that benefits from parallel delivery. Avoid duplicate investigations and overlapping edits.

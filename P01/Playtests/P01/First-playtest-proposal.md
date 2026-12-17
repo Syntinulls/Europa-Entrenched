@@ -25,7 +25,7 @@ Check that a first-time player can work out why to leave and when to return with
 
 ## 3. Make the strobe a close-range cue
 
-At [2.2 m/s cruise](../../HANDOFF.md#mov-01--swimming), 30 seconds covers about 64–66 m including the start. The [mineral](../../Art/P01-Final/Ice/README.md) is only 54 m away, confirmed by the [packaged inspection capture log](../../Verification/P01-Step3/package-step3.txt). At the current 105 m visibility the player can follow the lights for the whole return.
+At [2.2 m/s cruise](../../HANDOFF.md#mov-01--swimming), 30 seconds covers about 64–66 m including the start. The [mineral](../../Art/P01-Final/Ice/README.md) is only 54 m away, confirmed by the packaged inspection capture log. At the current 105 m visibility the player can follow the lights for the whole return.
 
 Trial full brightness through 25 m, smooth falloff through 50 m and no visible lamp core, halo or reflected pulse at 50 m or beyond. Use actual separation from the pod. A player who pauses beside the hatch should still see the lights. Preserve the 4.4 s clock, acoustic range, visor trace and overall water clarity.
 

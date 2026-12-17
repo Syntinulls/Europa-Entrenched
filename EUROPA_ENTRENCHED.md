@@ -6,7 +6,7 @@ Revision 0.41 · 15 December 2026 · Prototype development
 
 **Current engine** Unreal Engine 5.9 · PC · [Decision D08](#engine-comparison)
 
-**Current milestone** M1 feasibility complete. The director approved [Prototype 01 · The return swim](PROTOTYPE_01.md) on 17 December. [Closeout and carryover](HANDOFF.md#prototype-01-closeout). Prototype 02 has not started.
+**Current milestone** M1 feasibility complete. The director approved [Prototype 01 · The return swim](P01/PROTOTYPE_01.md) on 17 December. [Closeout and carryover](P01/HANDOFF.md#prototype-01-closeout). Prototype 02 has not started.
 
 > You are the only person beneath Europa's ice. Your escape pod can keep you alive. Getting home means leaving its light behind.
 
@@ -217,7 +217,7 @@ Enter the pod through its single underside hatch in one quick, continuous motion
 
 **Movement tests**
 
-**15 December · Partial evidence.** The [first traversal report](HANDOFF.md#mov-01-mov-02-and-mov-05--first-technical-delivery) and [packaged results](Verification/P01/results.txt) support continuing to SUR-09. All 58 scripted checks passed with temporary geometry and muted audio. Keep movement work open through uncoached play, physical controller checks, load and current tests and a visible body in the hatch. The [review](HANDOFF.md#gpt-review-and-next-delivery) sets trial defaults.
+**15 December · Partial evidence.** The [first traversal report](P01/HANDOFF.md#mov-01-mov-02-and-mov-05--first-technical-delivery) supports continuing to SUR-09. All 58 scripted checks passed with temporary geometry and muted audio. Keep movement work open through uncoached play, physical controller checks, load and current tests and a visible body in the hatch. The [review](P01/HANDOFF.md#gpt-review-and-next-delivery) sets trial defaults.
 
 - [ ] MOV-01 — Tune acceleration, braking, banking, vertical effort and recovery. Compare equal-distance level, vertical and steeply pitched swims on both input types. Test ordinary and excessive loads in still water and currents.
 - [ ] MOV-02 — Test the bottom hatch and air cave transitions in both directions with a full pack and low oxygen. Check hands, visible body, visor, sound and breathing source. Verify a quick reversal cannot leave the visor open underwater.
@@ -250,7 +250,7 @@ Enter the pod through its single underside hatch in one quick, continuous motion
 - Replenishing tank reserves requires a powered, functional oxygen filtration system. The pod cannot refill tanks until filtration is repaired. Power loss interrupts replenishment.
 - Certain flora and fauna supply oxygen directly in small amounts. These encounters prolong an expedition. A player out in the ocean should still need to return to shelter for a full refill.
 - Physical exertion increases oxygen use. Sprinting trades breathing reserves for gradual warmth. Larger tanks, improved equipment and vehicles extend the time a player can stay out.
-- **Helmet warnings.** A robotic female voice announces “Oxygen low”, “Oxygen critical” and “Oxygen depleted”. A descending warning precedes low oxygen and a longer, more urgent sequence precedes critical oxygen. Preserve the visual equivalents for muted play. [P01 audio review](HANDOFF.md#helmet-warning-studies) tracks the proposed timing.
+- **Helmet warnings.** A robotic female voice announces “Oxygen low”, “Oxygen critical” and “Oxygen depleted”. A descending warning precedes low oxygen and a longer, more urgent sequence precedes critical oxygen. Preserve the visual equivalents for muted play. [P01 audio review](P01/HANDOFF.md#helmet-warning-studies) tracks the proposed timing.
 
 **Proposed distinction for testing.** Treat entering a powered shelter as ending the current expedition. A vehicle can conserve tank oxygen while occupied or contribute a finite onboard reserve. Test how either option affects the need for remote shelters. Decide which constructed interiors qualify for full recovery and how vehicle reserves recharge.
 
@@ -429,7 +429,7 @@ Introduce the seven physical conditions across Erebus through distinct encounter
 - [ ] SUR-08b — Compare a direct route and a leisurely one with identical events, stable vitals and no active treatment. After temporary symptoms pass, verify identical base and current severity. Repeat during a long shelter stay. Confirm repeated minor incidents never raise the minimum.
 - [ ] SUR-08c — Run a multi-session playtest over several hours. Revisit a familiar swim before and after a major event with the same gear and pace. Measure oxygen use and breathing recovery. Record when players first notice a difference without prompting, and whether it changes how they plan later dives.
 - [ ] SUR-06 — Test hybrid recovery, including retained injuries, cargo loss, spent items and saved progress. Verify each ordinary death raises Trauma once, with no duplicated items, drops or permanent loss of required progression.
-- [x] SUR-09 — Test cold, heat and exhausted oxygen separately with full health. Verify complications precede collapse, exposure causes no direct health loss and rescue remains possible before blackout. [Packaged scripted verification](HANDOFF.md#sur-09--survival-verification) passed twice. Hands-on balance and readability remain open under QA-05.
+- [x] SUR-09 — Test cold, heat and exhausted oxygen separately with full health. Verify complications precede collapse, exposure causes no direct health loss and rescue remains possible before blackout. [Packaged scripted verification](P01/HANDOFF.md#sur-09--survival-verification) passed twice. Hands-on balance and readability remain open under QA-05.
 - [ ] SUR-10 — Observe two meals and two drinks during the first hour. Test a missed sample and a late cave return. Record time spent provisioning, ration reserves and time left on the panel. Verify both deprivation effects worsen if ignored.
 - [ ] SUR-11 — Verify temporary relief wears off without erasing the injury, effective treatment resolves the correct condition and minor recovery never cures major injuries.
 - [ ] SUR-07 — Define cell damage, failure warnings and replacement for structures and vehicles. Test recovery without routine recharging. Define pressure limits, suit damage consequences and recovery options at depth. Decide separately whether fatigue needs a mechanic.
@@ -785,13 +785,13 @@ Target roughly one focused gathering expedition per significant early item. Shar
 
 **Confirmed.** Anchor the interface in physical equipment. Use the lettering, dials and signal traces of 1980s computer consoles. The starting helmet displays only vital dials, the directional pod signal, warning symbols and contextual interaction prompts. Keep the center clear. Place charge indicators on the held device where possible. Advanced helmets can add instrumentation.
 
-Use dials for health, food, hydration and oxygen. A single center reading can show the current value. Show oxygen as remaining volume so players can learn their consumption rate. Use the [vertical thermometer](Art/P01-Instruments.md#step-4--body-temperature) on visor and wrist. Its cap shows current body temperature and one to three chevrons show the direction and rate of change. Reassess the shape in P02 if needed. Removing the helmet removes the entire visor display. A dedicated control raises a wrist monitor for checking vitals at any time, underwater or in air.
+Use dials for health, food, hydration and oxygen. A single center reading can show the current value. Show oxygen as remaining volume so players can learn their consumption rate. Use the [vertical thermometer](P01/Art/P01-Instruments.md#step-4--body-temperature) on visor and wrist. Its cap shows current body temperature and one to three chevrons show the direction and rate of change. Reassess the shape in P02 if needed. Removing the helmet removes the entire visor display. A dedicated control raises a wrist monitor for checking vitals at any time, underwater or in air.
 
-**Approved aesthetic.** [Starter visor study](Art/Visor-P01-v01.png). Early technology from a near-future civilization. All in-world electronic displays use [monochrome green phosphor](Art/P01-Instruments.md) with strong stationary scanlines and soft CRT bleed around every bright mark. Warnings use symbols, wording and brightness. Place oxygen and temperature low left, three smaller dials low right, directional waveform above. Example readings are illustrative. Keep critical readings legible through frost.
+**Approved aesthetic.** [Starter visor study](P01/Art/Visor-P01-v01.png). Early technology from a near-future civilization. All in-world electronic displays use [monochrome green phosphor](P01/Art/P01-Instruments.md) with strong stationary scanlines and soft CRT bleed around every bright mark. Warnings use symbols, wording and brightness. Place oxygen and temperature low left, three smaller dials low right, directional waveform above. Example readings are illustrative. Keep critical readings legible through frost.
 
-**D44a · Approved wrist monitor.** The [wrist study](Art/Wrist-P01-v01.png) establishes a substantial forearm-mounted instrument with a worn ochre housing, recessed physical controls and a phosphor screen. The player lifts the device into view to read it. Fallout is a reference for the physical presence of a wearable computer. Keep Europa's own marine instruments and suit design.
+**D44a · Approved wrist monitor.** The [wrist study](P01/Art/Wrist-P01-v01.png) establishes a substantial forearm-mounted instrument with a worn ochre housing, recessed physical controls and a phosphor screen. The player lifts the device into view to read it. Fallout is a reference for the physical presence of a wearable computer. Keep Europa's own marine instruments and suit design.
 
-Show a single rate on the [wrist monitor](Art/Instruments/Wrist-review.html). Place tank depletion in L/min directly below remaining volume. Display 0.0 L/min whenever the player breathes independently of the tank. Omit the air-source label and use the upper screen space for the oxygen dial and thermometer.
+Show a single rate on the [wrist monitor](P01/Art/Instruments/Wrist-review.html). Place tank depletion in L/min directly below remaining volume. Display 0.0 L/min whenever the player breathes independently of the tank. Omit the air-source label and use the upper screen space for the oxygen dial and thermometer.
 
 #### D45 · Equipment and conditions
 
@@ -837,9 +837,9 @@ Mapping is a major exploration activity. Link each step to devices and structure
 
 ### Art and animation
 
-**D07a · Game-wide visual target.** Follow the approved [visor and wrist references](Art/ART-DIRECTION.md) throughout the game. Use semi-realistic modeling and textured materials, near-black water, blue-grey light scattered through underwater fog, warm cabin lighting and restrained instrument glow. First Sound established feasibility. Its geometry, textures, lighting colors and water clarity do not set the production standard.
+**D07a · Game-wide visual target.** Follow the approved [visor and wrist references](P01/Art/ART-DIRECTION.md) throughout the game. Use semi-realistic modeling and textured materials, near-black water, blue-grey light scattered through underwater fog, warm cabin lighting and restrained instrument glow. First Sound established feasibility. Its geometry, textures, lighting colors and water clarity do not set the production standard.
 
-The [v02 industrial studies](Art/P01-Gallery.html) are the approved reference for player technology throughout the game, including vehicles and structures. Shape equipment around gloved operation, impact protection and field repairs. Show moderate wear where hands, boots and tools make contact. Follow the [industrial construction guidance](Art/ART-DIRECTION.md#industrial-construction). Terrain models, surface textures and living organisms remain open for separate refinement.
+The [v02 industrial studies](P01/Art/P01-Gallery.html) are the approved reference for player technology throughout the game, including vehicles and structures. Shape equipment around gloved operation, impact protection and field repairs. Show moderate wear where hands, boots and tools make contact. Follow the [industrial construction guidance](P01/Art/ART-DIRECTION.md#industrial-construction). Terrain models, surface textures and living organisms remain open for separate refinement.
 
 **Confirmed.** GPT creates all visual assets, using Blender for 3D models. Keep editable source files alongside game exports. Record export requirements with Fable before integration.
 
@@ -854,12 +854,12 @@ The [v02 industrial studies](Art/P01-Gallery.html) are the approved reference fo
 
 ### Sound and music
 
-**D07b · Open water.** Build an immense, dark space through very low, slowly shifting water rumble, soft currents and rare distant movements of uncertain origin. Keep the acoustic environment natural and detailed even when the equipment looks retro. See the [sound guide and original listening study](Art/Audio/SOUND-DIRECTION.md).
+**D07b · Open water.** Build an immense, dark space through very low, slowly shifting water rumble, soft currents and rare distant movements of uncertain origin. Keep the acoustic environment natural and detailed even when the equipment looks retro. See the [sound guide and original listening study](P01/Art/Audio/SOUND-DIRECTION.md).
 
 **Confirmed.** GPT creates all music and sound effects. The opening requires alarms, stressed machinery, tremors, the unexplained wail and the violent transition to isolation.
 
-- [x] AUD-01 — [Sound guide](Art/Audio/SOUND-DIRECTION.md) defines pod air, suit interior, open water, distance, direction, obstruction and changes of space.
-- [ ] AUD-02 — Create and integrate loops and variations for machinery, hatches, breathing, movement, life support, alarms, equipment, gathering, crafting, building, combat and interface feedback. [First prototype mix](Art/Audio/P01-Listening.html) integrated with eight offline checks passed. Listening approval and live device testing remain open.
+- [x] AUD-01 — [Sound guide](P01/Art/Audio/SOUND-DIRECTION.md) defines pod air, suit interior, open water, distance, direction, obstruction and changes of space.
+- [ ] AUD-02 — Create and integrate loops and variations for machinery, hatches, breathing, movement, life support, alarms, equipment, gathering, crafting, building, combat and interface feedback. [First prototype mix](P01/Art/Audio/P01-Listening.html) integrated with eight offline checks passed. Listening approval and live device testing remain open.
 - [ ] AUD-03 — Create biome beds, ice movement, creature calls, predator cues and the opening sequence. Verify useful sounds remain intelligible when alarms, music and threats overlap.
 - [ ] AUD-04 — Compose original music for approved narrative beats and exploration states. Define where silence belongs. Test transitions, looping, interruption, death and reload.
 - [ ] AUD-05 — Decide whether dialogue or recordings are voiced. If approved, plan scripts, performance rights, editing, localization, subtitles and integration.
@@ -950,7 +950,7 @@ Terms reviewed 14 December 2026. Recheck the applicable agreement at adoption, f
 - [ ] QA-02 — Test a fresh start through escape on each supported platform. Include minimum gear, heavy building, early discoveries, missed clues, exhausted resources and repeated deaths.
 - [ ] QA-03 — Test saving and quitting during critical transitions, near hazards, after building and before the ending. Verify old saves, corrupt data recovery, storage exhaustion and cloud conflicts if applicable.
 - [ ] QA-04 — Profile dense biomes, long sessions, rapid traversal and large bases. Compare worst-case frame times, memory growth and loads with TECH-02 budgets.
-- [ ] QA-05 — M1 closed with [one player response](Playtests/P01/Results.csv). Continue uncoached tests at M2 and beta. Record first safe return, reasons for deaths, navigation failures, fear versus frustration, downtime and objective comprehension. Retest changes.
+- [ ] QA-05 — M1 closed with [one player response](P01/Playtests/P01/Results.csv). Continue uncoached tests at M2 and beta. Record first safe return, reasons for deaths, navigation failures, fear versus frustration, downtime and objective comprehension. Retest changes.
 - [ ] QA-08 — Time a fast first clear and an optional-content run. Log pod departures, returns, maintenance time, session breaks and late-game travel. Check D06 without introducing real-time gates or padding.
 - [ ] QA-09 — Test each D05 dependency across multiple outings and verify the ending still works when optional aids are skipped.
 - [ ] QA-06 — Complete accessibility, localization, audio, display and controller passes on packaged builds. Verify settings persist across restarts.
@@ -1061,12 +1061,12 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 | D49 | 2026-12-15 | Confirmed | First-person model sway follows mouse movement. Test tuning and controller parity in Prototype 01. |
 | D50 | 2026-12-15 | Future concept | Player-installed lines between surfaces enable high-speed transit. Scope and mechanics remain open. |
 | P01 | 2026-12-15 | Approved | Begin The Return Swim under the approved prototype scope and starter visor aesthetic. |
-| P01 Step 4 | 2026-12-17 | Complete | Director approved the final thermometer and close-range beacon. [Closeout](HANDOFF.md#prototype-01-closeout). |
-| P01 Step 3 | 2026-12-16 | Complete | Director approved the 21:23 build with reticle prompts in both environments. [Report and review](HANDOFF.md#step-3--fable-report). QA-05 remains open. |
+| P01 Step 4 | 2026-12-17 | Complete | Director approved the final thermometer and close-range beacon. [Closeout](P01/HANDOFF.md#prototype-01-closeout). |
+| P01 Step 3 | 2026-12-16 | Complete | Director approved the 21:23 build with reticle prompts in both environments. [Report and review](P01/HANDOFF.md#step-3--fable-report). QA-05 remains open. |
 | D44a | 2026-12-15 | Approved | Wrist monitor v01 establishes the physical design for Prototype 01. Fit and readability remain to be tested. |
 | D07a | 2026-12-15 | Confirmed | The approved instrument concepts set the overall visual fidelity, color and industrial design of the game. Prioritize underwater fog, light falloff and material response in the first comparison. |
-| D07b | 2026-12-15 | Approved | [Erebus Open Water v01](Art/Audio/P01/Erebus-Open-Water-v01.wav) establishes the scale and unease of the ocean. Verify both qualities in the gameplay mix. |
+| D07b | 2026-12-15 | Approved | [Erebus Open Water v01](P01/Art/Audio/P01/Erebus-Open-Water-v01.wav) establishes the scale and unease of the ocean. Verify both qualities in the gameplay mix. |
 
 ### Next review
 
-Review the [P01 carryover](HANDOFF.md#prototype-01-closeout) before setting the scope for P02. Give the player a reason to venture out and return. Preserve the uncertainty of navigating home.
+Review the [P01 carryover](P01/HANDOFF.md#prototype-01-closeout) before setting the scope for P02. Give the player a reason to venture out and return. Preserve the uncertainty of navigating home.

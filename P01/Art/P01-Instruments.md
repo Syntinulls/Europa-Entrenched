@@ -77,7 +77,7 @@ The [comparison](Instruments/Visor-review.html) holds the readings steady across
 
 ## Interaction prompts
 
-**Final placement approved · 16 December 2026.** [Packaged cabin captures](../Verification/P01-Step3/Reticle/Packaged.png) supersede the earlier cabin studies. Physical controller validation remains open.
+**Final placement approved · 16 December 2026.** The [final prompt decision](../HANDOFF.md#directors-prompt-decision--16-december) supersedes the earlier cabin studies. Physical controller validation remains open.
 
 [Compare keyboard, controller and loss of focus](Instruments/Interaction-review.html). These are crops at 720p. The [five transparent layers](Instruments/Interaction/) include focus brackets, E and X glyphs, a hatch symbol and a filter symbol. Use the existing [warning triangle](Instruments/Dials/Alert.svg) for the offline filter. Supply the text separately for localization.
 
