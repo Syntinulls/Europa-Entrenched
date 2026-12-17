@@ -2,7 +2,7 @@
 
 **Scope approved 15 December 2026** · Design 0.41 · Unreal 5.9 · Windows x64 trial · [Master decisions](../EUROPA_ENTRENCHED.md) · [Shared handoff](HANDOFF.md)
 
-**Final Windows build · 17 December 2026, 08:44.** [Local launcher](Builds/Prototype01-Art/Windows/Play%20Prototype%2001.cmd) · [Closeout](HANDOFF.md#prototype-01-closeout) · [Listening page](Art/Audio/P01-Listening.html).
+**Final Windows build · 17 December 2026, 10:22.** [Local launcher](Builds/Prototype01-Hatch-Fix/Windows/Play%20Prototype%2001.cmd) · [Closeout](HANDOFF.md#prototype-01-closeout) · [Listening page](Art/Audio/P01-Listening.html).
 
 **Can a new player leave the last visible light, recognize when to turn back and find the hatch using the helmet alone?** Aim for a 5–10 minute excursion. A successful return should bring relief, followed by the realization that breathing cabin air has left the tank nearly empty.
 

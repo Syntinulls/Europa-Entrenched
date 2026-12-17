@@ -61,7 +61,7 @@ if ($Step -in 'All','Package','Repack') {
     if ($Step -eq 'Repack') {$flags=@('-build','-skipcook')}
     & "$batch\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -unattended -platform=Win64 -clientconfig=Development @flags -stage -pak -archive "-archivedirectory=$dest" -nodebuginfo -nocompileeditor -utf8output
     if ($LASTEXITCODE) {throw "Packaging failed ($LASTEXITCODE)"}
-    # Europa.exe alone still opens First Sound. Prototype 01 is selected by its game mode alias.
+    # Europa.exe alone opens Prototype 01 as well. The launcher adds the window size.
     $play = '@echo off', 'start "" /D "%~dp0" "%~dp0Europa.exe" "/Engine/Maps/Entry?game=P01" -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 120" %*'
     Copy-Item (Join-Path $PSScriptRoot 'Art\Fonts\IBM-Plex-Mono\OFL.txt') (Join-Path $dest 'Windows\IBM Plex Mono license.txt')
     Set-Content -Path (Join-Path $dest 'Windows\Play Prototype 01.cmd') -Value $play -Encoding ascii

@@ -4,7 +4,7 @@ A first-person underwater survival game beneath the ice on Europa. The director 
 
 - [Master design document and production checklist](../EUROPA_ENTRENCHED.md)
 - [First Sound controls and comparison notes](../FIRST_SOUND.md)
-- [Launch the approved Windows build](Builds/Prototype01-Art/Windows/Play%20Prototype%2001.cmd) · [Art gallery](Art/P01-Review.html) · [Approval record](Verification/README.md)
+- [Launch the approved Windows build](Builds/Prototype01-Hatch-Fix/Windows/Play%20Prototype%2001.cmd) · [Art gallery](Art/P01-Review.html) · [Approval record](Verification/README.md)
 - [Unreal project](Unreal/Europa.uproject)
 - [Editable Blender scene](Art/Europa.blend)
 
@@ -13,18 +13,18 @@ A first-person underwater survival game beneath the ice on Europa. The director 
 Install Unreal Engine 5.9, Visual Studio with a compatible MSVC C++ toolchain, the Windows SDK and the .NET Framework 4.8 SDK. From this P01 folder, run the following in PowerShell with your Unreal installation path.
 
 ```powershell
-./Build-Unreal.ps1 -Engine "C:\Program Files\Epic Games\UE_5.9" -Archive Prototype01-Art
+./Build-Unreal.ps1 -Engine "C:\Program Files\Epic Games\UE_5.9" -Archive Prototype01-Hatch-Fix
 ```
 
 To compile only the editor target, pass `-Step Editor`. The build script uses paths relative to this directory. Keep the project, art and script together when moving the folder.
 
 ## Prototype 01 · The return swim
 
-Use the P01 launcher to play [The return swim](PROTOTYPE_01.md). The executable defaults to First Sound when opened directly. The Git repository contains source and documentation. Windows packages and the Godot comparison remain local.
+Use the P01 launcher to play [The return swim](PROTOTYPE_01.md). Opening `Europa.exe` directly starts it too. The Git repository contains source and documentation. Windows packages and the Godot comparison remain local.
 
-Launch `Builds/Prototype01-Art/Windows/Play Prototype 01.cmd`, or pass the map and mode yourself: `Europa.exe "/Engine/Maps/Entry?game=P01"`. Controls, measurements and open issues are recorded in the [shared handoff](HANDOFF.md).
+Launch `Builds/Prototype01-Hatch-Fix/Windows/Play Prototype 01.cmd`, or pass the map and mode yourself: `Europa.exe "/Engine/Maps/Entry?game=P01"`. Controls, measurements and open issues are recorded in the [shared handoff](HANDOFF.md).
 
-Add `-ReturnTest` for the scripted trial. It drives the real keyboard, mouse and controller bindings through one walk, hatch crossing, swim and return, then measures oxygen and temperature and takes each exposure to its rescue and blackout. It writes `P01 PASS` and `P01 FAIL` lines to the log, saves `P01-*.png` screenshots and exits after about nine minutes. Physical devices are ignored while it runs. `-RenderOffscreen -nosound` keeps it out of the way. `-ReturnQuiet` skips the screenshots. `-ReturnFrom=swim`, `sway`, `return` or `survival` skips ahead, `assets` checks the diver, hatch, mineral and route collision alone, `look` repeats the cameras of the approved pictures, `suit` photographs the diver from outside with the helmet drawn, `surface` photographs the splash in both directions, `impact` times the hatch crossing against GPT's table and reverses it at eight points, `pane` photographs the floor window, `water` checks the underwater haze, beam, pod lights and tint on the arms, `arrows` checks the thermometer and its moving arrows, `step4` adds the lamps fading with distance and the swim home by the trace alone, `step3` checks the bearing trace, prompts, pod displays, wrist check and oxygen voices, `readout` checks the wrist and visor dials against the simulation and looks down at the suit, and `-ReturnFrom=idle` only stands in the cabin for a minute and counts slow frames. Not every trial is needed for every build. See the [testing rule](HANDOFF.md#testing-rule--16-december). To run it without packaging, build with `-Step Editor` and start `UnrealEditor-Cmd.exe` with the project, the same map argument and `-game`.
+Add `-ReturnTest` for the scripted trial. It drives the real keyboard, mouse and controller bindings through one walk, hatch crossing, swim and return, then measures oxygen and temperature and takes each exposure to its rescue and blackout. It writes `P01 PASS` and `P01 FAIL` lines to the log, saves `P01-*.png` screenshots and exits after about nine minutes. Physical devices are ignored while it runs. `-RenderOffscreen -nosound` keeps it out of the way. `-ReturnQuiet` skips the screenshots. `-ReturnFrom=swim`, `sway`, `return` or `survival` skips ahead, `assets` checks the diver, hatch, mineral and route collision alone, `look` repeats the cameras of the approved pictures, `suit` photographs the diver from outside with the helmet drawn, `surface` photographs the splash in both directions, `impact` times the hatch crossing against GPT's table and checks that pressing the button again changes nothing, `pane` photographs the floor window, `water` checks the underwater haze, beam, pod lights and tint on the arms, `arrows` checks the thermometer and its moving arrows, `step4` adds the lamps fading with distance and the swim home by the trace alone, `step3` checks the bearing trace, prompts, pod displays, wrist check and oxygen voices, `readout` checks the wrist and visor dials against the simulation and looks down at the suit, and `-ReturnFrom=idle` only stands in the cabin for a minute and counts slow frames. Not every trial is needed for every build. See the [testing rule](HANDOFF.md#testing-rule--16-december). To run it without packaging, build with `-Step Editor` and start `UnrealEditor-Cmd.exe` with the project, the same map argument and `-game`.
 
 Swim, sway, hatch, oxygen and temperature tuning can be overridden without recompiling under `[/Script/Europa.ReturnMovement]`, `[/Script/Europa.ReturnDiver]` and `[/Script/Europa.ReturnVitals]` in `Unreal/Config/DefaultGame.ini`. The property names are in [Return.h](Unreal/Source/Europa/Return.h) and [Vitals.h](Unreal/Source/Europa/Vitals.h).
 

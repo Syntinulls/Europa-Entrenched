@@ -28,7 +28,7 @@ class UTexture2D;
 class USpotLightComponent;
 struct FReturnRoute;
 
-// Prototype 01 · The return swim. Launch with ?game=P01. First Sound (Dive.h) stays the default mode.
+// Prototype 01 · The return swim. The default mode, also ?game=P01. First Sound is in Dive.h.
 // Layout of the approved pod and Barrens (P01-A), in cm. X outbound, Y right, Z up, origin on the deck at the hatch centre.
 namespace P01
 {

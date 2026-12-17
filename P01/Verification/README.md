@@ -1,6 +1,6 @@
 # P01 · Approved evidence
 
-The director approved the **17 December 2026, 08:44** Windows package. The [closeout](../HANDOFF.md#prototype-01-closeout) records the ZIP checksum, test results and limits. The 08:20 package was tested. Only the arrow timing changed at 08:44 and the director waived a rerun.
+The director approved the **17 December 2026, 10:22** Windows package. It replaces the approved 08:44 package and adds three fixes: the flashlight ghost, the hatch rim flicker and the hatch button during a crossing. The pictures below predate those fixes. The [closeout](../HANDOFF.md#prototype-01-closeout) records the ZIP checksum, test results and limits. The 08:20 package was tested. Only the arrow timing changed at 08:44 and the director waived a rerun.
 
 | Reference | What it shows |
 | --- | --- |

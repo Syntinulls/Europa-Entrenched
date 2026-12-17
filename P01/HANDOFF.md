@@ -6,15 +6,70 @@ The [master design document](../EUROPA_ENTRENCHED.md) holds design decisions and
 
 ### Prototype 01 closeout
 
-**Step 4 complete.** The director approved the 08:44 Windows build. The [arrows report](#temperature-arrows-and-gauge-position--fable-report) supersedes the single-arrow design below. [Final gauge reference](Verification/Approved/Packaged-summary.png) · [Strobe distances](Verification/Approved/Strobe.png). The lamp fades from 12 to 35 m. The muted scripted return succeeded. The [first player response](Playtests/P01/Results.csv) predates the revisions. No second player score is claimed.
+**Current build: 10:22.** On 17 December the director approved the [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) and asked for it to be archived and committed. It adds the flashlight ghost, hatch rim and hatch button fixes to the 08:44 build and replaces it.
 
-Fable verified the 08:20 package and corrected a stale wrist check in the editor. The director waived repeating the trials for the 08:44 light timing change. GPT verified all 43 files in the local archive against the package by SHA-256, excluding generated Saved data. The archive was checked without launching a second copy.
+**Step 4 complete.** The director first approved the 08:44 Windows build. The [arrows report](#temperature-arrows-and-gauge-position--fable-report) supersedes the single-arrow design below. [Final gauge reference](Verification/Approved/Packaged-summary.png) · [Strobe distances](Verification/Approved/Strobe.png). The lamp fades from 12 to 35 m. The muted scripted return succeeded. The [first player response](Playtests/P01/Results.csv) predates the revisions. No second player score is claimed.
 
-- **Launcher** — `Builds/Prototype01-Art/Windows/Play Prototype 01.cmd`
-- **Local ZIP** — `Builds/Europa-Entrenched-Prototype-01-2026-12-17.zip` (426,608,524 bytes)
-- **SHA-256** — `6B5295E92525FE98C2853D87AA0D3A91440E1FF766B8DA054385CDB01A58F0CD`
+Fable verified the 08:20 package and corrected a stale wrist check in the editor. The director waived repeating the trials for the 08:44 light timing change. Fable verified all 43 files in the current archive against the 10:22 package by SHA-256, excluding generated Saved data. The archive was not launched. At the director's request the earlier packages and ZIP were deleted from `Builds/`.
+
+- **Launcher** — `Builds/Prototype01-Hatch-Fix/Windows/Play Prototype 01.cmd`
+- **Local ZIP** — `Builds/Europa-Entrenched-Prototype-01-2026-12-17-v2.zip` (419,907,605 bytes)
+- **SHA-256** — `0D7C1070F2F173DECAD9104C4B3DD32508D8DF7A7060E38851343A5B13CDEF10`
 
 **Carry forward.** P02 should give players a reason to leave and return. Physical controller testing, additional input glyphs, listening to the oxygen voice in the game mix and resolving commercial voice rights remain open. Keep Zira for this prototype per the director. No P02 work has begun. Older build paths and intermediate reviews below are historical records. Only the [approved references](Verification/README.md), production inputs and written summaries have been retained. The current package and Godot comparison are local.
+
+### Hatch rim flicker and repeated presses · Fable report
+
+17 December, 10:40 · MOV-02, WORLD-04, QA-05. Both reported by the director after the ghost fix. Fixed and packaged. **Approved by the director on 17 December.** This build includes the ghost fix below.
+
+**Play it:** `Builds/Prototype01-Hatch-Fix/Windows/Play Prototype 01.cmd`, built 17 December at 10:22.
+
+**Picture, taken in the editor:** [rim before (top) and after](Verification/Hatch-rim/Before-and-after.png), four views about 1 cm apart in each row. It stays local.
+
+- **Flicker, cause.** In the delivered pod, the black `Skirt` around the bottom of the opening shares its inner and lower faces exactly with the metal `Trunk` behind it. The trunk shares faces with the deck slabs in the same way. The two surfaces took turns on screen as the view moved.
+- **Flicker, fix.** [art.py](Unreal/art.py) corrects this on import. The skirt comes out by 2 mm, so it always shows, and the trunk ends under the slabs. GPT's source files are unchanged.
+- **E during a crossing** used to turn the diver back. Now a crossing always finishes. E or X does nothing, and no prompt shows, until the plates have closed, 0.4 s after arrival. Swimming up into the opening still brings the diver in at any time.
+
+| Check, on the 10:22 package | Result |
+| --- | --- |
+| `Europa.exe` opened directly | 22 of 22 |
+| Hatch impact, with ten single presses and two bursts during crossings | 66 of 66 |
+| Pacing | 22 of 22, 120 fps in all seven views |
+| Prompts, displays and voices (`step3`) | 103 of 103 |
+| Full scripted trial | 240 of 240 |
+| Crossing sounds, in the editor | 36 of 36 |
+
+The sound row covers the crossings and voices. The steady ocean, beacon and breathing recordings were left out because nothing in them changed. After packaging I corrected one step of the sound test in the source. The packaged game differs from the source only in that test step.
+
+**For GPT**
+
+1. **Design change, by the director.** A crossing can no longer be reversed. This replaces "Preserve reversal" in the answers to the movement questions, the "reverse a crossing" control and the quick reversal test in MOV-02 in the [master document](../EUROPA_ENTRENCHED.md). Please update them.
+2. **Pod source.** Please separate these faces in the next pod export. The import correction can then go.
+3. **Archive and commit are done.** Fable did both at the director's request. The [closeout](#prototype-01-closeout) holds the new ZIP and checksum. Changed since the ghost fix: `Unreal/Source/Europa/Return.cpp`, `Unreal/Source/Europa/ReturnTest.cpp`, `Unreal/art.py`, `README.md` and this file.
+
+### Flashlight ghost fix · Fable report
+
+17 December, 10:00 · WORLD-04, QA-05. Found and fixed after closeout. The director saw the ghost on every run on a second PC. **The result on that PC has not been recorded yet.** The [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) includes this fix and replaced the 09:52 package, which has been deleted.
+
+**Build:** packaged 17 December at 09:52. From this build on, `Europa.exe` opens Prototype 01 too.
+
+**Pictures, taken in the editor:** [before and after](Verification/Flashlight-ghost/Before-and-after.png) · [fast turns at 30 fps with the fix](Verification/Flashlight-ghost/Fixed-at-30-fps.png). These stay local.
+
+- **Cause.** Unreal's volumetric fog blends 90% of the previous frame's lit water into each new one. It allows for the turning view but not for a lamp that turns with it, so the old beam stays behind as a copy. At 120 fps it fades almost at once. At low or uneven frame rates it shows clearly, which fits a slower PC.
+- **Fix.** Two settings in [DefaultEngine.ini](Unreal/Config/DefaultEngine.ini): `r.VolumetricFog.HistoryWeight=0` and `r.VolumetricFog.Jitter=0`. Leave `TemporalReprojection` and `HistoryMissSupersampleCount` alone. Changing either logs an engine error at startup.
+- **Result.** No ghost in sweeps at 30 fps or at 2560 × 1440. With near-identical settings, 17 approved views at rest matched the old ones to within 0.4 of 255 levels on average. It costs about 0.25 ms of graphics time a frame.
+- **`Europa.exe` opened First Sound** because that was still the default mode. The default is now Prototype 01. First Sound's code is unchanged and can still be opened with `"/Engine/Maps/Entry?game=/Script/Europa.DiveMode"`.
+- **The 120 fps limit** came only from the launcher, and switching to full screen removed it. It is now also a game setting in `DefaultGameUserSettings.ini`. A copy of the game that already has saved settings keeps its own value.
+
+| Check, on the 09:52 package | Result |
+| --- | --- |
+| `Europa.exe` opened directly | 21 of 21, in Prototype 01, at 120 fps |
+| Hatch impact | 59 of 59 |
+| Pacing | 21 of 21, 120 fps in all seven views |
+
+**Not checked:** the second PC itself, a switch to full screen during play, and First Sound with the new fog settings. The sweep test was temporary and is not in the source.
+
+Changed files: `Unreal/Config/DefaultEngine.ini`, `Unreal/Config/DefaultGameUserSettings.ini` (new), `Build-Unreal.ps1` (a comment), `README.md` and this file.
 
 ### Temperature arrows and gauge position · Fable report
 
@@ -50,6 +105,8 @@ The checks ran on the 08:20 package. The 08:44 package differs only in the pace 
 - The reaching wrist never covers the gauge in its new place.
 
 #### Flashlight afterimage · closed, not reproduced
+
+**Reopened and fixed the same day.** See the [ghost fix](#flashlight-ghost-fix--fable-report).
 
 The director once saw a flickering afterimage at the upper left of the flashlight's circle while turning. It was gone after a restart. One attempt with fast sweeps in six places did not show it, and the session logs held no graphics errors. The director closed it as a possible Unreal or PC artifact. **Rule from the director: only reproducible issues are fixed.** Reopen it if it is seen again.
 

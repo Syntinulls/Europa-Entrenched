@@ -62,6 +62,8 @@ struct FReturnRoute
     double Foretold=-1, Wrong=0, Lurch=0, LurchMost=0, SagMost=0, Stray=0;
     FVector JointWas[3]={FVector::ZeroVector,FVector::ZeroVector,FVector::ZeroVector}, EyeWas=FVector::ZeroVector;
     int32 Cloudy=0;                         // frames with water before the eye long after leaving it
+    double HeadWas=0;
+    int32 BackTurns=0;                      // crossings that changed direction on the way
     int32 Calm=0;                           // frames to pass over after a test moved the diver by hand
     TMap<FString,double> When;              // seconds from the key press to each event of one crossing
     bool bPanesWere=false;
@@ -373,14 +375,14 @@ void FReturnRoute::Hatch()
     Do([this]{ Shot(TEXT("05-below")); });
     Wait(.3f);
 
-    // Reversals. Sixteen interruptions at uneven moments, alternating keyboard and controller, restarting
-    // a crossing from whichever side it ends on.
+    // Sixteen presses at uneven moments of crossings, alternating keyboard and controller, starting the next
+    // crossing from whichever side the last one ends on.
     Do([this]{ Flips=0; NextFlip=0; Turns=0; });
     Steps.Add([this](float T)
     {
         const bool bCrossing=D->Place==EReturnPlace::Hatch;
         if (!bCrossing && Flips>=16) return true;
-        if (T>60) { Check(false,TEXT("reversal burst finished")); return true; }
+        if (T>60) { Check(false,TEXT("button burst finished")); return true; }
         if (!bCrossing) FaceAt(HatchPoint());
         if ((bCrossing || D->bTarget) && T>=NextFlip && CanTap())
         {
@@ -392,8 +394,8 @@ void FReturnRoute::Hatch()
     });
     Do([this]
     {
-        Check(Breaches==0,FString::Printf(TEXT("%d reversals: the eye was never under water with the helmet open (%d breaches)"),Flips,Breaches));
-        Note(FString::Printf(TEXT("hatch  reversal burst ended in the %s"),D->Place==EReturnPlace::Cabin?TEXT("cabin"):TEXT("water")));
+        Check(Breaches==0,FString::Printf(TEXT("%d presses in crossings: the eye was never under water with the helmet open (%d breaches)"),Flips,Breaches));
+        Note(FString::Printf(TEXT("hatch  button burst ended in the %s"),D->Place==EReturnPlace::Cabin?TEXT("cabin"):TEXT("water")));
     });
     Until(TEXT("come back inside with the controller"),10,[this]
     {
@@ -862,7 +864,7 @@ void FReturnRoute::Survival()
     });
     Steps.Add([this](float T)
     {
-        // Ten reversals around the waterline on the nearly empty tank.
+        // Crossings around the waterline on the nearly empty tank, with ten presses during them.
         const bool bCrossing=D->Place==EReturnPlace::Hatch;
         if (D->OnTank()) Samples++;
         if ((!bCrossing && Flips>=10) || T>60) return true;
@@ -877,8 +879,8 @@ void FReturnRoute::Survival()
     });
     Do([this]
     {
-        Note(FString::Printf(TEXT("low tank  %d reversals at the waterline: %.1f L -> %.1f L over %d frames on the tank"),Flips,Entry,V()->Oxygen,Samples));
-        Check(Leaks==0 && Refills==0 && Samples>0 && V()->Oxygen<Entry,TEXT("across the reversals the tank only falls, and only while breathing from it"));
+        Note(FString::Printf(TEXT("low tank  crossings with %d presses in them: %.1f L -> %.1f L over %d frames on the tank"),Flips,Entry,V()->Oxygen,Samples));
+        Check(Leaks==0 && Refills==0 && Samples>0 && V()->Oxygen<Entry,TEXT("across the crossings the tank only falls, and only while breathing from it"));
     });
 
     // Running out in open water: warnings, a weakening stroke, then blackout and a restart.
@@ -1374,31 +1376,9 @@ void FReturnRoute::Sounds()
     Tape(TEXT("Exit"));
     Do([this,Told]{ Check(D->Place==EReturnPlace::Cabin && Told()==TEXT("00111116"),FString::Printf(TEXT("a return plays one pull, one pour, one landing, one release, one breath out and six drips (%s)"),*Told())); });
 
-    // Turned around once at a chosen point of the path. What has not happened stays silent, and what is no longer true fades.
-    static const struct { const TCHAR* Name; bool bDive; double At; const TCHAR* Want; const TCHAR* Gone; } Reverses[]=
-    {
-        {TEXT("down, turned before the water"),true,.3,TEXT("10001110"),TEXT("Water_Rush")},
-        {TEXT("down, turned with wet boots"),true,.55,TEXT("11001116"),TEXT("Water_Rush")},
-        {TEXT("down, turned well under"),true,.85,TEXT("11111116"),TEXT("Water_Rush")},
-        {TEXT("up, turned before the pull"),false,.85,TEXT("00000000"),TEXT("Surface_Suck")},
-        {TEXT("up, turned in the pull"),false,.7,TEXT("00100000"),TEXT("Surface_Suck")},
-        {TEXT("up, turned with wet boots"),false,.52,TEXT("01110000"),TEXT("Pour_Off")},
-        {TEXT("up, turned before the deck"),false,.15,TEXT("01110000"),TEXT("Pour_Off")},
-    };
-    Tape(TEXT("Turns"),90);
-    for (const auto& Turn:Reverses)
-    {
-        Do([&Turn,Ready]{ Ready(Turn.bDive); });
-        Until(TEXT("aim at the hatch"),6,[this]{ return FaceAt(HatchPoint()) && D->bTarget; });
-        Do([this,Zero]{ Zero(); D->Sound->SinceBeacon=-3; Tap(EKeys::E); });
-        Until(TEXT("the turning point"),4,[this,&Turn]{ return D->Place==EReturnPlace::Hatch && (Turn.bDive ? D->Passage>=Turn.At : D->Passage<=Turn.At) && CanTap(); });
-        Do([this]{ Tap(EKeys::E); });
-        Wait(.06f);
-        Do([this,&Turn]{ Check(!D->Sound->Live(Turn.Gone),FString::Printf(TEXT("%s: %s gives way at once"),Turn.Name,Turn.Gone)); });
-        Wait(7.5f);
-        Do([this,&Turn,Told]{ Check((D->Place==EReturnPlace::Cabin)==Turn.bDive && Told()==Turn.Want,FString::Printf(TEXT("%s: the cues are %s, expected %s"),Turn.Name,*Told(),Turn.Want)); });
-    }
+    Tape(TEXT("Turns"),30);
     // Back in the water while the suit still drips.
+    Do([Ready]{ Ready(false); });
     Until(TEXT("up once more"),12,[this]{ if (D->Place==EReturnPlace::Water && FaceAt(HatchPoint()) && D->bTarget && CanTap()) Tap(EKeys::E); return D->Place==EReturnPlace::Cabin; });
     Until(TEXT("the first drip"),4,[this]{ FaceAt(HatchPoint()); return D->bTarget && D->Sound->Live(TEXT("Drip_")); });
     Do([this,Zero]{ Zero(); Tap(EKeys::E); });
@@ -1448,7 +1428,7 @@ void FReturnRoute::Sounds()
         Samples=Flips=0; Entry=NextFlip=0; bShot=false;
     });
 
-    // Reversals: the cues must match the crossings, not the button.
+    // The cues must match the crossings, not the button.
     Tape(TEXT("Reversals"),30);
     Steps.Add([this](float T)
     {
@@ -1470,9 +1450,9 @@ void FReturnRoute::Sounds()
     Do([this]
     {
         const auto Since=[this](const TCHAR* C){ return D->Sound->Family(C)-int32(Result.FindRef(C)); };
-        Note(FString::Printf(TEXT("sound  %d quick reversals: under %.0f times, out %d times, %d rushes of water, %d pulls, %d pours, %d landings"),
+        Note(FString::Printf(TEXT("sound  %d presses in crossings: under %.0f times, out %d times, %d rushes of water, %d pulls, %d pours, %d landings"),
             Flips,Entry,Samples,Since(TEXT("Water_Rush")),Since(TEXT("Surface_Suck")),Since(TEXT("Pour_Off")),Since(TEXT("Boot_Blend"))));
-        Check(Since(TEXT("Pour_Off"))==Samples && Since(TEXT("Water_Rush"))>=Entry,TEXT("quick reversals pour once each time the glass comes out, and water meets it each time it goes under"));
+        Check(Since(TEXT("Pour_Off"))==Samples && Since(TEXT("Water_Rush"))>=Entry,TEXT("repeated crossings pour once each time the glass comes out, and water meets it each time it goes under"));
         FString Odd;
         for (const auto& C:D->Sound->Played())
             for (const TCHAR* Old:{TEXT("Waterline"),TEXT("Slap"),TEXT("Knock"),TEXT("Thump"),TEXT("Landing"),TEXT("Strike"),TEXT("Pair")})
@@ -1975,37 +1955,52 @@ void FReturnRoute::Impact()
     Wait(2);
     Do([this,Felt]{ Check(Felt(0)==1 && Felt(1)==1 && PC->Buzzes==BuzzAtStart,TEXT("with rumble switched off the controller stays still")); PC->bForceFeedbackEnabled=true; });
 
-    // Turned back at each stage. Boots, glass and deck count what a body at that place would meet.
-    struct FTurn { int32 Way; float At; int32 Boots, Glass, Deck; const TCHAR* Say; };
-    static const FTurn Backs[]={
-        {1,.45f,0,0,0,TEXT("dive, at the edge")},{1,.8f,0,0,1,TEXT("dive, before the boots")},{1,1.02f,1,0,1,TEXT("dive, between boots and glass")},{1,1.3f,1,2,1,TEXT("dive, after the glass")},
-        {-1,.3f,0,0,0,TEXT("return, before the glass")},{-1,.6f,0,2,0,TEXT("return, between glass and boots")},{-1,.95f,1,2,0,TEXT("return, after the boots")},{-1,1.22f,1,2,0,TEXT("return, just before landing")}};
-    for (const FTurn& T:Backs)
+    // Pressed again at each stage, by key and by pad. The crossing goes on to its end as if nothing had been pressed.
+    static const struct { int32 Way; float At; } Again[]={{1,.1f},{1,.45f},{1,.8f},{1,1.02f},{1,1.3f},{-1,.1f},{-1,.3f},{-1,.6f},{-1,.95f},{-1,1.22f}};
+    for (const auto& T:Again)
     {
         Ready(T.Way);
         Do([this,Begin]{ Tap(EKeys::E); Begin(); Sign=0; });
-        Until(TEXT("turn back"),6,[this,T]
+        Until(TEXT("press again"),6,[this,T]
         {
-            if (!Sign && D->Time-Clock>=T.At) { Sign=1; Tap(EKeys::E); Entry=D->Time; }
-            return Sign && D->Time-Entry>.3 && D->Place!=EReturnPlace::Hatch && D->Time-Clock>3;
+            if (!Sign && D->Time-Clock>=T.At) { Sign=1; Tap(T.Way>0?EKeys::E:EKeys::Gamepad_FaceButton_Left); }
+            return Sign && D->Time-Clock>2;
         });
         Do([this,T,Felt]
         {
-            Check(D->Place==(T.Way>0?EReturnPlace::Cabin:EReturnPlace::Water) && Felt(0)==T.Boots && Felt(1)==T.Glass && Felt(2)==T.Deck && D->Landings-LandedAtStart==T.Deck,
-                FString::Printf(TEXT("turned back on a %s: boots %d, glass %d, deck %d"),T.Say,Felt(0),Felt(1),Felt(2)));
+            const bool bDive=T.Way>0;
+            Check(D->Place==(bDive?EReturnPlace::Water:EReturnPlace::Cabin) && Felt(0)==(bDive?1:0) && Felt(1)==1 && Felt(2)==(bDive?0:1),
+                FString::Printf(TEXT("pressed again %.2f s into a %s: it goes on, boots %d, glass %d, deck %d"),T.At,bDive?TEXT("dive"):TEXT("return"),Felt(0),Felt(1),Felt(2)));
             Check(Lurch<1400,FString::Printf(TEXT("and no joint jumps: %.0f cm/s at most"),Lurch));
         });
     }
-    // Away again while the visor is still opening, and again and again around the surface.
+    // Hammered throughout, always aiming at the hatch: the next crossing waits for the plates to close.
+    for (int32 Way:{1,-1})
+    {
+        Ready(Way);
+        Do([this,Begin]{ Tap(EKeys::E); Begin(); Sign=0; Flips=0; Entry=0; });
+        Until(TEXT("hammer the hatch"),8,[this]
+        {
+            const bool bIn=D->Place==EReturnPlace::Hatch;
+            if (!bIn && D->Time-Clock>.5) Sign=1;                                   // across
+            if (Sign && bIn) return true;                                          // and away again
+            if (Sign) { FaceAt(HatchPoint()); Entry=D->Open; if (D->bTarget && D->Open>0) Flips=1000; }
+            if (CanTap()) { Tap(EKeys::E); Flips++; }
+            return false;
+        });
+        Do([this,Way]{ Check(Flips>20 && Flips<1000 && Entry<=0 && D->Time-Clock>(Way>0?1.9:1.65),FString::Printf(TEXT("%d presses through a %s: the next crossing began after %.2f s, with the plates %.2f s from closed and no prompt before that"),Flips,Way>0?TEXT("dive"):TEXT("return"),D->Time-Clock,Entry)); });
+        Wait(2);
+    }
+    // Away again as soon as the hatch allows it.
     Ready(-1);
     Do([this,Begin]{ Tap(EKeys::E); Begin(); Sign=0; });
-    Until(TEXT("dive again as the visor opens"),8,[this]
+    Until(TEXT("dive again at once"),8,[this]
     {
         if (D->EyeAt().Z>P01::Deck+60 && D->Place!=EReturnPlace::Water) FaceAt(HatchPoint());
         if (!Sign && D->Place==EReturnPlace::Cabin && D->Seal<.6f && D->bTarget && CanTap()) { Sign=1; Tap(EKeys::E); }
         return Sign && D->Place==EReturnPlace::Water && D->Time-Clock>4;
     });
-    Do([this,Felt]{ Check(Felt(0)==1 && Felt(1)==2 && Felt(2)==1 && Lurch<1400,FString::Printf(TEXT("a dive out of the opening visor: boots %d, glass %d, deck %d, no joint faster than %.0f cm/s"),Felt(0),Felt(1),Felt(2),Lurch)); });
+    Do([this,Felt]{ Check(Felt(0)==1 && Felt(1)==2 && Felt(2)==1 && Lurch<1400,FString::Printf(TEXT("a dive straight after a return: boots %d, glass %d, deck %d, no joint faster than %.0f cm/s"),Felt(0),Felt(1),Felt(2),Lurch)); });
 
     // Walking off the moment the boots are down takes the body along, knees and all.
     Ready(-1);
@@ -2218,12 +2213,14 @@ void FReturnRoute::Step3()
     Wait(.05f);
     Do([this,Offers]{ Offers(EReturnOffer::None,TEXT("the hatch out of reach")); Float(FVector(0,30,-290),0,80,V()->TankLitres); Stale=0; });
     Until(TEXT("aim up again"),3,[this]{ return FaceAt(HatchPoint()) && D->bTarget; });
-    // In, back at once, and again later: nothing is left on the glass while the hatch has the diver.
+    // Pressed again on the way in: nothing is left on the glass while the hatch has the diver.
     for (float At:{.1f,.45f,.75f})
     {
         Until(TEXT("take the hatch"),4,[this]{ Beat(); FaceAt(HatchPoint()); if (D->Place==EReturnPlace::Water && D->bTarget && CanTap()) { Tap(EKeys::E); return true; } return false; });
-        Until(TEXT("turn back"),4,[this,At]{ Beat(); if (D->Place==EReturnPlace::Hatch && 1-D->Passage>At && CanTap()) { Tap(EKeys::E); return true; } return false; });
-        Until(TEXT("be back in the water"),5,[this]{ Beat(); return D->Place==EReturnPlace::Water; });
+        Until(TEXT("press again"),4,[this,At]{ Beat(); if (D->Place==EReturnPlace::Hatch && 1-D->Passage>At && CanTap()) { Tap(EKeys::E); return true; } return false; });
+        Until(TEXT("arrive all the same"),5,[this]{ Beat(); return D->Place==EReturnPlace::Cabin; });
+        Run(.5f,[this](float){ Beat(); });
+        Do([this]{ Float(FVector(0,30,-290),0,80,V()->TankLitres); Calm=3; });
         Run(.5f,[this](float){ Beat(); FaceAt(HatchPoint()); });
     }
     Do([this]{ V()->Body=31; });
@@ -2658,6 +2655,8 @@ void FReturnRoute::Watch()
     const double At=D->Time-Clock;
     const auto Mark1=[this,At](const TCHAR* Name){ if (!When.Contains(Name)) When.Add(Name,At); };
     const bool bIn=D->Place==EReturnPlace::Hatch, bReset=D->Resets!=LastResets;
+    if (bIn && PlaceWas==EReturnPlace::Hatch && !bReset && D->Heading!=HeadWas) BackTurns++;
+    HeadWas=D->Heading;
     const FVector Boots=(D->Body->Where(TEXT("Boot_L"))+D->Body->Where(TEXT("Boot_R")))/2-FVector(0,0,D->Sole);
     // Landings counted by what the feet did, to compare with what the game announced.
     if (bReset) bBelowDeck=false;
@@ -2834,6 +2833,7 @@ void FReturnRoute::Tick(float InDt)
         Check(Covered==0,FString::Printf(TEXT("whole trial: the reaching wrist covered the temperature dial on %d frames"),Covered));
         Check(Scraped==0,FString::Printf(TEXT("whole trial: hatch stripes cutting into the floor on %d frames"),Scraped));
         Check(Pinched==0,FString::Printf(TEXT("whole trial: a body between moving hatch plates on %d frames"),Pinched));
+        Check(BackTurns==0,FString::Printf(TEXT("whole trial: the diver turned back in the hatch %d times"),BackTurns));
         Check(HealthLost==0,FString::Printf(TEXT("whole trial: health moved on %d frames"),HealthLost));
         Pace(1);
         Note(FString::Printf(TEXT("frames  %llu rendered, %d over 50 ms: %d at a capture, %d at a strobe flash, %d others, the longest of those %.0f ms (%s, %s)"),
@@ -2862,7 +2862,7 @@ void AReturnDiver::Route(float Dt)
         // readout checks the dials against the values behind them and looks down at the suit. pane looks at the window in the deck.
         // step3 checks the pod trace, the prompts, the panels and the wrist's timing.
         // water photographs the sea from fixed places and measures it.
-        // impact times the hatch against the delivered table and turns the diver back at every stage of it.
+        // impact times the hatch against the delivered table and presses the button again at every stage of it.
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
         const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:0;

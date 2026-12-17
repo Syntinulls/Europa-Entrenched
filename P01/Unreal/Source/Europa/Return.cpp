@@ -552,7 +552,7 @@ void AReturnDiver::End()
 
 void AReturnDiver::Cross(double Direction)
 {
-    // One continuous move along a fixed path. Use reverses it at any point.
+    // One continuous move along a fixed path. Nothing the player presses stops it or turns it back.
     const FVector From=EyeAt();
     bFell=Direction<0;
     Swimmer->bWantsToCrouch=false;
@@ -592,7 +592,7 @@ float AReturnDiver::Emerge() const
 void AReturnDiver::Beat(float Dt)
 {
     // GPT's clips are timed from the key press: the visor takes the first .3 s of a dive, and the landing is at 1.3 s of a return.
-    // They are read at the place the diver has really reached, so a held or reversed crossing holds and reverses the body.
+    // They are read at the place the diver has really reached, so a held crossing holds the body.
     const float Seconds=1.3f;
     float Down=0, Up=0;
     switch (Place)
@@ -638,7 +638,7 @@ void AReturnDiver::Pass(float Dt)
     Offset*=FMath::Exp(-Dt/.18);
     const auto At=[this](double T){ return Path(T)+Offset; };
     double Next=FMath::Clamp(Passage+Heading*Dt/CrossTime,0.,1.);
-    // MOV-02: the eye cannot go under until the helmet has closed, however quickly the diver reverses.
+    // MOV-02: the eye cannot go under until the helmet has closed, however soon a dive follows a return.
     // The diver steps to the edge while the visor comes down, and only then drops.
     if (Heading>0 && !Sealed()) Next=Passage;
     // The plates are never pushed through. They start with the crossing and are clear before a body reaches them, even on a hurried ascent.
@@ -969,7 +969,6 @@ void AReturnDiver::Tick(float Dt)
     }
     else if (!bOut)
     {
-        if (Hit&BUse) Heading=-Heading;
         Pass(Dt);
     }
 
@@ -1013,7 +1012,8 @@ void AReturnDiver::Tick(float Dt)
         Beam->SetVisibility(true);
         Body->Empty(false);
     }
-    bTarget=!bOut && (Targeting() || Facing(ExitFace,ExitReach));
+    // The hatch takes no orders until its plates have closed behind the last crossing.
+    bTarget=!bOut && Open<=0 && (Targeting() || Facing(ExitFace,ExitReach));
     bFilter=!bOut && !bTarget && Facing(FilterFace,FilterReach);
     bMineral=!bOut && !bTarget && Touching();
     // Asking the filter only confirms what is wrong with it. The answer stays while it is looked at. Nothing is mended or filled.

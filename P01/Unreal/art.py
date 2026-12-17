@@ -261,6 +261,26 @@ def above_floor(lo, hi):
     station = lo[1] > .6 and hi[1] < 1.05 and lo[0] > -.85 and hi[0] < -.5 and hi[2] < .3
     return not station and not (lo[2] > -.14 and hi[2] < .08)
 
+def apart(name, v):
+    """The delivered rim of the opening lies exactly in the faces of the trunk behind it, and the trunk in the faces of the deck
+    slabs. Two surfaces in one place take turns on screen. The rim is brought out by 2 mm, and the trunk ends under the slabs."""
+    kind = name.split('.')[0]
+    if kind == 'Trunk':
+        return [(p[0], p[1], min(p[2], -.1245)) for p in v]
+    if kind != 'Skirt':
+        return v
+    across = min((0, 1), key=lambda a: max(p[a] for p in v) - min(p[a] for p in v))
+    low = min(p[2] for p in v)
+    moved = []
+    for p in v:
+        p = list(p)
+        if abs(p[across]) < .51:
+            p[across] -= math.copysign(.002, p[across])
+        if p[2] < low + .01:
+            p[2] -= .002
+        moved.append(tuple(p))
+    return moved
+
 boxes = {}
 for name, node in pod.meshes():
     pts = [p for _, v, _, _, _ in pod.pieces(node) for p in v]
@@ -299,6 +319,7 @@ counts = [0, 0]
 for name, node in pod.meshes():
     label = alone.get(name) or ('Pod_Glass' if name.startswith(('Port', 'Floor port')) else 'Pod_Shell')
     for look, v, n, uv, index in pod.pieces(node):
+        v = apart(name, v)
         if name in panes:
             # The delivered glass would be invisible, so each pane has a look of its own, laid out from its open corner.
             pane = panes[name]

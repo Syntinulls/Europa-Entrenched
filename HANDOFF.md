@@ -1,6 +1,6 @@
 # Europa: Entrenched — project handoff
 
-**Prototype 01 is complete.** The director approved the 17 December 2026 08:44 package. [Closeout, test results and remaining limitations](P01/HANDOFF.md#prototype-01-closeout) · [Testing rule](P01/HANDOFF.md#testing-rule--16-december) · [Approval evidence](P01/Verification/README.md).
+**Prototype 01 is complete.** The director approved the 17 December 2026 10:22 package. [Closeout, test results and remaining limitations](P01/HANDOFF.md#prototype-01-closeout) · [Testing rule](P01/HANDOFF.md#testing-rule--16-december) · [Approval evidence](P01/Verification/README.md).
 
 The [P01 handoff](P01/HANDOFF.md) preserves the detailed reports. All paths in that record are relative to `P01/`. Open `P01/Unreal/Europa.uproject` and run any authorized P01 build from `P01/`. The build inputs and scripts moved together. No new build was requested.
 
