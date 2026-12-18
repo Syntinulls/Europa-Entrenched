@@ -17,6 +17,7 @@ struct FReturnPod
 
     // What the diver has found out, for the log. The cell bank only reports in Step 02: nothing is learned at it until cells can be installed (Step 09).
     bool bKnowsFilter=false, bKnowsFabricator=false, bOpenedLocker=false;
+    bool bScannerStored=true;                                      // Step 03: the scanner still lies in the locker. The log follows where it really is
 
     bool Failing() const { return !(Cell[0] && Cell[1]); }
     int32 Shown() const { return FMath::Max(0,FMath::CeilToInt32(Left)); }                   // whole seconds on the clock. Zero only when nothing is left

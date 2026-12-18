@@ -37,6 +37,6 @@ Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final
 
 ## Every prototype step
 
-Follow the [step report rule](README.md#step-reports). GPT starts a refreshable feature report, updates it as work lands and opens it in the director's default browser when GPT and Fable finish, before approval. Read the current step's local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
+Follow the [step report rule](README.md#step-reports). For each new step create a full, refreshable webpage covering GPT’s work only. Show every new or revised art asset and visual. Update it as work lands, verify it and open it in the director’s default browser before requesting creative approval, independently of Fable’s build. Read local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
 
 Review Fable's reports against the design, record dependencies and update progress only from evidence. Keep proposed work separate from approved decisions.

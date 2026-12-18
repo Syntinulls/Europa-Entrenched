@@ -1,5 +1,5 @@
 """Run by the UE Python commandlet before cooking. Imports GPT's approved art, carried over from Prototype 01 into Art/Carryover, and the cabin
-of Step 02 from Art/Cabin and its Revision3. Nothing is read from outside this prototype's folder.
+of Step 02 from Art/Cabin and its Revision3, and the equipment of Step 03 from Art/Equipment. Nothing is read from outside this prototype's folder.
 
 The delivered GLB and PNG files stay the source of truth and are never written to. Every file listed in
 Import.csv is checked against its SHA-256 first. Output under Content/P02/Art and Content/P02Motion is generated.
@@ -107,6 +107,50 @@ for part in (REVISION, '.', TERMINAL):
 for (part, name), data in checked.items():                           # every list before the first copy, so no import mixes two revisions
     if name.endswith(('.glb', '.png')):
         path = os.path.join(kept, 'Cabin', part, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(data)
+del checked
+
+# The equipment of Step 03, from one delivery with one list: the locker's insert with its stock, the scanner as the hand holds it, three
+# clips of the right arm and the pictures of the inventory. The whole list is checked, also the five sounds sound.py brings in, so a
+# half-delivered revision stops here. The clips have a second list beside them, and the file has to match both. The pictures of the keys
+# are whatever the list names under Inventory/Keys, and the folder may hold no other. The studies, icons and Review.wav are not listed.
+equipment = os.path.join(project, '..', 'Art', 'Equipment')
+STORES = ('Cradle', 'Lamp', 'Scanner', 'Tank', 'Meal_1', 'Meal_2', 'Meal_3', 'Water', 'Kit')
+MODELS_3 = ('Stores/Locker.glb', 'Stores/Scanner.glb', 'Handling/Handling.glb', 'Handling/Free.glb')
+listed = {row['Asset']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(equipment, 'Import.csv')))}
+sizes = {row['ID']: (row['Texture'], int(row['Width']), int(row['Height'])) for row in csv.DictReader(open(os.path.join(equipment, 'Inventory', 'Textures.csv')))}
+keys = sorted(name[15:-4] for name in listed if name.startswith('Inventory/Keys/') and name.endswith('.png'))
+plates = {'Inv_' + n: 'Inventory/' + sizes[n][0] for n in sizes}
+plates.update(('Inv_Cell_' + n, 'Inventory/Textures/Cell-{}.png'.format(n)) for n in ('Blocked', 'Empty', 'Focus', 'Place', 'Reserved'))
+plates.update(('Inv_Key_' + n.replace('-', '_'), 'Inventory/Keys/{}.png'.format(n)) for n in keys)
+expected = set(MODELS_3) | set(plates.values()) | {'Audio/{}.wav'.format(n) for n in ('Blocked', 'Draw', 'Place', 'Stow', 'Swap')}
+if set(listed) != expected or sorted(sizes) != ['food', 'helmet', 'kit', 'lamp', 'scanner', 'suit', 'tank', 'water'] or not keys or len(plates) != 13 + len(keys):
+    raise RuntimeError('Art/Equipment/Import.csv lists other files than expected: {}'.format(sorted(set(listed) ^ expected)))
+if sorted(n[:-4] for n in os.listdir(os.path.join(equipment, 'Inventory', 'Keys')) if n.endswith('.png')) != keys:
+    raise RuntimeError('Art/Equipment/Inventory/Keys holds other pictures than Import.csv lists')
+second = {row['Asset']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(equipment, 'Handling', 'Import.csv')))}
+if second != {'Handling.glb': listed['Handling/Handling.glb']}:
+    raise RuntimeError('Art/Equipment/Handling/Import.csv and Art/Equipment/Import.csv do not name the same Handling.glb')
+checked = {}
+for name, (size, said) in listed.items():
+    data = open(os.path.join(equipment, *name.split('/')), 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Equipment/{} is not the version listed in the Import.csv of its delivery: the file is {} bytes {}, the list says {} bytes {}. Nothing was imported'.format(
+            name, len(data), found[:8], size, said[:8]))
+    if name.endswith('.png') and data[24:29] != bytes((8, 6, 0, 0, 0)):
+        raise RuntimeError('Art/Equipment/{} is not an 8-bit RGBA picture, so its alpha would not come in as delivered'.format(name))
+    checked[name] = data
+    u.log('P02 art equipment {} {}'.format(found, name))
+for n, (path, wide, high) in sizes.items():
+    if struct.unpack('>II', checked['Inventory/' + path][16:24]) != (wide, high):
+        raise RuntimeError('Art/Equipment/Inventory/{} is not the {} x {} that Textures.csv gives, so its content bounds would not hold'.format(path, wide, high))
+shutil.rmtree(os.path.join(kept, 'Equipment'), ignore_errors=True)
+for name, data in checked.items():                                   # the whole list before the first copy
+    if name.endswith(('.glb', '.png')):
+        path = os.path.join(kept, 'Equipment', *name.split('/'))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'wb') as f:
             f.write(data)
@@ -494,8 +538,18 @@ def rig(glb):
         rest.append([-sum(i[r][k] * m[k][3] for k in range(3)) for r in range(3)])
     return joints, names, bind, rest
 
-def clips(glb):
-    """Every clip as frames of joints: place, rotation and stretch in Unreal's eye space, cm."""
+def first(glb, clip):
+    """What a clip gives each joint on its first frame, by the joint's name and the kind of value."""
+    out, clip = {}, next(a for a in glb.doc['animations'] if a['name'] == clip)
+    for c in clip['channels']:
+        s = clip['samplers'][c['sampler']]
+        values = glb.flat(s['output'])
+        out[glb.nodes[c['target']['node']]['name'], c['target']['path']] = values[:len(values) // len(glb.flat(s['input']))]
+    return out
+
+def clips(glb, under=None):
+    """Every clip as frames of joints: place, rotation and stretch in Unreal's eye space, cm.
+    A clip that moves only some joints leaves the others where under holds them, or else where the file rests them."""
     joints, names, bind, rest = rig(glb)
     parent = {c: i for i, n in enumerate(glb.nodes) for c in n.get('children', [])}
     out = []
@@ -510,7 +564,8 @@ def clips(glb):
             frames = max(frames, round(times[-1] * 60) + 1)
         def value(i, path, f, start):
             if (i, path) not in tracks:
-                return glb.nodes[i].get(path, start)
+                held = under.get((glb.nodes[i].get('name'), path)) if under else None
+                return glb.nodes[i].get(path, start) if held is None else held
             count, values = tracks[i, path]
             wide = len(values) // count
             k = min(f, count - 1)
@@ -577,11 +632,101 @@ for glb, only in ((diver, None), (empty, 'Hand_R')):     # the empty-handed stud
                 corner = {(round(uv[2 * i]), round(uv[2 * i + 1])): [100 * (c - d) for c, d in zip(v[i], pivot)] for i in range(4)}
                 screen = corner[0, 0] + corner[1, 0] + corner[1, 1] + corner[0, 1]
 files['Diver'] = shapes
+
+# ------------------------------------------------------------------------------------------------ equipment
+
+# The locker's insert and its stock (Step 03): one mesh for each part, left where the cabin has it, like the locker's door. So each
+# lies in its cradle when it is placed at the pod's origin. The three meals are one shape in three places.
+stores, held = Glb('Equipment/Stores/Locker.glb'), Glb('Equipment/Stores/Scanner.glb')
+for glb in (stores, held):
+    for m in glb.doc['materials']:
+        m['name'] = m['name'].replace(' ', '_')                       # a material becomes an asset, whose name has no spaces
+shapes = {}
+for name, node in stores.meshes():
+    for look, v, n, uv, index in stores.pieces(node):
+        shapes.setdefault('Stores_' + name, Shape()).add(look, v, n, uv, index)
+if sorted(shapes) != sorted('Stores_' + name for name in STORES):
+    raise RuntimeError('Art/Equipment/Stores/Locker.glb holds {} and not the nine parts of the stores'.format(sorted(shapes)))
+files['Stores'] = shapes
+
+# The scanner in the hand. It is delivered in the space of the grip: Blender's +Y along the tool toward its probes, +Z up toward its
+# small display, the grip at the origin. The Lamp joint holds exactly that space, measured on the lamp it already carries, whose marks
+# lie at the same places in the joint as in the lamp of the stores. So the scanner goes through the joint as the diver's file binds it
+# and becomes one more part of the diver, on the joint and with the materials of the lamp's grip.
+k = names.index('Lamp')
+seat = inverse(rig(diver)[2][k])
+if max(abs(sum(seat[r][a] * seat[r][b] for r in range(3)) - (a == b)) for a in range(3) for b in range(3)) > 1e-4:
+    raise RuntimeError('The Lamp joint is bound stretched, so a tool cannot simply be set on it')
+pivot = [sum(turn[y][r] * rest[k][r] for r in range(3)) for y in range(3)]
+def seated(p, place, joint=rest[k]):
+    tool = (p[1], p[0], p[2])                                         # from the axes pieces() gives back to Blender's
+    w = [sum(seat[r][c] * tool[c] for c in range(3)) + place * joint[r] for r in range(3)]
+    return (-w[2], w[0], w[1])
+(name, node), = held.meshes()
+if any(key in node for key in ('translation', 'rotation', 'scale')):
+    raise RuntimeError('Art/Equipment/Stores/Scanner.glb is not at the origin of its grip')
+shape = files['Diver']['Diver_Scanner_Grip'] = Shape()
+for look, v, n, uv, index in held.pieces(node):
+    shape.add(look, [seated(p, 1) for p in v], [seated(d, 0) for d in n], uv, index, pivot)
+reach = [f(p[0][i::3]) * 100 for p in shape.parts.values() for f in (min, max) for i in (0, 2, 1)]
+u.log('P02 art scanner grip: from {:.1f} cm behind the joint to {:.1f} cm ahead, {:.1f} cm to either side, {:.1f} cm below and {:.1f} cm above'.format(
+    -min(reach[0::6]), max(reach[3::6]), max(reach[4::6]), -min(reach[2::6]), max(reach[5::6])))
+
+# Three clips of the right arm for taking, changing and putting away a tool. The file moves the upper arm, the forearm and the hand
+# and says nothing of the rest. Every other joint stands as on the first frame of Lamp_Grip, which is also the pose the three clips
+# start from or end in, and the Lamp joint rides on the hand as it does there. The game lays them over the right arm alone.
+ARM = ('Bicep_R', 'Forearm_R', 'Hand_R', 'Lamp')
+TOOLS = {'Tool_Take': 23, 'Tool_Swap': 37, 'Tool_Stow': 19}          # frames at 60 a second, as the delivery's README gives them
+again, rest_again, tool = clips(Glb('Equipment/Handling/Handling.glb'), first(diver, 'Lamp_Grip'))
+tool = sorted(tool, key=lambda c: list(TOOLS).index(c[0]) if c[0] in TOOLS else -1)
+if again != names or list(rest_again) != list(rest) or [(c[0], c[1]) for c in tool] != list(TOOLS.items()):
+    raise RuntimeError('Art/Equipment/Handling/Handling.glb is not three clips of the lengths approved on the diver\'s joints: {}'.format([(c[0], c[1]) for c in tool]))
+hold = next(c for c in full if c[0] == 'Lamp_Grip')[2][:16 * len(names)]
+wide = 16 * len(names)
+for name, frames, data in tool:
+    for f in range(frames):
+        for k, joint in enumerate(names):
+            at = f * wide + k * 16
+            if joint not in ARM:
+                if max(abs(a - b) for a, b in zip(data[at:at + 16], hold[k * 16:k * 16 + 16])) > 1e-3:
+                    raise RuntimeError('{} moves {}, which is not one of the right arm'.format(name, joint))
+                data[at:at + 16] = hold[k * 16:k * 16 + 16]             # to the last bit, so nothing outside the arm can shift
+    # Where the clip meets the grip: its last frame when it raises the tool, its first when it lowers one.
+    meet = (frames - 1 if name == 'Tool_Take' else 0) * wide
+    gap = max(abs(data[meet + names.index(joint) * 16 + i] - hold[names.index(joint) * 16 + i]) for joint in ARM for i in range(3))
+    lamp, hand = names.index('Lamp') * 16, names.index('Hand_R') * 16
+    loose = max(abs(data[f * wide + lamp + i] - data[f * wide + hand + i] - hold[lamp + i] + hold[hand + i]) for f in range(frames) for i in range(7))
+    if gap > .05 or loose > 1e-3:
+        raise RuntimeError('{} does not meet Lamp_Grip: {:.3f} cm apart, the lamp {:.4f} off the hand'.format(name, gap, loose))
+    u.log('P02 art tool clip {}  {} frames  meets Lamp_Grip within {:.4f} cm'.format(name, frames, gap))
+
+# Four clips for a diver with nothing in the right hand (Art/Equipment/Handling, Free hand): the two fin beats and both ways through the
+# hatch, each as long as the clip it stands in for and the same outside the right arm. So the game can change from one to the other at
+# any moment without the legs losing their beat.
+FREE = ('Fin_Cruise', 'Fin_Sprint', 'Hatch_Dive', 'Hatch_Return')
+again, rest_again, free = clips(Glb('Equipment/Handling/Free.glb'))
+free = sorted(free, key=lambda c: FREE.index(c[0][5:]) if c[0][5:] in FREE else -1)
+based = [next(c for c in full if c[0] == name) for name in FREE]
+if again != names or list(rest_again) != list(rest) or [(c[0], c[1]) for c in free] != [('Free_' + c[0], c[1]) for c in based]:
+    raise RuntimeError('Art/Equipment/Handling/Free.glb is not the four free-hand clips at the lengths of the clips they replace: {}'.format([(c[0], c[1]) for c in free]))
+for (name, frames, data), (_, _, base) in zip(free, based):
+    moved = 0
+    for f in range(frames):
+        for k, joint in enumerate(names):
+            at = f * wide + k * 16
+            if joint not in ARM:
+                if max(abs(a - b) for a, b in zip(data[at:at + 16], base[at:at + 16])) > 1e-3:
+                    raise RuntimeError('{} moves {}, which is not one of the right arm'.format(name, joint))
+                data[at:at + 16] = base[at:at + 16]
+            elif joint == 'Hand_R':
+                moved = max(moved, sum((a - b) ** 2 for a, b in zip(data[at:at + 3], base[at:at + 3])) ** .5)
+    u.log('P02 art free clip {}  {} frames  the right hand up to {:.1f} cm from where it holds the lamp'.format(name, frames, moved))
+
 with open(os.path.join(motion, 'Diver.clips'), 'wb') as f:
-    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]), *screen))
+    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]) + len(tool) + len(free), *screen))
     for name in names:
         f.write(name.encode().ljust(32, b'\0'))
-    for prefix, group in (('', full), ('Empty_', other[2])):
+    for prefix, group in (('', full), ('Empty_', other[2]), ('', tool), ('', free)):
         for name, frames, data in group:
             f.write((prefix + name).encode().ljust(32, b'\0') + struct.pack('<i', frames) + data.tobytes())
             u.log('P02 art clip {}{}  {:.2f} s'.format(prefix, name, (frames - 1) / 60))
@@ -643,6 +788,16 @@ def picture(path, name, kind):
         t.set_editor_property('mip_gen_settings', u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         t.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI)
         t.set_editor_property('never_stream', True)
+    elif kind == 'Plate':
+        # A picture of the inventory, drawn flat on the screen: the colours of the file, its own alpha beside them and not multiplied
+        # in, no smaller copies and no block compression. All of it is in memory, and nothing repeats past its edge.
+        t.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_EDITOR_ICON)
+        t.set_editor_property('srgb', True)
+        t.set_editor_property('mip_gen_settings', u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        t.set_editor_property('lod_group', u.TextureGroup.TEXTUREGROUP_UI)
+        t.set_editor_property('never_stream', True)
+        t.set_editor_property('address_x', u.TextureAddress.TA_CLAMP)
+        t.set_editor_property('address_y', u.TextureAddress.TA_CLAMP)
     elif kind in ('Stencil', 'Glyphs'):
         # White, with the ink in its alpha, which the game stamps onto its screens. The alpha stays as delivered: eight bits, no block
         # compression. All of it is in memory, because the screens are drawn at start-up, and nothing repeats past its edge.
@@ -687,6 +842,10 @@ for name, (part, path, kind) in masks.items():
     t = picture(os.path.join(source, 'Cabin', part, path), name, kind)
     u.log('P02 art mask {}  {} x {}  {}  sRGB {}  {}  {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
         *(str(t.get_editor_property(key)).split('.')[-1].split(':')[0] for key in ('compression_settings', 'srgb', 'mip_gen_settings', 'filter', 'address_x')), t.get_editor_property('never_stream')))
+for name, path in plates.items():                                    # the inventory's items, cells and keys (Step 03)
+    t = picture(os.path.join(source, 'Equipment', *path.split('/')), name, 'Plate')
+    u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
+        *(str(t.get_editor_property(key)).split('.')[-1].split(':')[0] for key in ('compression_settings', 'srgb', 'mip_gen_settings')), t.get_editor_property('never_stream')))
 for name in ('Seal', 'Scuffs'):
     picture(os.path.join(source, 'Glass', name + '.png'), 'Glass_' + name, 'Glass')
 
@@ -1628,5 +1787,5 @@ for path in assets.list_assets(folder, recursive=False):
 if os.path.exists(os.path.join(motion, 'Runoff.edge')):
     os.remove(os.path.join(motion, 'Runoff.edge'))
 with open(os.path.join(work, 'Imported.txt'), 'w') as f:
-    f.write('Art/Carryover, Art/Cabin\n')      # no full path: the folder may move
+    f.write('Art/Carryover, Art/Cabin, Art/Equipment\n')     # no full path: the folder may move
 u.log('P02 art import complete: {} materials, {} textures'.format(len(made), len(pictures)))

@@ -1,0 +1,257 @@
+#include "Stores.h"
+
+void FReturnStores::Reset(bool bHeld)
+{
+    // FIRST_HAUL.md, Locker and handling: footprints and trial masses. All eight loose things weigh 10 kg and fill 16 cells.
+    const auto Make=[this](const TCHAR* Name,const TCHAR* Label,const TCHAR* Full,const TCHAR* Picture,int32 W,int32 H,float Kg,int32 X,int32 Y)
+    {
+        FReturnItem& I=Items.AddDefaulted_GetRef();
+        I.Name=Name; I.Label=Label; I.Full=Full; I.Picture=Picture; I.W=W; I.H=H; I.Kg=Kg; I.X=X; I.Y=Y;
+        return &I;
+    };
+    Items.Reset();
+    Changes=Refusals=Exchanges=0;
+    Excess=0;
+    FReturnItem* Tank=Make(TEXT("Tank"),TEXT("TANK B"),TEXT("Spare oxygen tank"),TEXT("tank"),2,3,5,0,0);
+    Tank->bTank=true; Tank->Litres=200;
+    FReturnItem* Lamp=Make(TEXT("Lamp"),TEXT("Torch"),TEXT("Flashlight"),TEXT("lamp"),1,2,1,2,0);
+    Lamp->bTool=true;
+    if (bHeld) { Lamp->In=EStore::Hands; Lamp->X=Lamp->Y=0; }
+    Make(TEXT("Scanner"),TEXT("Scan"),TEXT("Field scanner"),TEXT("scanner"),1,2,1,3,0)->bTool=true;
+    Make(TEXT("Kit"),TEXT("Medkit"),TEXT("Medical kit"),TEXT("kit"),2,1,1,4,0);
+    Make(TEXT("Meal_1"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,4,1);
+    Make(TEXT("Meal_2"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,5,1);
+    Make(TEXT("Meal_3"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,6,0);
+    Make(TEXT("Water"),TEXT("H2O"),TEXT("Water ration"),TEXT("water"),1,1,.5f,6,1);
+    FReturnItem* Worn=Make(TEXT("Tank"),TEXT("TANK A"),TEXT("Oxygen tank"),TEXT("tank"),2,3,5,0,0);
+    Worn->bTank=true; Worn->In=EStore::Worn; Worn->Litres=200;
+}
+
+FIntPoint FReturnStores::Size(EStore S)
+{
+    switch (S)
+    {
+    case EStore::Locker: return FIntPoint(LockerW,LockerH);
+    case EStore::Suit: return FIntPoint(SuitW,SuitH);
+    case EStore::Belt: return FIntPoint(BeltSlots,1);
+    default: return FIntPoint(1,1);
+    }
+}
+
+int32 FReturnStores::At(EStore S,int32 X,int32 Y) const
+{
+    for (int32 i=0;i<Items.Num();i++)
+    {
+        const FReturnItem& I=Items[i];
+        if (I.In!=S) continue;
+        if (Grid(S) ? X>=I.X && X<I.X+I.W && Y>=I.Y && Y<I.Y+I.H : X==I.X) return i;
+    }
+    return -1;
+}
+
+int32 FReturnStores::Find(const TCHAR* Name) const
+{
+    for (int32 i=0;i<Items.Num();i++) if (!FCString::Strcmp(Items[i].Name,Name) && Items[i].In!=EStore::Worn) return i;
+    return -1;
+}
+
+int32 FReturnStores::Spare() const
+{
+    for (int32 i=0;i<Items.Num();i++) if (Items[i].bTank && Items[i].In!=EStore::Worn) return i;
+    return -1;
+}
+
+float FReturnStores::Mass(EStore S) const
+{
+    float Sum=0;
+    for (const FReturnItem& I:Items) if (I.In==S) Sum+=I.Kg;
+    return Sum;
+}
+
+int32 FReturnStores::Free(EStore S) const
+{
+    int32 Used=0;
+    for (const FReturnItem& I:Items) if (I.In==S) Used+=Grid(S)?I.W*I.H:1;
+    return Size(S).X*Size(S).Y-Used;
+}
+
+EDeny FReturnStores::Can(int32 Item,EStore S,int32 X,int32 Y,int32 Without) const
+{
+    const FReturnItem& I=Items[Item];
+    if (S==EStore::Worn || I.In==EStore::Worn) return EDeny::TankOnly;   // life support changes by exchange alone
+    if ((S==EStore::Hands || S==EStore::Belt) && !I.bTool) return EDeny::ToolsOnly;
+    const FIntPoint Room=Size(S);
+    const int32 W=Grid(S)?I.W:1, H=Grid(S)?I.H:1;
+    if (X<0 || Y<0 || X+W>Room.X || Y+H>Room.Y) return EDeny::Outside;
+    for (int32 y=Y;y<Y+H;y++)
+        for (int32 x=X;x<X+W;x++)
+            if (const int32 There=At(S,x,y); There>=0 && There!=Item && There!=Without) return EDeny::Occupied;
+    // Weight changes only when a thing crosses between the locker and the diver. Within either it is carried as before.
+    const float Gone=Without>=0 ? Items[Without].Kg : 0;
+    if (Carried(S) && !Carried(I.In) && Load()-(Without>=0 && Carried(Items[Without].In)?Gone:0)+I.Kg>SuitKg+1e-3f) return EDeny::Mass;
+    if (S==EStore::Locker && I.In!=EStore::Locker && Mass(EStore::Locker)-(Without>=0 && Items[Without].In==EStore::Locker?Gone:0)+I.Kg>LockerKg+1e-3f) return EDeny::Mass;
+    return EDeny::None;
+}
+
+bool FReturnStores::First(int32 Item,EStore S,FIntPoint& Out) const
+{
+    const FIntPoint Room=Size(S);
+    for (int32 y=0;y<Room.Y;y++)
+        for (int32 x=0;x<Room.X;x++)
+        {
+            const EDeny Why=Can(Item,S,x,y);
+            if (Why==EDeny::None) { Out=FIntPoint(x,y); return true; }
+            if (Why!=EDeny::Occupied && Why!=EDeny::Outside) return false;   // no place will do
+        }
+    return false;
+}
+
+EDeny FReturnStores::Move(int32 Item,EStore S,int32 X,int32 Y,bool bLocker,bool bDry)
+{
+    FReturnItem& I=Items[Item];
+    if (!Grid(S)) Y=0;
+    if (S==EStore::Hands) X=0;
+    if (I.In==S && I.X==X && I.Y==Y) return EDeny::None;   // put back where it was: nothing happened
+    if (!bLocker && (S==EStore::Locker || I.In==EStore::Locker)) return Refuse(EDeny::Outside);
+    // A spare dropped on the connected tank, or the other way round, is the exchange.
+    if (I.bTank && (S==EStore::Worn || (I.In==EStore::Worn && At(S,X,Y)==Spare() && Spare()>=0))) return Exchange(bDry,bLocker);
+    const int32 There=Grid(S) ? -1 : At(S,X,0);
+    if (There>=0 && There!=Item)
+    {
+        // An occupied hand or belt position: the displaced tool goes to the incoming tool's former place. Both, or neither.
+        const EStore Was=I.In; const int32 WasX=I.X, WasY=I.Y;
+        const EDeny In=Can(Item,S,X,0,There), Out=Can(There,Was,WasX,WasY,Item);
+        if (In!=EDeny::None) return Refuse(In);
+        if (Out!=EDeny::None) return Refuse(Out);
+        Put(Item,S,X,0);
+        Put(There,Was,WasX,WasY);
+        Changes--;
+        return EDeny::None;
+    }
+    const EDeny Why=Can(Item,S,X,Y);
+    if (Why==EDeny::Mass) Excess=(Carried(S)?Load()-SuitKg:Mass(EStore::Locker)-LockerKg)+I.Kg;
+    if (Why!=EDeny::None) return Refuse(Why);
+    Put(Item,S,X,Y);
+    return EDeny::None;
+}
+
+EDeny FReturnStores::Quick(int32 Item,bool bLocker)
+{
+    const FReturnItem& I=Items[Item];
+    if (I.In==EStore::Worn) return Refuse(EDeny::TankOnly);
+    if (!bLocker) return Stow(Item);
+    const EStore To=I.In==EStore::Locker ? EStore::Suit : EStore::Locker;
+    FIntPoint Cell;
+    if (!First(Item,To,Cell))
+    {
+        const bool bHeavy=(To==EStore::Suit ? Load()+I.Kg>SuitKg+1e-3f : Mass(EStore::Locker)+I.Kg>LockerKg+1e-3f);
+        if (bHeavy) Excess=(To==EStore::Suit?Load()-SuitKg:Mass(EStore::Locker)-LockerKg)+I.Kg;
+        return Refuse(bHeavy?EDeny::Mass:EDeny::NoFootprint);
+    }
+    Put(Item,To,Cell.X,Cell.Y);
+    return EDeny::None;
+}
+
+EDeny FReturnStores::Stow(int32 Item)
+{
+    const FReturnItem& I=Items[Item];
+    if (I.In==EStore::Worn) return Refuse(EDeny::TankOnly);
+    if (I.In==EStore::Suit) return EDeny::None;
+    FIntPoint Cell;
+    if (!First(Item,EStore::Suit,Cell))
+    {
+        const bool bHeavy=!Carried(I.In) && Load()+I.Kg>SuitKg+1e-3f;
+        if (bHeavy) Excess=Load()+I.Kg-SuitKg;
+        return Refuse(bHeavy?EDeny::Mass:EDeny::NoFootprint);
+    }
+    Put(Item,EStore::Suit,Cell.X,Cell.Y);
+    return EDeny::None;
+}
+
+EDeny FReturnStores::Equip(int32 Position)
+{
+    // One transaction, also with suit cargo full. An empty hand draws and leaves the position vacant. An empty position holsters the
+    // held tool (director, 18 December). Only with both empty is there nothing to do. Nothing else is touched.
+    if (Position<0 || Position>=BeltSlots) return Refuse(EDeny::BeltEmpty);
+    const int32 Tool=At(EStore::Belt,Position,0), Hand=Held();
+    if (Tool<0 && Hand<0) return Refuse(EDeny::BeltEmpty);
+    if (Tool>=0) Put(Tool,EStore::Hands,0,0);
+    if (Hand>=0) Put(Hand,EStore::Belt,Position,0);
+    if (Tool>=0 && Hand>=0) Changes--;
+    return EDeny::None;
+}
+
+EDeny FReturnStores::Take(int32 Item,bool bLocker)
+{
+    return Move(Item,EStore::Hands,0,0,bLocker);
+}
+
+EDeny FReturnStores::Exchange(bool bDry,bool bLocker)
+{
+    const int32 A=WornTank(), B=Spare();
+    if (!bDry) return Refuse(EDeny::Dry);
+    if (A<0 || B<0) return Refuse(EDeny::TankOnly);
+    if (Items[B].In==EStore::Locker && !bLocker) return Refuse(EDeny::Outside);
+    // Directly, also with no cell to spare: the removed tank takes the spare's old place. Neither is ever set down or lost.
+    const EStore Was=Items[B].In; const int32 X=Items[B].X, Y=Items[B].Y;
+    Put(B,EStore::Worn,0,0);
+    Put(A,Was,X,Y);
+    Changes--;
+    Exchanges++;
+    Swap(Items[A].Label,Items[B].Label);   // A is always the one on the diver's back
+    Swap(Items[A].Full,Items[B].Full);
+    return EDeny::None;
+}
+
+bool FReturnStores::Sound(FString& Why) const
+{
+    int32 Worn=0;
+    float Sum=0;
+    for (int32 i=0;i<Items.Num();i++)
+    {
+        const FReturnItem& I=Items[i];
+        const FIntPoint Room=Size(I.In);
+        const int32 W=Grid(I.In)?I.W:1, H=Grid(I.In)?I.H:1;
+        Sum+=I.Kg;
+        if (I.In==EStore::Worn) Worn++;
+        if (I.X<0 || I.Y<0 || I.X+W>Room.X || I.Y+H>Room.Y) { Why=FString::Printf(TEXT("%s lies outside %s"),I.Label,Named(I.In)); return false; }
+        if ((I.In==EStore::Hands || I.In==EStore::Belt) && !I.bTool) { Why=FString::Printf(TEXT("%s is no tool"),I.Label); return false; }
+        if (I.In==EStore::Worn && !I.bTank) { Why=FString::Printf(TEXT("%s is worn as a tank"),I.Label); return false; }
+        for (int32 y=I.Y;y<I.Y+H;y++) for (int32 x=I.X;x<I.X+W;x++)
+            if (At(I.In,x,y)!=i) { Why=FString::Printf(TEXT("%s shares a cell of %s"),I.Label,Named(I.In)); return false; }
+    }
+    if (Worn!=1) { Why=FString::Printf(TEXT("%d tanks connected"),Worn); return false; }
+    const float Parts=Mass(EStore::Locker)+Mass(EStore::Suit)+Mass(EStore::Hands)+Mass(EStore::Belt)+Mass(EStore::Worn);
+    if (FMath::Abs(Parts-Sum)>1e-3f || Items.Num()!=9) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
+    if (Load()>SuitKg+1e-3f) { Why=FString::Printf(TEXT("the diver carries %.1f kg"),Load()); return false; }
+    return true;
+}
+
+const TCHAR* FReturnStores::Say(EDeny Why)
+{
+    switch (Why)
+    {
+    case EDeny::Occupied: return TEXT("Space occupied");
+    case EDeny::Outside: return TEXT("Outside grid");
+    case EDeny::NoFootprint: return TEXT("No free footprint");
+    case EDeny::Mass: return TEXT("Mass limit");
+    case EDeny::ToolsOnly: return TEXT("Tools only");
+    case EDeny::TankOnly: return TEXT("Tank only");
+    case EDeny::Dry: return TEXT("Dry air required");
+    case EDeny::Sprint: return TEXT("Slow down to swap");
+    case EDeny::BeltEmpty: return TEXT("Belt empty");
+    default: return TEXT("");
+    }
+}
+
+const TCHAR* FReturnStores::Named(EStore S)
+{
+    switch (S)
+    {
+    case EStore::Locker: return TEXT("Supply locker");
+    case EStore::Suit: return TEXT("Suit cargo");
+    case EStore::Hands: return TEXT("Hands");
+    case EStore::Belt: return TEXT("Tool belt");
+    default: return TEXT("Worn");
+    }
+}

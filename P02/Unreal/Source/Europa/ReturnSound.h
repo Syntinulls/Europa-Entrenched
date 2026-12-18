@@ -46,6 +46,7 @@ public:
     void Restart();                                   // a new trial: forget the last one without playing its transitions
     void Advance(float Dt,const FReturnHeard& Now);
     void Page(bool bOpen);                            // the log, dry and close, as it was delivered
+    void Cue(const TCHAR* Name) { Strike(Name,1); }   // Step 03: a hand or equipment cue, close and at its delivered level. A repeat replaces itself
     void Machine(const TCHAR* Name,const FVector& At,bool bFades);   // something in the cabin answers, from where it stands
     bool Warning() const { return (Speech.IsValid() && Speech->IsPlaying()) || Live(TEXT("Wrist_Alert")); }
     int32 Heard(const TCHAR* Name) const { return Count.FindRef(Name); }

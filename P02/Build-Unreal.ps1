@@ -2,7 +2,7 @@ param(
     [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9",
     [ValidateSet("All","Editor","Sound","Art","Package","Repack")][string]$Step = "All",
     # Folder under Builds. Each step has its own, so an approved build stays as it was.
-    [string]$Archive = "Prototype02-Step02"
+    [string]$Archive = "Prototype02-Step03"
 )
 # Builds Prototype 02 from this folder alone. Every path below starts at $PSScriptRoot, so the folder can be moved or copied.
 $ErrorActionPreference = "Stop"
@@ -15,6 +15,7 @@ $art = (Join-Path $PSScriptRoot 'Unreal\art.py').Replace('\','/')
 $kept = Join-Path $PSScriptRoot 'Art\Carryover'     # approved art from Prototype 01, see its README
 $cabin = Join-Path $PSScriptRoot 'Art\Cabin'        # Step 02
 $third = Join-Path $cabin 'Revision3'              # what the director's feedback changed: the pod, seven screens and the clock's warning
+$gear = Join-Path $PSScriptRoot 'Art\Equipment'    # Step 03: the stores, the scanner, the tool clips, the inventory's pictures and five cues
 $dest = Join-Path $PSScriptRoot "Builds\$Archive"
 if (!(Test-Path $editor)) {throw "Unreal Engine 5.9 is not at $Engine. Name its folder with -Engine"}
 
@@ -42,10 +43,11 @@ if ($Step -in 'All','Sound') {
     $cues = @(Get-Listed 'P01-Final' 'Audio/*.wav') + @(Get-Listed 'P01-Impact' 'Audio/*.wav') + @(Get-ChildItem (Join-Path $kept 'Audio\P01') -Filter *.wav) + (Get-Item $sound) +
         @('Candidates.csv','Audio\Helmet-Low.wav','Audio\Helmet-Critical.wav','Audio\Helmet-Depleted.wav' | ForEach-Object {Get-Item (Join-Path $kept "P01-Step3\$_")}) +
         @(Get-Listed 'Audio' '*' $cabin 'Cues.csv' 'Cues/Relay-*') + (Get-Item (Join-Path $cabin 'Import.csv')) +   # the two relays are retired
-        @('Import.csv','Audio\Shutdown-Warning.wav' | ForEach-Object {Get-Item (Join-Path $third $_)})
+        @('Import.csv','Audio\Shutdown-Warning.wav' | ForEach-Object {Get-Item (Join-Path $third $_)}) +
+        @(Get-Listed '.' 'Audio/*.wav' $gear)
     if ($Step -eq 'Sound' -or !$made -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
-        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
+        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }
 }
 if ($Step -in 'All','Art') {
@@ -56,7 +58,9 @@ if ($Step -in 'All','Art') {
         @('Candidates.csv','Wrist\Diver.glb','Pod\Plate.png' | ForEach-Object {Get-Item (Join-Path $kept "P01-Step3\$_")}) +
         @('Import.csv','Models\Bays-R2.glb' | ForEach-Object {Get-Item (Join-Path $cabin $_)}) +
         @(Get-Listed '.' '*' $third) +     # all of the newest list, as art.py checks all of it
-        @('Import.csv','Faces\Hatch.png','Layers\Fabricator.png','Type\PanelMeter.png','Layers\Tube.png','Layers\TrendUp.png','Layers\TrendDown.png' | ForEach-Object {Get-Item (Join-Path $cabin "TerminalStudies\Delivery\$_")})
+        @('Import.csv','Faces\Hatch.png','Layers\Fabricator.png','Type\PanelMeter.png','Layers\Tube.png','Layers\TrendUp.png','Layers\TrendDown.png' | ForEach-Object {Get-Item (Join-Path $cabin "TerminalStudies\Delivery\$_")}) +
+        @(Get-Listed '.' '*' $gear) +      # the whole list here too, with the two lists beside it and any picture added to the keys
+        @('Handling\Import.csv','Inventory\Textures.csv' | ForEach-Object {Get-Item (Join-Path $gear $_)}) + @(Get-ChildItem (Join-Path $gear 'Inventory\Keys\*.png'))
     if ($Step -eq 'Art' -or !$there -or !(Test-Path $done) -or (Get-Item $done).LastWriteTime -lt (Get-Newest $files)) {
         Remove-Item $done -ErrorAction SilentlyContinue
         & $editor $project -run=pythonscript "-script=$art" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash

@@ -1,8 +1,12 @@
 # Europa: Entrenched · Current handoff
 
-**18 December 2026 · P02 Step 03 R4 creative delivery approved. Fable is checking the Step 02 package with updated instruments and wrist log. Step 03 gameplay pending.** The director approved [The First Hour](P02/PROTOTYPE_02.md) and the trial ending at shutdown. Read the [current assignment](P02/HANDOFF.md). The director coordinates Fable's start.
+**18 December 2026 · P02 Step 03 [R5 creative delivery](P02/HANDOFF.md#step-03--revision-5) approved by the director. Step 02 approved. [Step 03 packaged at 15:08](P02/Verification/Step-03/Equipment-report.md) with 304 scripted checks passed. Manual review, open issues and final approval pending.** The director approved [The First Hour](P02/PROTOTYPE_02.md) and the trial ending at shutdown. Read the [current assignment](P02/HANDOFF.md). Both leads resumed Step 03 at 15:54.
+
+**Step 03 · Fable follow-up.** The director added [holstering through the belt wheel](P02/HANDOFF.md#step-03--radial-belt-holstering) after the 15:08 package. Fable reported the wheel change coded at 15:57. Package verification and integration of the free arm clips and parked lamp remain to confirm.
 
 [Private project desk](ReviewDesk/README.md) · [Step 02 report](P02/Reports/Step-02/index.html) · [Step 03 interactive study](P02/Reports/Step-03/index.html). Check both team and feature inboxes on each work cycle.
+
+**18 December · [Review rule for new steps](README.md#step-reports).** GPT opens a full webpage showing only its creative work, including every new or revised art asset and visual. The director reviews Fable’s work in the playable build. Creative approval and step approval remain separate.
 
 **18 December · Step authorization.** The director can now confirm Start step in the [prototype plan](http://127.0.0.1:48732/#Plan) to launch both leads for that step. Keep the [register](P02/STATUS.md) current. Installing the desk update authorized no prototype work.
 

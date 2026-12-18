@@ -23,7 +23,7 @@ Open the [Unreal project](P01/Unreal/Europa.uproject) from its new location. Run
 | `README.md`, `PROTOTYPE_NN.md`, `HANDOFF.md` | Launch and build instructions, scope, decisions, results and open issues |
 | `Unreal/`, `Build-Unreal.ps1` | Project and build tools |
 | `Art/` | Editable sources, exports, manifests, licenses and reviews grouped by purpose |
-| `Reports/Step-NN/` | One refreshable feature report per step, with local feedback and review tools under `Reports/` |
+| `Reports/Step-NN/` | GPT’s refreshable art review for each step, with local feedback and review tools under `Reports/` |
 | `Playtests/` | Player rubric and results |
 | `Verification/Approved/` | Current reference evidence with a summary in `Verification/README.md` |
 | `Builds/` | Local playable package and verified ZIP |
@@ -32,10 +32,10 @@ Include the assets and tools each prototype needs inside its own folder. Avoid d
 
 ## Step reports
 
-**Standing director rule for every step of every prototype.** The step report replaces the standalone gallery as the primary review surface. Keep existing galleries as supporting references.
+**For every new step of every prototype, GPT creates a full review webpage showing only GPT’s work.** Fable’s playable build is the review of its engine work. No separate Fable webpage or engine section is required. Keep package details, checks and issues in verification records and handoffs.
 
-1. At the start of each step GPT creates `Pnn/Reports/Step-NN/index.html`, links it from the prototype handoff and keeps the same address throughout revisions. Add work as it lands so refreshing the page shows the latest features. Distinguish proposals, delivered art, packaged behavior, verification and outstanding issues.
-2. Give each feature a stable identifier, an explanation of what changed, a way to try it, available visual or audio evidence and a comment form with its review history. Fable and other agents supply their completion reports and evidence. GPT reconciles them with the design.
+1. At step start GPT creates `Pnn/Reports/Step-NN/index.html`, links it from the prototype handoff and keeps the address stable. Update the page as work lands. Label proposals separately from delivered work.
+2. Show every new or revised GPT art asset and visual directly on the page, grouped by feature. Include full-size views for detail, playable previews for animation and sound, and interactive studies where applicable. Give each feature a stable identifier, a short description of changes and a comment form with review history.
 3. Submit saves the feature, revision and comment locally before immediately requesting a separate read-only Codex review. Show the response or a recoverable failure beside the feature. GPT checks saved comments when resuming work and before closing the step. Route accepted changes to the appropriate owner. Comments and automated responses never grant approval.
-4. Once GPT, Fable and all assigned agents have finished their work, GPT verifies the page, marks the exact delivery as awaiting director approval and opens the live report in the director's default browser before approval, even if a draft was already opened. Report unresolved defects honestly. Repeat for revised deliveries. If browser launch is blocked, provide the local report link and reason.
-5. Only the director accepts the step. Record that decision against the reviewed version. Keep the report and necessary evidence with its prototype. Keep private feedback outside Git by default. Use the [local report workflow](P02/Reports/README.md) as the pattern for future standalone prototypes.
+4. When GPT’s work is ready, check the page against the step’s creative deliveries, test the previews and flag unresolved issues. Mark the revision awaiting director approval and open the live page in the director’s default browser before requesting creative approval. Do this for each revision, even if a draft was already opened. Proceed independently of Fable’s build schedule. If launch is blocked, provide the local link and reason.
+5. Record creative approval against the reviewed revision. Only the director can approve the whole step. Keep the page and evidence with its prototype and private feedback outside Git by default. Follow the [local report workflow](P02/Reports/README.md).

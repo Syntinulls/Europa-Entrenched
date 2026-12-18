@@ -1,7 +1,7 @@
 """Run by the UE Python commandlet before cooking. Imports GPT's approved sounds from Art/Carryover/Audio/P01,
 the eleven supplemental cues from Art/Carryover/P01-Final/Audio, the hatch cues from Art/Carryover/P01-Impact/Audio, the three
-helmet warnings from Art/Carryover/P01-Step3/Audio, six cabin cues of Step 02 from Art/Cabin/Audio/Cues and the clock's one warning from
-Art/Cabin/Revision3/Audio. The folders P01-Final and P01-Impact also hold retired takes, so only what their Import.csv lists comes in, checked against its SHA-256.
+helmet warnings from Art/Carryover/P01-Step3/Audio, six cabin cues of Step 02 from Art/Cabin/Audio/Cues, the clock's one warning from
+Art/Cabin/Revision3/Audio and the five equipment cues of Step 03 from Art/Equipment/Audio. The folders P01-Final and P01-Impact also hold retired takes, so only what their Import.csv lists comes in, checked against its SHA-256.
 
 The WAV files stay the source of truth. The imported copies are generated, so they are not tracked.
 Unreal stores 16-bit samples. Sample rate and channels are kept, and nothing is compressed, so the
@@ -73,8 +73,24 @@ for asset, (size, said) in pinned.items():
     station.append(os.path.basename(path)[:-4])
     listed[station[-1]] = path
     u.log('P02 sound cabin {} Revision3/{}'.format(found, asset))
+# The equipment's cues (Step 03): a tool drawn, changed and put away, an item placed and a placing refused. One list, with lengths.
+# They take the names the game asks for. Review.wav beside them is a louder sequence for listening, is not listed and stays out.
+GEAR = {'Draw': 'Tool_Draw', 'Swap': 'Tool_Swap', 'Stow': 'Tool_Stow', 'Place': 'Item_Place', 'Blocked': 'Item_Blocked'}
+step = os.path.normpath(os.path.join(root, '..', '..', '..', 'Equipment'))
+pinned = {row['Asset']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(step, 'Import.csv'))) if row['Asset'].startswith('Audio/')}
+if sorted(pinned) != sorted('Audio/{}.wav'.format(name) for name in GEAR):
+    raise RuntimeError('The equipment lists other sounds than expected: Import.csv {}'.format(sorted(pinned)))
+for asset, (size, said) in pinned.items():
+    path = os.path.join(step, *asset.split('/'))
+    data = open(path, 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Equipment/{} does not match its list: the file is {} bytes {}, Import.csv says {} bytes {}'.format(asset, len(data), found[:8], size, said[:8]))
+    station.append(GEAR[asset[6:-4]])
+    listed[station[-1]] = path
+    u.log('P02 sound equipment {} {} as {}'.format(found, asset, station[-1]))
 folder = '/Game/P02/Sound'
-loops = ['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
+loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']
 shorts = ['Pod-Beacon-v01', 'Inhale-v02', 'Exhale-v02', 'Inhale-B-v02', 'Exhale-B-v02', 'Helmet-Seal-v01',
           'Helmet-Release-v01', 'Lamp-Switch-v01', 'Wrist-Raise-v01',

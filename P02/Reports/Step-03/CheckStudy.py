@@ -53,6 +53,18 @@ act(items[1],'Equip');ck(atSlot('hand')===items[1]&&!atSlot('one'));
 act(items[2],'Equip');ck(atSlot('hand')===items[2]&&atSlot('two')===items[1]);
 act(items[2],'Stow');ck(items[2].a==='suit'&&!atSlot('hand')&&free('suit')===6);
 act(items[1],'Stow');ck(items[1].a==='suit'&&!atSlot('two')&&free('suit')===4&&load(false)===10);
+for(const [side,arrow] of [['one','ArrowLeft'],['two','ArrowRight']]){
+ init('normal');transfer(items[1],'hand');
+ for(let n=0;n<20;n++)items.push({a:'suit',k:'food',x:n%5,y:Math.floor(n/5)});
+ const saved=physical(),mass=load(false);
+ const release=()=>cv.onkeyup({key:'x'});
+ key('x');release();ck(physical()===saved);
+ key('x');key(arrow);key('Escape');release();ck(physical()===saved);
+ key('x');key(arrow);release();ck(!occupant('hand')&&occupant(side)===items[1]&&load(false)===mass);
+ key('x');key(arrow);release();ck(occupant('hand')===items[1]&&!occupant(side)&&free('suit')===0);
+ transfer(items[2],side);key('x');key(arrow);release();ck(occupant('hand')===items[2]&&occupant(side)===items[1]&&free('suit')===0);
+ init('normal');const empty=physical();key('x');key(arrow);release();ck(physical()===empty);
+}
 document.body.textContent='OK '+results.length+' '+imgs.join(' ');
 }catch(e){document.body.textContent='FAIL '+e}
 },80));

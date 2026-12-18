@@ -99,6 +99,9 @@ void UReturnBody::Build()
     Grip=Piece(TEXT("Hand_R"),TEXT("Hand_R"));
     Open=Piece(TEXT("Hand_R_Empty"),TEXT("Hand_R"));
     Lamp=Piece(TEXT("Lamp_Grip"),TEXT("Lamp"));
+    // Step 03: the scanner shares the lamp's grip and its joint (Art/Equipment/Handling). Made here, among the arm's parts, so both sets of arms list it alike.
+    if (LoadObject<UStaticMesh>(nullptr,TEXT("/Game/P02/Art/Diver_Scanner_Grip.Diver_Scanner_Grip"))) Scan=Piece(TEXT("Scanner_Grip"),TEXT("Lamp"));
+    else UE_LOG(LogTemp,Error,TEXT("P02 art  missing Diver_Scanner_Grip. Run Build-Unreal.ps1 -Step Art"));
     Piece(TEXT("Wrist"),TEXT("Forearm_L"));
     Dial=Piece(TEXT("Screen"),TEXT("Forearm_L"));
     // The helmet surrounds the eye. Others see it, the wearer never does.
@@ -279,11 +282,12 @@ TArray<UPrimitiveComponent*> UReturnBody::Worn() const
     return Out;
 }
 
-void UReturnBody::Empty(bool bEmpty)
+void UReturnBody::Hold(int32 Tool)
 {
-    for (UReturnPart* P:{Lamp.Get(),Grip.Get(),Open.Get()})
+    for (UReturnPart* P:{Lamp.Get(),Grip.Get(),Open.Get(),Scan.Get()})
     {
-        const bool bShown=(P==Open)==bEmpty;
+        if (!P) continue;
+        const bool bShown=P==Open ? Tool==0 : P==Grip ? Tool!=0 : P==Lamp ? Tool==1 : Tool==2;
         P->SetVisibility(bShown);
         Twins[Pieces.IndexOfByKey(P)]->SetVisibility(bShown);
     }

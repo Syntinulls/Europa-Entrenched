@@ -42,7 +42,8 @@ public:
     static void Blend(FReturnPose& Into,const FReturnPose& From,float Weight,uint32 Joints=~0u);
     static void Move(FReturnPose& Pose,uint32 Joints,const FQuat& About,const FVector& Shift=FVector::ZeroVector);   // turns joints around the eye
     void Show(const FReturnPose& Suit,const FReturnPose& View);     // the whole suit as others see it, and the wearer's view of the arms
-    void Empty(bool bEmpty);                       // the open right glove in place of the lamp
+    void Empty(bool bEmpty) { Hold(bEmpty?0:1); }  // the open right glove in place of the lamp
+    void Hold(int32 Tool);                         // Step 03: what the right hand shows. 0 the open glove, 1 the lamp, 2 the scanner. Never two
     bool Glass(FVector (&Corners)[4]) const;       // the wrist screen in world space, from its top left around
     FVector Where(const TCHAR* Joint,bool bSuit=false) const;       // world place of a joint: of an arm in view, or of the suit's own
     FVector Socket(const FReturnPose& Pose) const; // the neck socket of the torso as the helmet sees it: fixed while the two stay joined
@@ -79,6 +80,7 @@ private:
     UPROPERTY() TObjectPtr<UReturnPart> Grip;
     UPROPERTY() TObjectPtr<UReturnPart> Open;
     UPROPERTY() TObjectPtr<UReturnPart> Dial;
+    UPROPERTY() TObjectPtr<UReturnPart> Scan;                  // the scanner in the lamp's grip
 };
 
 namespace Art

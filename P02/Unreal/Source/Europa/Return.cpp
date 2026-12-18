@@ -36,6 +36,15 @@ namespace
     // Front of the lamp in the approved grip, in eye space (cm).
     const FVector ReturnLampHead(61,19,-15);
     const float ReturnUpright=93/60.f;   // seconds into Hatch_Return at which the knees are straight again
+
+    // A check written for an earlier step is running (-ReturnTest without -ReturnFrom=equip). Those start with the lamp in the hand and use
+    // the test controls of their day, so they are given both. Everything else is Step 03: the lamp lies in the locker.
+    bool ReturnEarlier()
+    {
+        FString From;
+        FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
+        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip");
+    }
 }
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl,Europa,"Europa");
@@ -81,6 +90,7 @@ void AReturnController::BeginPlay()
 {
     Super::BeginPlay();
     Map=NewObject<UInputMappingContext>(this);
+    bEarlier=ReturnEarlier();
     enum {Swap=1,Flip=2,Dead=4,PerSecond=8};
     const auto Bind=[this](UInputAction* Action,FKey Key,int32 How=0,double Scale=1)
     {
@@ -125,8 +135,9 @@ void AReturnController::BeginPlay()
     Bind(Lamp,EKeys::Gamepad_FaceButton_Top);
     Bind(Wrist,EKeys::Q);
     Bind(Wrist,EKeys::Gamepad_LeftShoulder);
-    Bind(Detail,EKeys::Tab);
-    Bind(Detail,EKeys::Gamepad_Special_Left);
+    // Director, 18 December: Tab opens the equipment screen, X holds the belt's wheel, Q stays the wrist. The test readout moves to F1.
+    Bind(Detail,bEarlier?EKeys::Tab:EKeys::F1);
+    if (bEarlier) Bind(Detail,EKeys::Gamepad_Special_Left);   // Step 03: View opens the equipment screen. The readout is the keyboard's
     Bind(Restart,EKeys::R);
     Bind(Restart,EKeys::Gamepad_DPad_Down);
     Bind(Sway,EKeys::O);
@@ -135,8 +146,12 @@ void AReturnController::BeginPlay()
     Bind(Roll,EKeys::Gamepad_DPad_Up);
     Bind(Trial,EKeys::T);
     Bind(Trial,EKeys::Gamepad_DPad_Left);
-    Bind(Stow,EKeys::H);
-    Bind(Stow,EKeys::Gamepad_RightThumbstick);
+    if (bEarlier)
+    {
+        // The empty-handed study of Step 02. Step 03 stows through the belt, and the right stick holds its wheel.
+        Bind(Stow,EKeys::H);
+        Bind(Stow,EKeys::Gamepad_RightThumbstick);
+    }
     // The wrist's pages, left and right (director, 18 December). They do nothing with the wrist down.
     Bind(Back,EKeys::LeftMouseButton);
     Bind(Back,EKeys::Gamepad_LeftTrigger);
@@ -173,6 +188,11 @@ bool AReturnController::InputKey(const FInputKeyEventArgs& Params)
     return Super::InputKey(Params);
 }
 
+bool AReturnController::Down(const FKey& Key) const
+{
+    return PlayerInput && Key.IsValid() && PlayerInput->IsPressed(Key);
+}
+
 FVector AReturnController::Value(const UInputAction* Action) const
 {
     const auto* Input=Cast<UEnhancedPlayerInput>(PlayerInput);
@@ -205,13 +225,14 @@ void UReturnMovement::PhysCustom(float Dt,int32 Iterations)
     const double Amount=FMath::Min(Wish.Size(),1.);
     // D37: the same cost applies whether the diver looks along a slope or uses the vertical controls.
     const double Steep=Amount>.01 ? FMath::Abs(Wish.Z)/Wish.Size() : 0.;
-    Demand=float(Amount*(bFast?1.:CruiseDemand)*(1+VerticalDemand*Steep));
+    // Step 03: a heavy pack asks more of every stroke and gives less for it. At rest it costs nothing, so its warmth comes through effort alone.
+    Demand=float(Amount*(bFast?1.:CruiseDemand)*(1+VerticalDemand*Steep)*(1+LoadDemand*Load));
     const double Change=Demand>Sustainable ? (Demand-Sustainable)/((1-Sustainable)*TireTime) : -1./RecoverTime;
     Fatigue=float(FMath::Clamp(Fatigue+Dt*Change,0.,1.));
     if (Amount>.01)
     {
         // Speed builds gradually along the stroke while fins shed sideways slip sooner.
-        const double Top=Amount*(bFast?Sprint:Cruise)*(1-FatigueLoss*Fatigue)*(1-VerticalSlow*Steep)*Strength;
+        const double Top=Amount*(bFast?Sprint:Cruise)*(1-FatigueLoss*Fatigue)*(1-VerticalSlow*Steep)*Strength*(1-LoadSlow*Load);
         const FVector Dir=Wish.GetSafeNormal();
         const double Along=Velocity|Dir;
         const FVector Side=Velocity-Dir*Along;
@@ -272,6 +293,12 @@ AReturnDiver::AReturnDiver(const FObjectInitializer& Init)
     Beam->SetLightColor(FLinearColor(.64f,.9f,1));
     Beam->SetCastShadows(true);
     Beam->SetVolumetricScatteringIntensity(BeamVeil);
+    ScanBeam=CreateDefaultSubobject<USpotLightComponent>(TEXT("ScanLight"));
+    ScanBeam->SetupAttachment(BeamArm);
+    ScanBeam->SetLightColor(FLinearColor(.5f,1,.86f));   // the scanner's own screen, not the lamp's white
+    ScanBeam->SetCastShadows(true);
+    ScanBeam->SetVolumetricScatteringIntensity(BeamVeil);
+    ScanBeam->SetVisibility(false);
 }
 
 FVector AReturnDiver::EyeAt() const
@@ -356,6 +383,37 @@ void AReturnDiver::BuildStand()
     FabricatorFace=Set(TEXT("Display_Fabricator"),true,false);
     CellsFace=Set(TEXT("Display_Cells"),true,false);
     Door=Set(TEXT("Locker_Door"),true,false);
+    if (!bEarlier)
+    {
+        // Step 03: the locker's insert at the bay's own origin, its cradle fixed and each of the eight things a part of its own (Art/Equipment/Stores).
+        // A part is shown while its thing lies in the locker and at no other time, so nothing is ever seen twice.
+        const auto Stocked=[this](const TCHAR* Name) -> UStaticMeshComponent*
+        {
+            const FString Mesh=FString(TEXT("Stores_"))+Name;
+            if (LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/P02/Art/%s.%s"),*Mesh,*Mesh))) return Set(*Mesh,true,false);
+            UE_LOG(LogTemp,Error,TEXT("P02 art  missing %s. Run Build-Unreal.ps1 -Step Art"),*Mesh);
+            return nullptr;
+        };
+        UStaticMeshComponent* Cradle=Stocked(TEXT("Cradle"));
+        for (const TCHAR* Name:{TEXT("Tank"),TEXT("Lamp"),TEXT("Scanner"),TEXT("Kit"),TEXT("Meal_1"),TEXT("Meal_2"),TEXT("Meal_3"),TEXT("Water")}) Stock.Add(Name,Stocked(Name));
+        // The door stands 10 cm proud of what the body meets of the wall, so the body meets the door too, wherever it has slid to. The
+        // insert lies 2 cm behind the wall and has a stop of its own in case the wall's ever moves. Only the body: looking, reaching and the
+        // lamp go on as before.
+        const auto Stop=[this](const FBox& Around)
+        {
+            UBoxComponent* Shape=Block(Around.Min,Around.Max);
+            Shape->SetCollisionResponseToAllChannels(ECR_Ignore);
+            Shape->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+            Shape->CanCharacterStepUpOn=ECB_No;   // walked up to, not onto
+            return Shape;
+        };
+        FBox Inside(ForceInit);
+        if (Cradle) Inside+=Cradle->Bounds.GetBox();
+        for (const auto& Part:Stock) if (Part.Value) Inside+=Part.Value->Bounds.GetBox();
+        if (Inside.IsValid) Stop(Inside);
+        DoorStop=Stop(Door->Bounds.GetBox());
+        DoorHome=Door->Bounds.GetBox().GetCenter();   // shut, as it is built
+    }
     UStaticMeshComponent* Tray=Set(TEXT("Fabricator_Tray"),true,false);
     UStaticMeshComponent* Cells[2]={Set(TEXT("Cell_A"),true,false),Set(TEXT("Cell_B"),true,false)};
     Parts[int32(EPodPart::Filter)]=FilterFace->Bounds.GetBox();
@@ -451,6 +509,8 @@ void AReturnDiver::BuildStand()
     Cues->Begin();
     Panels=NewObject<UReturnPanels>(this);
     Panels->Begin({ExitFace.Get(),FilterFace.Get(),ClockFace.Get(),FabricatorFace.Get(),CellsFace.Get()});
+    Pack=NewObject<UReturnPack>(this);
+    Pack->Begin();
     if (Body->Monitor)
     {
         Body->Monitor->SetTextureParameterValue(TEXT("Shine"),Dials->Face());
@@ -494,6 +554,7 @@ void AReturnDiver::BeginPlay()
     Super::BeginPlay();
     GNearClippingPlane=3;   // the shoulders and the raised wrist come closer to the eye than the engine's 10 cm
     Swimmer=CastChecked<UReturnMovement>(GetCharacterMovement());
+    bEarlier=ReturnEarlier();
     BuildStand();
     Sound->Begin();
     Water->Begin();
@@ -531,13 +592,21 @@ void AReturnDiver::ResetTrial()
     bPanes=false;
     Inspect=-1;
     Inspected=0;
-    Body->Empty(false);
+    // Step 03: everything back in the locker. The restarts afloat and the earlier steps' checks keep the lamp in the hand.
+    Stores.Reset(bEarlier || Trial!=EReturnTrial::Standard);
+    Pack->Hide();
+    Pack->Wheel=0;
+    Shown=Tool();
+    HandClip=nullptr;
+    bLampOn=true;
+    bAway=Shown==0;
+    Body->Hold(Shown);
     Resets++;
     Sound->Restart();
     Water->Restart();
     Swimmer->Fatigue=0;
     Swimmer->Bumps=0;
-    Beam->SetVisibility(true);
+    Beam->SetVisibility(Shown==1);
     Vitals->Restore(Trial==EReturnTrial::LowTank?LowTankLitres:Vitals->TankLitres);
     switch (Trial)
     {
@@ -853,8 +922,12 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
             Sound->Machine(Aimed==EPodPart::Filter?TEXT("Filter_Seat"):TEXT("Fabricator_Stall"),Aimed==EPodPart::Filter?P02::FilterAt:P02::FabricatorAt,true);
         }
     }
+    const float SlidWas=Slid;
     Slid=FMath::FInterpConstantTo(Slid,bOpen?1.f:0.f,Dt,1/FMath::Max(DoorTime,.02f));
+    // Step 03: the player opened it to get at what is inside, so the equipment screen comes up as the door reaches its stop.
+    if (!bEarlier && bOpen && SlidWas<1 && Slid>=1 && Ended<0 && !Pack->Busy()) Pack->Show(true);
     Door->SetRelativeLocation(FVector(0,0,-P02::DoorDrop*FMath::SmoothStep(0.f,1.f,Slid)));
+    if (DoorStop) DoorStop->SetWorldLocation(DoorHome+Door->GetRelativeLocation());
     Panels->Show(Pod,Answered);
 
     // The wrist's pages (director, 18 December): the vitals, then the diver's own log. With the wrist raised, one press turns to the page
@@ -940,11 +1013,19 @@ void AReturnDiver::Embody(float Dt)
     const double Beats=Quick>.5 ? 2 : 1;
     if (FMath::FloorToInt(Kick/Beats)!=FMath::FloorToInt(Before/Beats)) Strokes++;
     Ease(Afar,bSwim || (bHatch && Passage>.5) ? 1 : 0,6);
+    // Step 03: with nothing in the right hand the fins and the hatch have clips of their own (Art/Equipment/Handling, Free hand). They are
+    // as long as the others and differ in the right arm alone, so the beat carries on. The change is made while a tool clip covers the arm
+    // entirely: after Tool_Take has eased in, and as Tool_Stow begins to ease out.
+    const bool bCovered=HandClip && Body->Length(HandClip)>0;
+    const bool bOpenHand=!bCovered ? bAway : !FCString::Strcmp(HandClip,TEXT("Tool_Take")) ? HandAt<.05f : !FCString::Strcmp(HandClip,TEXT("Tool_Stow")) ? HandAt>=Body->Length(HandClip)-.07f : false;
+    bFreeHand=!bEarlier && bOpenHand && Body->Length(TEXT("Free_Fin_Cruise"))>0;
+    const TCHAR* ClipCruise=bFreeHand?TEXT("Free_Fin_Cruise"):TEXT("Fin_Cruise"), *ClipFast=bFreeHand?TEXT("Free_Fin_Sprint"):TEXT("Fin_Sprint");
+    const TCHAR* ClipDive=bFreeHand?TEXT("Free_Hatch_Dive"):TEXT("Hatch_Dive"), *ClipRise=bFreeHand?TEXT("Free_Hatch_Return"):TEXT("Hatch_Return");
     if (Afar>0)
     {
-        FReturnPose Swim=Body->Sample(TEXT("Fin_Cruise"),0);
-        FReturnPose Beat=Body->Sample(TEXT("Fin_Cruise"),float(FMath::Frac(Kick))*Body->Length(TEXT("Fin_Cruise")),true);
-        UReturnBody::Blend(Beat,Body->Sample(TEXT("Fin_Sprint"),float(FMath::Frac(Kick))*Body->Length(TEXT("Fin_Sprint")),true),Quick);
+        FReturnPose Swim=Body->Sample(ClipCruise,0);
+        FReturnPose Beat=Body->Sample(ClipCruise,float(FMath::Frac(Kick))*Body->Length(ClipCruise),true);
+        UReturnBody::Blend(Beat,Body->Sample(ClipFast,float(FMath::Frac(Kick))*Body->Length(ClipFast),true),Quick);
         UReturnBody::Blend(Swim,Beat,Power);
         UReturnBody::Blend(Pose,Swim,Afar);
     }
@@ -959,10 +1040,10 @@ void AReturnDiver::Embody(float Dt)
     Ease(Way,Heading>0?1:0,6);
     if (Through>0)
     {
-        FReturnPose Crossing=Body->Sample(TEXT("Hatch_Return"),RiseBeat);
+        FReturnPose Crossing=Body->Sample(ClipRise,RiseBeat);
         // With less motion asked for the eye gives less on landing, so the knees do too and the boots stay on the deck.
         if (Place==EReturnPlace::Cabin) UReturnBody::Blend(Crossing,Body->Sample(TEXT("Hatch_Return"),ReturnUpright),float(1-Give()),~(Body->Left|Body->Right));
-        UReturnBody::Blend(Crossing,Body->Sample(TEXT("Hatch_Dive"),DiveBeat),Way);
+        UReturnBody::Blend(Crossing,Body->Sample(ClipDive,DiveBeat),Way);
         // Both clips stand on soles a little lower than the deck clips do.
         UReturnBody::Move(Crossing,~(Body->Left|Body->Right),FQuat::Identity,FVector(0,0,Body->Ankle(Body->Sample(TEXT("Cabin_Crouch"),0))-Body->Ankle(Body->Sample(TEXT("Hatch_Return"),ReturnUpright))));
         UReturnBody::Blend(Pose,Crossing,Through);
@@ -978,6 +1059,13 @@ void AReturnDiver::Embody(float Dt)
         UReturnBody::Blend(Pose,Body->Sample(TEXT("Inspect"),Inspect),W,Body->Left|Body->Right);
         Lifted=FMath::Max(Lifted,double(W));
     }
+    // Step 03: taking, swapping and stowing a tool, on the right arm alone (Art/Equipment/Handling). The clip shows the change and never decides it.
+    const bool bHandling=HandClip && Body->Length(HandClip)>0;
+    if (bHandling)
+    {
+        const float Whole=Body->Length(HandClip);
+        UReturnBody::Blend(Pose,Body->Sample(HandClip,HandAt),FMath::Clamp(FMath::Min(HandAt/.05f,(Whole-HandAt)/.07f),0.f,1.f),Body->Right);
+    }
     // Others see the suit as the clips pose it. From here on the arms in Pose move for the wearer's view alone.
     // The stow drops the view arm out of the picture. The suit's own swings down from the shoulder in the same time,
     // close to where a free arm hangs, so it stays joined while the hand changes.
@@ -988,8 +1076,11 @@ void AReturnDiver::Embody(float Dt)
     // Through the opening it hangs upright, feet first, wherever the diver looks. It lies down only once the head is under.
     Follow=FMath::FInterpTo(Follow,bSwim?1.f:bHatch?float(FMath::SmoothStep(.72,1.,Passage)):0.f,Dt,10.f);
     const FQuat Look=FRotator(Aim.Pitch*(1-Follow),0,0).Quaternion();
-    const double Held=bAway ? 0. : 1.;
-    UReturnBody::Move(Pose,Body->Right,FQuat::Slerp(FQuat::Identity,Look*Hands->GetRelativeRotation().Quaternion(),Held),FVector(0,0,-34*Drop));
+    const double Held=bAway && !bHandling ? 0. : 1.;
+    // Step 03: a diver can swim with an empty right hand. The free-hand clips pose that arm. Only a package without them keeps the free
+    // arm of the view below the picture, as the 15:08 package did.
+    const double Lower=!bEarlier && bAway && !bHandling && !bFreeHand ? double(FMath::Max(Afar,Through)) : 0.;
+    UReturnBody::Move(Pose,Body->Right,FQuat::Slerp(FQuat::Identity,Look*Hands->GetRelativeRotation().Quaternion(),Held),FVector(0,0,-FMath::Max(34*Drop,60*Lower)));
     UReturnBody::Move(Pose,Body->Left,FQuat::Slerp(FQuat::Identity,Look*Arm->GetRelativeRotation().Quaternion(),Lifted));
     // The body always stands a fixed distance behind the eye, so looking down meets the front of the suit and never its neck.
     // A raised arm and the lamp hand keep their approved place in view. A hanging arm belongs to the body.
@@ -1031,6 +1122,123 @@ void AReturnDiver::Embody(float Dt)
     Spill->SetIntensity(float(Up)*SpillPower);
 }
 
+// ---------------------------------------------------------------------------------------------- equipment
+
+int32 AReturnDiver::Tool() const
+{
+    const int32 Held=Stores.Held();
+    return Held<0 ? 0 : FCString::Strcmp(Stores.Items[Held].Name,TEXT("Lamp")) ? 2 : 1;
+}
+
+bool AReturnDiver::LockerNear() const
+{
+    return Place==EReturnPlace::Cabin && bOpen && Slid>=1 && Parts[int32(EPodPart::Locker)].ComputeSquaredDistanceToPoint(EyeAt())<FMath::Square(FilterReach+40.);
+}
+
+void AReturnDiver::Tend(AReturnController* PC,float Dt)
+{
+    if (bEarlier)
+    {
+        Pod.bScannerStored=!Pod.bOpenedLocker;   // as Step 02 told it
+        Swimmer->Load=0;
+        return;
+    }
+    // The connected tank is the one the vitals breathe from. Its litres are its own, here and wherever it goes next.
+    Stores.Items[Stores.WornTank()].Litres=Vitals->Oxygen;
+
+    FPackKeys K;
+    const FVector2D Flick(PC->Value(PC->Look));
+    K.Point=FVector2D(Flick.X,-Flick.Y)/FMath::Max(PC->MouseDegrees,1e-4f);
+    K.Tilt=float(FMath::Clamp(PC->Value(PC->LookStick).X/FMath::Max(PC->StickDegrees*Dt,1e-4f),-1.,1.));
+    K.bPad=PC->bGamepad;
+    K.bPick=PC->Down(EKeys::LeftMouseButton) || PC->Down(EKeys::Gamepad_FaceButton_Bottom);
+    K.bMenu=PC->Down(EKeys::RightMouseButton) || PC->Down(EKeys::Gamepad_FaceButton_Top);
+    K.bQuick=PC->Down(EKeys::Gamepad_FaceButton_Left);
+    K.bCancel=PC->Down(EKeys::Escape) || PC->Down(EKeys::Gamepad_FaceButton_Right);
+    K.bCtrl=PC->Down(EKeys::LeftControl) || PC->Down(EKeys::RightControl);
+    K.bAlt=PC->Down(EKeys::LeftAlt) || PC->Down(EKeys::RightAlt);
+    K.bUp=PC->Down(EKeys::Gamepad_DPad_Up);
+    K.bDown=PC->Down(EKeys::Gamepad_DPad_Down);
+    K.bLeft=PC->Down(EKeys::Gamepad_DPad_Left);
+    K.bRight=PC->Down(EKeys::Gamepad_DPad_Right);
+    K.bPrev=PC->Down(EKeys::Gamepad_LeftShoulder);
+    K.bNext=PC->Down(EKeys::Gamepad_RightShoulder);
+    K.bPack=PC->Down(FKey(PC->PackKey)) || PC->Down(EKeys::Gamepad_Special_Left);
+    K.bBelt=PC->Down(FKey(PC->BeltKey)) || PC->Down(EKeys::Gamepad_RightThumbstick);
+
+    static const TCHAR* Places[]={TEXT("CABIN   /   DRY"),TEXT("HATCH"),TEXT("WATER   /   SUBMERGED")};
+    Scene.bDry=Place==EReturnPlace::Cabin;          // breathable air. The air cave joins it in Step 08
+    Scene.bLocker=LockerNear();
+    // A walking or cruising swap is allowed. One at a run or a sprint is not.
+    Scene.bSprint=(Buttons&BFast) && (Place==EReturnPlace::Water ? Swimmer->bFast : GetVelocity().Size2D()>Swimmer->Walk+20);
+    Scene.bAwake=Ended<0;
+    Scene.Where=FString::Printf(TEXT("%s   /   O2  %s L"),Places[int32(Place)],*Dials->Volume());
+    Scene.Alert=Dials->Air();
+    if (const FString Heat=Dials->Heat(); !Heat.IsEmpty()) Scene.Alert+=(Scene.Alert.IsEmpty()?TEXT(""):TEXT("   /   "))+Heat;
+
+    const int32 Granted=Pack->Placed, Refused=Pack->Blocked, Traded=Stores.Exchanges, HandWas=Stores.Held();
+    const bool bWasOpen=Pack->bOpen;
+    Pack->Advance(Dt,K,Stores,Scene);
+    if (K.bPack && !bPackKey && !bWasOpen && !Pack->Busy() && Ended<0 && Place!=EReturnPlace::Hatch) Pack->Show(Scene.bLocker);
+    bPackKey=K.bPack;
+    if (Pack->bOpen!=bWasOpen) UE_LOG(LogTemp,Display,TEXT("P02 pack  equipment %s at %s, %s"),Pack->bOpen?TEXT("opened"):TEXT("closed"),*Pod.Clock(),Scene.bLocker?TEXT("locker in reach"):TEXT("no container"));
+    // Put away at the open locker, the screen takes the door with it, so the next press at the locker opens both again (director, 18 December).
+    // Only there: a screen closed anywhere else, or by the trial's end, leaves the door as it is.
+    if (bWasOpen && !Pack->bOpen && Scene.bLocker && Ended<0)
+    {
+        bOpen=false;
+        Sound->Machine(TEXT("Locker_Close"),Door->Bounds.Origin,false);
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  locker closed with the equipment screen at %s"),*Pod.Clock());
+    }
+    if (Stores.Exchanges!=Traded)
+    {
+        Vitals->Oxygen=Stores.Items[Stores.WornTank()].Litres;
+        UE_LOG(LogTemp,Display,TEXT("P02 pack  tanks exchanged: %.1f L connected, %.1f L set down in %s"),Vitals->Oxygen,Stores.Items[Stores.Spare()].Litres,FReturnStores::Named(Stores.Items[Stores.Spare()].In));
+    }
+    // One cue for each granted transfer and one for each refusal. A change of the hand has its own cue and takes no other.
+    if (Pack->Placed!=Granted && Stores.Held()==HandWas) Sound->Cue(TEXT("Item_Place"));
+    if (Pack->Blocked!=Refused)
+    {
+        Sound->Cue(TEXT("Item_Blocked"));
+        UE_LOG(LogTemp,Display,TEXT("P02 pack  refused: %s"),*Pack->Reason(Stores));
+    }
+
+    // The right hand. What it owns changed with the transfer. What it shows follows under cover of the clip: a tool is attached below the
+    // view as Tool_Take begins, replaced at frame 17 of Tool_Swap and let go at frame 17 of Tool_Stow.
+    const int32 Want=Tool();
+    const auto Show=[this](int32 What)
+    {
+        Shown=What;
+        bAway=What==0;
+        Body->Hold(What);
+        Beam->SetVisibility(What==1 && bLampOn);
+    };
+    if (!HandClip && Want!=Shown)
+    {
+        HandNext=Want;
+        HandAt=0;
+        HandClip=Shown==0 ? TEXT("Tool_Take") : Want==0 ? TEXT("Tool_Stow") : TEXT("Tool_Swap");
+        Sound->Cue(Shown==0 ? TEXT("Tool_Draw") : Want==0 ? TEXT("Tool_Stow") : TEXT("Tool_Swap"));
+        if (Shown==0) Show(Want);
+    }
+    else if (HandClip)
+    {
+        HandAt+=Dt;
+        if (Shown!=HandNext && HandAt>=17/60.f) Show(HandNext);
+        if (HandAt>=FMath::Max(Body->Length(HandClip),.3f)) HandClip=nullptr;
+    }
+
+    for (const auto& Part:Stock)
+    {
+        if (!Part.Value) continue;
+        bool bThere=false;
+        for (const FReturnItem& I:Stores.Items) bThere|=I.In==EStore::Locker && Part.Key==FName(I.Name);
+        if (Part.Value->IsVisible()!=bThere) { Part.Value->SetVisibility(bThere); Part.Value->SetCastShadow(bThere); }
+    }
+    Pod.bScannerStored=Stores.Items[Stores.Find(TEXT("Scanner"))].In==EStore::Locker;
+    Swimmer->Load=float(FMath::Clamp((Stores.Load()-Swimmer->LoadFree)/FMath::Max(FReturnStores::SuitKg-Swimmer->LoadFree,.1f),0.f,1.f));
+}
+
 // ---------------------------------------------------------------------------------------------- frame
 
 void AReturnDiver::Tick(float Dt)
@@ -1054,14 +1262,23 @@ void AReturnDiver::Tick(float Dt)
     // Blacked out: the diver stops answering. Only the test controls still work.
     const bool bOut=Ended>=0;
     if (bOut) Now&=BDetail|BRestart|BTrial|BQuit;
-    const uint32 Hit=Now&~Buttons;
+    uint32 Hit=Now&~Buttons;
     Buttons=Now;
+    // Step 03. While the equipment screen is open the diver's own controls rest: no stroke, no turn, no use. Drift, the clock and the vitals go on.
+    // The belt's wheel takes the pointer alone, so a swap can be made while moving. A key held through either is no new press afterwards.
+    const bool bScreen=Pack->bOpen, bWheel=Pack->Wheel==1;
+    if (bScreen) { Now&=BDetail; Hit&=BDetail; }
+    else if (bWheel) { Now&=~uint32(BQuit|BBack|BForth); Hit&=~uint32(BQuit|BBack|BForth); }
     if (Hit&BTrial) Trial=EReturnTrial((int32(Trial)+1)%4);
     if (Hit&(BRestart|BTrial)) ResetTrial();
     if (Hit&BDetail) bDetail=!bDetail;
-    if ((Hit&BLamp) && !bAway) Beam->ToggleVisibility();
+    if ((Hit&BLamp) && !bAway && (bEarlier || Shown==1))
+    {
+        Beam->ToggleVisibility();
+        bLampOn=Beam->IsVisible();
+    }
     // Test control for the empty-handed cabin study. The hand drops out of view, and the change happens at the bottom.
-    if ((Hit&BStow) && Place==EReturnPlace::Cabin && Draw<=0) Draw=.5f;
+    if (bEarlier && (Hit&BStow) && Place==EReturnPlace::Cabin && Draw<=0) Draw=.5f;
     if (Draw>0)
     {
         const bool bHigh=Draw>.25f;
@@ -1077,8 +1294,9 @@ void AReturnDiver::Tick(float Dt)
     if (Hit&BRoll) Roll=(Roll+1)%3;
     if (Hit&BQuit) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
 
-    const FVector2D Flick=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Look));
-    const FVector2D Push=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->LookStick));
+    const bool bHeld=bOut || bScreen || bWheel;   // the view stays where it is
+    const FVector2D Flick=bHeld?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Look));
+    const FVector2D Push=bHeld?FVector2D::ZeroVector:FVector2D(PC->Value(PC->LookStick));
     const double Pitch=FMath::Clamp(Aim.Pitch+Flick.Y+Push.Y,-87.,87.);
     // Mouse movement was gathered over the previous frame and stick deflection covers this one. Timing each
     // against its own span gives both devices the same sway, and a slow frame cannot kick the hands.
@@ -1089,9 +1307,9 @@ void AReturnDiver::Tick(float Dt)
     LookRate=FMath::Lerp(LookRate,Rate,1-FMath::Exp(-Real/.05));
     LastReal=Real;
 
-    FVector2D Stick=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Move));
+    FVector2D Stick=bOut||bScreen?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Move));
     if (Stick.SizeSquared()>1) Stick.Normalize();
-    const double Lift=bOut?0.:FMath::Clamp(PC->Value(PC->Rise).X,-1.,1.);
+    const double Lift=bOut||bScreen?0.:FMath::Clamp(PC->Value(PC->Rise).X,-1.,1.);
     const int32 LandedBefore=Landings;
     const FRotator Flat(0,Aim.Yaw,0);
     const FVector At=GetActorLocation();
@@ -1164,7 +1382,7 @@ void AReturnDiver::Tick(float Dt)
     Settled=bInside ? Settled+Dt : 0;
     const bool bClose=!bInside || (Seal>0 && (Visor->Running() || Settled<SettleTime));
     Seal=FMath::Clamp(Seal+(bClose?Dt/SealTime:-Dt/UnsealTime),0.f,1.f);
-    if (bAway && Place!=EReturnPlace::Cabin && Sealed() && Heading>0)
+    if (bEarlier && bAway && Place!=EReturnPlace::Cabin && Sealed() && Heading>0)
     {
         // Nobody leaves without the lamp, but a free hand stays free until the helmet is shut. Then the lamp comes up from the belt.
         bAway=false;
@@ -1175,6 +1393,7 @@ void AReturnDiver::Tick(float Dt)
     // The hatch takes no orders until its plates have closed behind the last crossing.
     bTarget=!bOut && Open<=0 && (Targeting() || Facing(ExitFace->Bounds.GetBox(),ExitReach)>=0);
     bMineral=!bOut && !bTarget && Touching();
+    Tend(PC,Real);
     Attend(Hit,Real);
     if (Inspect>=0 && (Inspect+=Dt)>=Body->Length(TEXT("Inspect"))) Inspect=-1;
     Open=FMath::Clamp(Open+(Place==EReturnPlace::Hatch?Dt:-Dt),0.f,(Track.Num()-1)/60.f);
@@ -1210,7 +1429,8 @@ void AReturnDiver::Tick(float Dt)
     else if (Vitals->Collapse!=EReturnCollapse::None) End();
 
     // D49. The hands trail the view in proportion to how fast it turns, then ease back without a rebound.
-    if (!bWristToggle) bWristUp=(Now&BWrist)!=0;
+    // Director, 18 December: the wrist is raised by one press and lowered by the next. The earlier steps' checks hold it, as they were written.
+    if (!bWristToggle || bEarlier) bWristUp=(Now&BWrist)!=0;
     else if (Hit&BWrist) bWristUp=!bWristUp;
     Raise=FMath::FInterpConstantTo(Raise,bWristUp?1.f:0.f,Dt,1/FMath::Max(bWristUp?WristUp:WristDown,.02f));
     const double Calm=(Comfort==0?1.:Comfort==1?SwayReduced:0.)*((Raise>.5f||bTarget||bMineral||Aimed!=EPodPart::None||Inspect>=0)?SwayClose:1.);
@@ -1232,6 +1452,9 @@ void AReturnDiver::Tick(float Dt)
         // Within arm's reach it also leaves from nearer the eye, or the lamp would light a spot beside the one in view.
         const FVector From=LampFrom*FMath::Clamp(Throw/180,.2,1.);
         Beam->SetRelativeLocationAndRotation(From,(FVector(Throw,0,0)-From).Rotation());
+        // The scanner's light leaves from the same hand and meets the same aim. It is on whenever the scanner is what the hand shows.
+        ScanBeam->SetRelativeLocationAndRotation(From,(FVector(Throw,0,0)-From).Rotation());
+        ScanBeam->SetVisibility(Shown==2 && !bEarlier);
     }
     if (!TestBeam.IsZero()) BeamArm->SetWorldRotation((TestBeam-Beam->GetComponentLocation()).Rotation());
 
@@ -1289,7 +1512,12 @@ void AReturnDiver::Tick(float Dt)
         Near=FMath::FInterpTo(Near,float(FMath::Max(FMath::Square(Far/BeamEase)*FMath::Lerp(double(BeamClose),1.,FMath::SmoothStep(.6*BeamEase,double(BeamEase),Far)),.001)),Dt,7.f);
     }
     Beam->SetIntensity(bUnder?BeamWet*Near:BeamDry);
-    Fill->SetIntensity(!Beam->IsVisible() ? (bUnder?0.f:FillDry*.5f) : bUnder?FillWet:FillDry);
+    ScanBeam->SetIntensity(bUnder?ScanWet:ScanDry);
+    ScanBeam->SetAttenuationRadius(ScanFar);
+    ScanBeam->SetOuterConeAngle(ScanCone);
+    ScanBeam->SetInnerConeAngle(ScanCone*.3f);
+    // The scanner's light gives the arm a small share of that as well, or the hand that holds it would be a black shape before its own light.
+    Fill->SetIntensity(!Beam->IsVisible() ? (bUnder?(ScanBeam->IsVisible()?FillWet*ScanFill:0.f):FillDry*.5f) : bUnder?FillWet:FillDry);
     Fill->SetLightColor(bUnder?FLinearColor(.6f,.85f,1):FLinearColor(1,.78f,.55f));
     // The recovery lamps flash with the pod's call. Its clock runs whether or not anything can be heard, so light, trace and sound
     // stay together. A frame longer than the flash still shows it.
@@ -1327,7 +1555,7 @@ void AReturnDiver::Tick(float Dt)
     {
         const FVector Home=Heard.Pod-Heard.Ear;
         // In the pod the prompt waits until the visor is out of the way. It goes once a station has answered.
-        const bool bFree=Ended<0 && Inspect<0, bWet=bFree && Place==EReturnPlace::Water, bDry=bFree && Place==EReturnPlace::Cabin && Seal<=0;
+        const bool bFree=Ended<0 && Inspect<0 && !Pack->Busy(), bWet=bFree && Place==EReturnPlace::Water, bDry=bFree && Place==EReturnPlace::Cabin && Seal<=0;
         Cues->bLit=bDry && (Aimed==EPodPart::Filter || Aimed==EPodPart::Fabricator);
         Cues->Read(float(FMath::RadiansToDegrees(FMath::Atan2(Home.Y,Home.X))-Aim.Yaw),Since,
             bWet && bTarget ? EReturnOffer::Enter : bDry && bTarget ? EReturnOffer::Exit
@@ -1472,6 +1700,9 @@ void AReturnHUD::DrawHUD()
     }
     D->PromptRow();
     D->Cues->Glass(Canvas,D->Seal>0?Drop:0,D->Seal>0?D->Visor.Get():nullptr);
+    // Step 03: the equipment screen and the belt's wheel lie over the visor's instruments and the pod's trace (director, 18 December). The
+    // screen's own header carries the place, the tank and what the instruments warn of.
+    if (!D->bEarlier) D->Pack->Draw(Canvas,D->Stores,D->Scene);
     if (D->Ended>=0)
     {
         DrawRect(FLinearColor(0,0,0,FMath::Clamp(D->Ended/1.2f,0.f,1.f)),0,0,Size.X,Size.Y);
@@ -1500,6 +1731,13 @@ void AReturnHUD::DrawHUD()
         Lines.Add(FString::Printf(TEXT("tank %.1f L   use %.1f L/min   %.3f L/m   breath lost %.0f%%   body %.2f toward %.2f   water %.0f   frost %.0f%%   cold %.0f%%   heat %.0f%%   health %.0f"),
             V->Oxygen,V->Use,Speed>20?V->Use/60/(Speed/100):0.,V->Breathless*100,V->Body,V->Target,V->Water,V->Frost()*100,V->Chill()*100,V->Swelter()*100,V->Health));
         Lines.Add(FString::Printf(TEXT("power %s   clock seen at %.0f%%   locker %s   known: filter %d  fabricator %d"),*D->Pod.Clock(),D->ClockSeen*100,D->bOpen?TEXT("open"):TEXT("shut"),D->Pod.bKnowsFilter,D->Pod.bKnowsFabricator));
+        {
+            const FReturnStores& S=D->Stores;
+            const auto Named=[&S](int32 i){ return i<0 ? TEXT("none") : S.Items[i].Label; };
+            Lines.Add(FString::Printf(TEXT("load %.1f of %.0f kg, counted %.0f%%   hands %s   belt %s, %s   tank A %.0f L, B %.0f L in %s   locker %.1f kg   moves %d, refused %d"),
+                S.Load(),FReturnStores::SuitKg,D->Swimmer->Load*100,Named(S.Held()),Named(S.At(EStore::Belt,0,0)),Named(S.At(EStore::Belt,1,0)),
+                S.Items[S.WornTank()].Litres,S.Spare()>=0?S.Items[S.Spare()].Litres:0.f,S.Spare()>=0?FReturnStores::Named(S.Items[S.Spare()].In):TEXT("none"),S.Mass(EStore::Locker),D->Pack->Placed,D->Pack->Blocked));
+        }
         Lines.Add(FString::Printf(TEXT("hatch %.1f m   level %+.1f m   sway %s %+.1f   roll %s   wrist %s   breath %.1f s   %s"),
             FVector::Dist(At,FVector(P02::HatchMid.X,P02::HatchMid.Y,P02::Keel))/100.,At.Z/100.,Comforts[D->Comfort],D->Sway.X,Rolls[D->Roll],
             D->bWristToggle?TEXT("toggle"):TEXT("hold"),D->Sound->Cycle,bPad?TEXT("controller"):TEXT("keyboard")));
@@ -1507,7 +1745,10 @@ void AReturnHUD::DrawHUD()
     else if (D->Time<12 && D->Ended<0)
     {
         Lines.Add(FString::Printf(TEXT("E U R O P A   /   P02    THE FIRST HOUR   /   %s"),Trials[int32(D->Trial)]));
-        Lines.Add(bPad
+        if (!D->bEarlier) Lines.Add(bPad
+            ? FString(TEXT("X   use     View   equipment     hold right stick   belt     LB   wrist     LT  RT   wrist page     Y   light     RB   faster     A  B   rise  sink     D-pad left   next test run"))
+            : FString::Printf(TEXT("E   use     %s   equipment     hold %s   belt     Q   wrist     LMB  RMB   wrist page     F   light     Shift   faster     Space  Ctrl   rise  sink     F1   readout     T   next test run     K   clock ahead"),*PC->PackKey.ToString(),*PC->BeltKey.ToString()));
+        else Lines.Add(bPad
             ? TEXT("X   use     LB   wrist     LT  RT   wrist page     Y   light     RB   faster     A  B   rise  sink     View   readout     right stick   put lamp away     D-pad left   next test run")
             : TEXT("E   use     Q   wrist     LMB  RMB   wrist page     F   light     Shift   faster     Space  Ctrl   rise  sink     H   put lamp away     Tab   readout     T   next test run     K   clock ahead"));
     }

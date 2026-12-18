@@ -339,6 +339,20 @@ struct FReturnRoute
         All.Sort();
         return All[FMath::Clamp(int32(At*All.Num()),0,All.Num()-1)];
     }
+    // Step 3 of Prototype 02 (-ReturnFrom=equip): the rules of the stores asked directly, then the equipment screen, the belt, the hand, the tanks
+    // and a loaded swim through the real keys.
+    void Equip();
+    int32 Swaps=0;                          // tank exchanges seen, so the one thing that may raise the connected volume is not taken for a refill
+    int32 PlacedWas=0, BlockWas=0, GrantWas=0, RefuseWas=0, CancelWas=0, ResetsWas=0;
+    double Course[2][3]={{0,0,0},{0,0,0}};  // light and heavy: cm swum, litres breathed, the most effort
+    double IceLit[4]={0,0,0,0}, IceAt[2]={0,0}; // the ice overhead as the screen shows it: empty hand near, scanner near, scanner far, lamp far. And how far it was
+    double DrawFrom=0;
+    TArray<FReturnItem> StoresWas;               // the stores as they were before the wheel's four cases
+    int32 CueWas[3]={0,0,0}, LitWas=-1;     // draws, swaps and stows heard before a release, and the position that was lit
+    float LoadWas=0, LockerWas=0;
+    double KickWas=0, HandOut=0;            // the fins' beat before a change of the hand, and the wrist's widest place in the hatch
+    bool bMidShot=false;
+    FRotator AimWas=FRotator::ZeroRotator;
     void Watch();
     void Tick(float InDt);
 };
@@ -4434,7 +4448,7 @@ void FReturnRoute::Tick(float InDt)
         Moves++;
         if (D->Place==EReturnPlace::Cabin && !D->bAway && D->Through>0 && D->RiseBeat<1.54f) Short++;
     }
-    if (bPanes) Drift=FMath::Max(Drift,FVector::Dist(Hand,Grip));
+    if (bPanes && !D->bAway) Drift=FMath::Max(Drift,FVector::Dist(Hand,Grip));   // a hand that holds a tool. An open one hangs free (Step 03)
     bPanesWere=bPanes;
     // The same seat in what is actually drawn, through every blend between clips.
     if (Seated.IsZero()) Seated=D->Body->Socket(D->Body->Sample(TEXT("Lamp_Grip"),0));
@@ -4475,13 +4489,14 @@ void FReturnRoute::Tick(float InDt)
     // Their stripes stand 3 mm proud and the floor covers are 1 cm thick. The tread begins 9 mm in from the edge.
     for (const auto& L:D->Leaf) if (FMath::Abs(L->GetRelativeLocation().Y)>.9 && L->GetRelativeLocation().Z+.3>-1) Scraped++;
     // SUR-09 rules that must hold on every frame: nothing refills the tank, cabin air spends none of it, health never moves.
-    if (LastOxygen>=0 && D->Resets==LastResets)
+    if (LastOxygen>=0 && D->Resets==LastResets && D->Stores.Exchanges==Swaps)
     {
         if (V()->Oxygen>LastOxygen) Refills++;
         else if (V()->Oxygen<LastOxygen && !D->OnTank()) Leaks++;
     }
     LastOxygen=V()->Oxygen;
     LastResets=D->Resets;
+    Swaps=D->Stores.Exchanges;
     if (V()->Health!=100) HealthLost++;
     if (Step<Steps.Num())
     {
@@ -4525,6 +4540,621 @@ void FReturnRoute::Tick(float InDt)
     if (Mouse.Y!=0) PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY,IE_Axis,float(Mouse.Y/PC->MouseDegrees),1));
 }
 
+// -ReturnFrom=equip runs this alone. Step 03: every thing has one owner and one weight, a refusal moves nothing, and the hand shows what it owns.
+void FReturnRoute::Equip()
+{
+    const auto Head=[this](const TCHAR* Name){ const FReturnItem& I=D->Stores.Items[D->Stores.Find(Name)]; return UReturnPack::Slot(I.In,I.X,I.Y); };   // the first cell of a thing
+    const auto Click=[this](const FKey& K){ Do([this,K]{ Key(K,true); }); Wait(.12f); Do([this,K]{ Key(K,false); }); Wait(.15f); };
+    const auto Aim=[this](TFunction<FVector2D()> At){ Do([this,At]{ D->Pack->Cursor=At(); }); Wait(.08f); };   // test setup: the pointer put where a hand would bring it
+    const auto Drag=[this,Aim](TFunction<FVector2D()> From,TFunction<FVector2D()> To,const TCHAR* Picture=nullptr)
+    {
+        Aim(From);
+        Do([this]{ Key(EKeys::LeftMouseButton,true); });
+        Wait(.12f);
+        Aim(To);
+        if (Picture) { Wait(.2f); Do([this,Picture]{ Shot(Picture); }); Wait(.3f); }
+        Do([this]{ Key(EKeys::LeftMouseButton,false); });
+        Wait(.15f);
+    };
+    const auto Tally=[this]
+    {
+        PlacedWas=D->Sound->Heard(TEXT("Item_Place")); BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+        GrantWas=D->Pack->Placed; RefuseWas=D->Pack->Blocked; CancelWas=D->Pack->Cancelled;
+    };
+    // Since the last mark: transfers granted and refused, drags let go, and the two cues heard.
+    const auto Tallied=[this]{ return FString::Printf(TEXT("%d%d%d%d%d"),D->Pack->Placed-GrantWas,D->Pack->Blocked-RefuseWas,D->Pack->Cancelled-CancelWas,D->Sound->Heard(TEXT("Item_Place"))-PlacedWas,D->Sound->Heard(TEXT("Item_Blocked"))-BlockWas); };
+
+    // The rules, asked of the stores directly.
+    Do([this]
+    {
+        Waking();
+        FReturnStores& S=D->Stores;
+        FString Why;
+        const int32 Meal=S.Find(TEXT("Meal_1")), Lamp=S.Find(TEXT("Lamp")), Scan=S.Find(TEXT("Scanner")), Tank=S.Find(TEXT("Tank")), Worn=S.WornTank();
+        Check(S.Sound(Why) && S.Free(EStore::Locker)==44 && FMath::IsNearlyEqual(S.Mass(EStore::Locker),10.f) && S.Load()==0 && S.Held()<0 && D->Shown==0 && D->bAway && !D->Beam->IsVisible(),
+            FString::Printf(TEXT("a new trial: eight things of %.1f kg in %d cells of the locker, %.1f kg carried, the hand empty and no beam %s"),S.Mass(EStore::Locker),60-S.Free(EStore::Locker),S.Load(),*Why));
+        Check(S.Move(Meal,EStore::Hands,0,0,true)==EDeny::ToolsOnly && S.Move(Meal,EStore::Belt,1,0,true)==EDeny::ToolsOnly && S.Move(Lamp,EStore::Worn,0,0,true)==EDeny::TankOnly
+            && S.Move(Worn,EStore::Suit,0,0,true)==EDeny::TankOnly && S.Quick(Worn,true)==EDeny::TankOnly && S.Items[Meal].In==EStore::Locker && S.Items[Lamp].In==EStore::Locker && S.WornTank()==Worn,
+            TEXT("wrong slot: a meal is refused by the hand and the belt, a lamp by the tank's place, and the connected tank cannot be set down"));
+        Check(S.Move(Tank,EStore::Suit,4,0,true)==EDeny::Outside && S.Move(Tank,EStore::Suit,0,2,true)==EDeny::Outside && S.Items[Tank].In==EStore::Locker,TEXT("off the edge: the spare tank is refused where its footprint leaves the grid"));
+        Check(S.Equip(0)==EDeny::BeltEmpty && S.Equip(1)==EDeny::BeltEmpty && S.Held()<0,TEXT("empty belt: either position is refused and the hand stays empty"));
+        bool bAll=true;
+        for (int32 i=0;i<8;i++) bAll&=S.Quick(i,true)==EDeny::None;
+        Check(bAll && FMath::IsNearlyEqual(S.Load(),10.f) && S.Free(EStore::Suit)==4 && S.Free(EStore::Locker)==60 && S.Sound(Why),
+            FString::Printf(TEXT("all eight packed: %.1f kg carried, %d cells of the suit free, the locker empty %s"),S.Load(),S.Free(EStore::Suit),*Why));
+        Check(S.Move(Lamp,EStore::Suit,1,0,true)==EDeny::Occupied || S.Items[Lamp].X==1,TEXT("collision: a place under another thing is refused"));
+        const int32 Free=S.Free(EStore::Suit);
+        const bool bBelt=S.Move(Lamp,EStore::Belt,0,0,true)==EDeny::None;
+        Check(bBelt && S.Free(EStore::Suit)==Free+2 && FMath::IsNearlyEqual(S.Load(),10.f),FString::Printf(TEXT("cargo to the belt: its two cells are free again, %d now, and its weight is still carried, %.1f kg"),S.Free(EStore::Suit),S.Load()));
+        const bool bHand=S.Move(Scan,EStore::Hands,0,0,true)==EDeny::None;
+        // Test weights of no mass fill what is left of the cargo, so the full pack can be asked about.
+        for (int32 Y=0;Y<FReturnStores::SuitH;Y++)
+            for (int32 X=0;X<FReturnStores::SuitW;X++)
+                if (S.At(EStore::Suit,X,Y)<0) { FReturnItem F; F.Name=F.Label=TEXT("Filler"); F.In=EStore::Suit; F.X=X; F.Y=Y; S.Items.Add(F); }
+        Check(bHand && S.Free(EStore::Suit)==0 && S.Stow(Scan)==EDeny::NoFootprint && S.Held()==Scan,TEXT("full pack: stowing the held scanner is refused for want of a footprint, and it stays in the hand"));
+        Check(S.Equip(0)==EDeny::None && S.Held()==Lamp && S.At(EStore::Belt,0,0)==Scan && S.Free(EStore::Suit)==0 && FMath::IsNearlyEqual(S.Load(),10.f),TEXT("full pack: Hands and the belt tool change places in one move, with no cell free"));
+        const bool bHolster=S.Equip(1)==EDeny::None && S.Held()<0 && S.At(EStore::Belt,1,0)==Lamp && S.At(EStore::Belt,0,0)==Scan && S.Free(EStore::Suit)==0 && FMath::IsNearlyEqual(S.Load(),10.f);
+        Check(bHolster && S.Equip(1)==EDeny::None && S.Held()==Lamp && S.At(EStore::Belt,1,0)<0 && S.At(EStore::Belt,0,0)==Scan,
+            TEXT("full pack: the empty belt position takes the held lamp and gives it back, the other position and the load unchanged"));
+        S.Items.SetNum(9);
+        FReturnItem Heavy; Heavy.Name=Heavy.Label=TEXT("Weight"); Heavy.Kg=5;
+        S.Move(Lamp,EStore::Suit,0,0,true);   // out of the way
+        S.Items.Add(Heavy);
+        const bool bOver=S.Items[9].In==EStore::Locker && S.Quick(9,true)==EDeny::Mass && FMath::IsNearlyEqual(S.Excess,1.f) && S.Items[9].In==EStore::Locker;
+        Check(bOver,FString::Printf(TEXT("mass limit: 5 kg more than the 10 carried is refused, %.1f kg over"),S.Excess));
+        S.Items.SetNum(9);
+        S.Items[Worn].Litres=96;
+        Check(S.Exchange(false,true)==EDeny::Dry && S.WornTank()==Worn && S.Items[Tank].In==EStore::Suit,TEXT("tanks under water: the exchange is refused and neither moves"));
+        const int32 X=S.Items[Tank].X, Y=S.Items[Tank].Y;
+        Check(S.Exchange(true,false)==EDeny::None && S.WornTank()==Tank && S.Items[Tank].Litres==200 && S.Items[Worn].Litres==96 && S.Items[Worn].In==EStore::Suit && S.Items[Worn].X==X && S.Items[Worn].Y==Y
+            && FMath::IsNearlyEqual(S.Load(),10.f) && S.Sound(Why),FString::Printf(TEXT("tanks in dry air: the spare is connected with its 200 L, the other lies in its place with its 96 L, and the load is %.1f kg %s"),S.Load(),*Why));
+        Check(S.Exchange(true,false)==EDeny::None && S.WornTank()==Worn && S.Items[Worn].Litres==96 && S.Items[Tank].Litres==200,TEXT("tanks again: each comes back as itself"));
+        Note(FString::Printf(TEXT("stores  %d changes and %d refusals asked directly"),S.Changes,S.Refusals));
+        // The log follows where the scanner really is, not whether the locker was opened.
+        D->Pod.Learn(EPodPart::Fabricator);
+        D->Pod.Learn(EPodPart::Locker);
+        FString Title, Words;
+        D->Pod.bScannerStored=false;
+        D->Pod.Thought(Title,Words);
+        const bool bGone=!Words.Contains(TEXT("SCANNER"));
+        D->Pod.bScannerStored=true;
+        D->Pod.Thought(Title,Words);
+        Check(bGone && Words.Contains(TEXT("SCANNER IN THE LOCKER")),TEXT("the log: with the locker opened it still names the scanner while that lies there, and no longer once it is taken"));
+        Waking();   // nothing of this may reach the hand
+    });
+
+    // The player's way: the door, and the screen that comes up with it.
+    Post(EPodPart::Locker,TEXT("the locker"),false);
+    Do([this,Tally]{ ResetsWas=D->Resets; Tally(); Tap(EKeys::E); });
+    Until(TEXT("the equipment screen comes up as the door reaches its stop"),3,[this]{ return D->Pack->bOpen; });
+    Wait(.4f);
+    Do([this]
+    {
+        int32 Lying=0;
+        for (const auto& Part:D->Stock) if (Part.Value && Part.Value->IsVisible()) Lying++;
+        Check(D->Slid>=1 && D->Scene.bLocker && Lying==8 && D->Cues->Offer==EReturnOffer::None && !D->Pod.bScannerStored==false,
+            FString::Printf(TEXT("the open locker: %d of its 8 things lie in the insert, the screen shows it and the prompt is away"),Lying));
+        AimWas=D->Aim;
+        Shot(TEXT("S3-locker"));
+    });
+    Wait(.3f);
+    // Put away at the locker, the screen takes the door with it, and one press at the locker brings both back (director, 18 December).
+    Do([this]{ Slides[1]=D->Sound->Heard(TEXT("Locker_Close")); });
+    Click(EKeys::Escape);
+    Do([this]{ Check(!D->Pack->bOpen && !D->bOpen && D->Sound->Heard(TEXT("Locker_Close"))==Slides[1]+1,TEXT("Esc at the open locker: the screen goes and the door starts up, once with its cue")); });
+    Until(TEXT("the door rises behind the closed screen and OPEN is offered"),3,[this]{ return D->Slid==0 && D->Cues->Offer==EReturnOffer::Open; });
+    Do([this]{ Slides[0]=D->Sound->Heard(TEXT("Locker_Open")); Tap(EKeys::E); });
+    Until(TEXT("one press at the shut locker brings the screen back"),3,[this]{ return D->Pack->bOpen; });
+    Do([this]{ Check(D->bOpen && D->Slid>=1 && D->Scene.bLocker && D->Sound->Heard(TEXT("Locker_Open"))==Slides[0]+1,TEXT("opened again by one press: the door is down, the screen is up with the locker in reach, one cue")); });
+    Wait(.3f);
+    // The stock as it stands in the insert: the parked lamp is dark (GPT, revision 5). Test setup: the screen alone is lifted off for the picture.
+    Do([this]{ D->Pack->Hide(); });
+    Wait(.3f);
+    Do([this]{ Check(!D->Pack->bOpen && D->bOpen && D->Stock[TEXT("Lamp")]->IsVisible() && !D->Beam->IsVisible(),TEXT("the stock behind the screen: the lamp stands in its cradle, unlit")); Shot(TEXT("S3-docked")); });
+    Wait(.3f);
+    Click(FKey(PC->PackKey));
+    Do([this,Tally]{ Check(D->Pack->bOpen && D->Scene.bLocker,TEXT("Tab at the open locker brings the screen back with the locker in reach")); Tally(); });
+    Wait(.3f);
+    Drag([Head]{ return Head(TEXT("Lamp")).GetCenter(); },[]{ return UReturnPack::Slot(EStore::Suit,0,0).GetCenter(); });
+    Do([this,Tallied,Tally]
+    {
+        const FReturnItem& I=D->Stores.Items[D->Stores.Find(TEXT("Lamp"))];
+        const auto* Part=D->Stock.Find(TEXT("Lamp"));
+        Check(I.In==EStore::Suit && I.X==0 && I.Y==0 && Tallied()==TEXT("10010") && Part && *Part && !(*Part)->IsVisible() && D->Stores.Held()<0,
+            FString::Printf(TEXT("dragged from the locker to the cargo: the lamp lies at 0,0, its cradle is empty, one transfer and one cue (%s)"),*Tallied()));
+        Tally();
+    });
+    Drag([Head]{ return Head(TEXT("Tank")).GetCenter(); },[]{ return UReturnPack::Slot(EStore::Suit,4,0).GetCenter(); },TEXT("S3-conflict"));
+    Drag([Head]{ return Head(TEXT("Scanner")).GetCenter(); },[]{ return UReturnPack::Slot(EStore::Suit,0,1).GetCenter(); });
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        Check(S.Items[S.Find(TEXT("Tank"))].In==EStore::Locker && S.Items[S.Find(TEXT("Scanner"))].In==EStore::Locker && Tallied()==TEXT("02002") && D->Pack->Why==EDeny::Occupied,
+            FString::Printf(TEXT("wrong fit: the tank off the edge and the scanner onto the lamp are refused, each once with its cue, and both stay in the locker (%s, told %s)"),*Tallied(),*D->Pack->Reason(S)));
+        Tally();
+    });
+    // A drag let go of with Esc.
+    Aim([Head]{ return Head(TEXT("Scanner")).GetCenter(); });
+    Do([this]{ Key(EKeys::LeftMouseButton,true); });
+    Wait(.12f);
+    Aim([]{ return UReturnPack::Slot(EStore::Suit,2,2).GetCenter(); });
+    Click(EKeys::Escape);
+    Do([this]{ Key(EKeys::LeftMouseButton,false); });
+    Wait(.15f);
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        Check(S.Items[S.Find(TEXT("Scanner"))].In==EStore::Locker && D->Pack->bOpen && D->Pack->Carry<0 && Tallied()==TEXT("00100"),FString::Printf(TEXT("cancelled: Esc lets go of the scanner, it lies where it was, the screen stays and nothing is heard (%s)"),*Tallied()));
+        Tally();
+        Key(EKeys::LeftControl,true);
+    });
+    Aim([Head]{ return Head(TEXT("Kit")).GetCenter(); });
+    Click(EKeys::LeftMouseButton);
+    Do([this]{ Key(EKeys::LeftControl,false); });
+    // The scanner's own actions, and the belt's wheel for a place on it.
+    Aim([Head]{ return Head(TEXT("Scanner")).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this,Tallied]
+    {
+        const FReturnStores& S=D->Stores;
+        const FReturnItem& Kit=S.Items[S.Find(TEXT("Kit"))];
+        const TArray<int32> Want={UReturnPack::Equip,UReturnPack::OnBelt,UReturnPack::StowIt,UReturnPack::Transfer};
+        Check(Kit.In==EStore::Suit && Kit.X==1 && Kit.Y==0 && Tallied()==TEXT("10010"),FString::Printf(TEXT("Ctrl and a click: the kit goes to the first free footprint of the cargo, 1,0 (%s)"),*Tallied()));
+        Check(D->Pack->Menu==S.Find(TEXT("Scanner")) && D->Pack->Acts==Want,TEXT("the scanner's actions in the locker: Equip, Put on belt, Stow, Transfer"));
+        D->Pack->Cursor+=FVector2D(60,6+34*1.5);   // the second row
+    });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
+    Aim([]{ return FVector2D(690,450); });
+    Do([this]{ Check(D->Pack->Wheel==2 && D->Pack->Chosen==0,TEXT("Put on belt: the wheel is up and the pointer is on position 01")); Shot(TEXT("S3-wheel")); });
+    Wait(.3f);
+    Click(EKeys::LeftMouseButton);
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        Check(S.At(EStore::Belt,0,0)==S.Find(TEXT("Scanner")) && D->Pack->Wheel==0 && Tallied()==TEXT("20020") && S.Held()<0,FString::Printf(TEXT("the scanner is on the belt at 01, out of the locker, with one cue of its own (%s)"),*Tallied()));
+        Tally();
+        Key(EKeys::LeftAlt,true);
+    });
+    Aim([Head]{ return Head(TEXT("Lamp")).GetCenter(); });
+    Click(EKeys::LeftMouseButton);
+    Do([this,Tallied]
+    {
+        const FReturnStores& S=D->Stores;
+        Key(EKeys::LeftAlt,false);
+        Check(S.Held()==S.Find(TEXT("Lamp")) && S.Free(EStore::Suit)==18 && Tallied()==TEXT("10000") && D->Sound->Heard(TEXT("Tool_Draw"))==1 && D->Shown==1 && !D->bAway,
+            FString::Printf(TEXT("Alt and a click: the lamp is in the hand, its cells are free, and the hand's own cue sounds in place of the other (%s, drawn %d)"),*Tallied(),D->Sound->Heard(TEXT("Tool_Draw"))));
+    });
+    Wait(.6f);
+    // The tanks, by the connected one's own action. 96 L are put in it first.
+    Do([this]{ V()->Oxygen=96; LastOxygen=-1; });
+    Aim([]{ return UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this]{ const TArray<int32> Want={UReturnPack::Trade}; Check(D->Pack->Acts==Want,TEXT("the connected tank's only action is Exchange")); D->Pack->Cursor+=FVector2D(60,6+17); });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
+    Do([this,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        const FReturnItem& Off=S.Items[S.Spare()];
+        FString Why;
+        Check(D->HandClip==nullptr && D->Beam->IsVisible() && D->Shown==1,TEXT("the hand has settled with the lamp lit"));
+        Check(V()->Oxygen==200 && FMath::IsNearlyEqual(Off.Litres,96.f,.01f) && Off.In==EStore::Locker && Off.X==0 && Off.Y==0 && S.Exchanges==1 && S.Sound(Why),
+            FString::Printf(TEXT("exchange in the cabin: %.0f L connected, the tank taken off lies in the locker at %d,%d with %.1f L %s"),V()->Oxygen,Off.X,Off.Y,Off.Litres,*Why));
+        Shot(TEXT("S3-packed"));
+        Tally();
+    });
+    Wait(.3f);
+    // Test setup: the screen alone is lifted off for the picture of the insert, and Tab puts it back.
+    Do([this]{ D->Pack->Hide(); });
+    Wait(.3f);
+    Do([this]{ Shot(TEXT("S3-insert")); });
+    Wait(.3f);
+    Click(FKey(PC->PackKey));
+    Do([this]{ Slides[1]=D->Sound->Heard(TEXT("Locker_Close")); });
+    Click(EKeys::Escape);
+    Do([this]{ Check(!D->Pack->bOpen && !D->bOpen && D->Aim.Equals(AimWas,.01) && D->Sound->Heard(TEXT("Locker_Close"))==Slides[1]+1,TEXT("Esc closes the screen and the door with it, once with its cue, and the view is where it was")); });
+    Until(TEXT("the door rises and OPEN is offered again"),3,[this]{ return D->Slid==0 && D->Cues->Offer==EReturnOffer::Open; });
+    // The controller: X at the locker, the D-pad, A to pick up and to place, X to send across, B to leave. None of its test controls may answer meanwhile.
+    Click(EKeys::Gamepad_FaceButton_Left);
+    Until(TEXT("controller: X at the shut locker brings the door down and the screen up"),3,[this]{ return D->Pack->bOpen; });
+    Wait(.2f);
+    for (int32 i=0;i<4;i++) Click(EKeys::Gamepad_DPad_Right);
+    Click(EKeys::Gamepad_DPad_Down);
+    Click(EKeys::Gamepad_FaceButton_Bottom);
+    Do([this]{ Check(D->Pack->bOpen && D->bOpen && D->Pack->Carry==D->Stores.Find(TEXT("Meal_1")),TEXT("controller: X opens the locker and the screen on it, and A picks up the meal at 4,1")); });
+    for (int32 i=0;i<5;i++) Click(EKeys::Gamepad_DPad_Left);
+    Click(EKeys::Gamepad_FaceButton_Bottom);
+    Do([this,Tallied,Tally]
+    {
+        const FReturnItem& I=D->Stores.Items[D->Stores.Find(TEXT("Meal_1"))];
+        Check(I.In==EStore::Suit && I.X==4 && I.Y==1 && Tallied()==TEXT("10010"),FString::Printf(TEXT("controller: the D-pad crosses to the cargo and A places the meal at %d,%d (%s)"),I.X,I.Y,*Tallied()));
+        Tally();
+    });
+    Click(EKeys::Gamepad_FaceButton_Left);
+    Click(EKeys::Gamepad_FaceButton_Right);
+    Do([this,Tallied]
+    {
+        const FReturnItem& I=D->Stores.Items[D->Stores.Find(TEXT("Meal_1"))];
+        Check(I.In==EStore::Locker && !D->Pack->bOpen && !D->bOpen && Tallied()==TEXT("10010") && D->Resets==ResetsWas && D->Trial==EReturnTrial::Standard && D->Place==EReturnPlace::Cabin,
+            FString::Printf(TEXT("controller: X sends it back, B closes the screen and the door, and no test control answered (%s, %d restarts)"),*Tallied(),D->Resets-ResetsWas));
+    });
+
+    // The belt in play. Hold, point, release: the hand's tool is replaced at frame 17 of its clip, never before.
+    Do([this,Tally]{ Put(P02::Start,0,0); Tally(); AimWas=D->Aim; Key(FKey(PC->BeltKey),true); });
+    Run(.25f,[this](float){ Mouse.X-=3; });
+    Do([this]
+    {
+        Check(D->Pack->Wheel==1 && D->Pack->Chosen==0 && D->Aim.Equals(AimWas,.01) && D->Stores.Held()==D->Stores.Find(TEXT("Lamp")),TEXT("the belt held: the wheel takes the pointer, 01 is lit, the view stays and nothing has changed hands"));
+        Shot(TEXT("S3-belt"));
+    });
+    Wait(.3f);
+    Do([this]{ Key(FKey(PC->BeltKey),false); DrawFrom=D->Elapsed; });
+    Until(TEXT("the scanner comes up in the hand"),2,[this]{ return D->Shown==2; });
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        const double Took=D->Elapsed-DrawFrom;
+        Check(S.Held()==S.Find(TEXT("Scanner")) && S.At(EStore::Belt,0,0)==S.Find(TEXT("Lamp")) && Took>.26 && Took<.36 && !D->Beam->IsVisible() && D->Sound->Heard(TEXT("Tool_Swap"))==1 && Tallied()==TEXT("10000"),
+            FString::Printf(TEXT("released on 01: scanner and lamp change places at once, the hand shows it %.2f s later, the beam is gone and one swap is heard (%s)"),Took,*Tallied()));
+        Tally();
+        Shot(TEXT("S3-swap-frame17"));
+    });
+    Wait(.5f);
+    Do([this]{ Shot(TEXT("S3-scanner")); Tap(EKeys::F); });
+    Wait(.6f);
+    Do([this]{ Check(!D->Beam->IsVisible() && D->HandClip==nullptr,TEXT("without the lamp in the hand its switch does nothing")); Key(FKey(PC->BeltKey),true); });
+    Run(.25f,[this](float){ Mouse.X+=3; });
+    Do([this]{ Check(D->Pack->Wheel==1 && D->Pack->Chosen==1,TEXT("the belt held with the scanner in the hand: the empty 02 is lit")); Shot(TEXT("S3-holster")); });
+    Wait(.3f);
+    Do([this]{ CueWas[2]=D->Sound->Heard(TEXT("Tool_Stow")); Key(FKey(PC->BeltKey),false); });
+    Until(TEXT("the hand lets go of the scanner"),2,[this]{ return D->Shown==0 && !D->HandClip; });
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        Check(S.Held()<0 && S.At(EStore::Belt,1,0)==S.Find(TEXT("Scanner")) && S.At(EStore::Belt,0,0)==S.Find(TEXT("Lamp")) && !D->ScanBeam->IsVisible() && D->Sound->Heard(TEXT("Tool_Stow"))==CueWas[2]+1 && Tallied()==TEXT("10000"),
+            FString::Printf(TEXT("released on the empty 02: the scanner is holstered there, the hand is empty, the lamp stays at 01 and one stow is heard (%s)"),*Tallied()));
+        Tally();
+        Key(FKey(PC->BeltKey),true);
+    });
+    Run(.25f,[this](float){ Mouse.X+=3; });
+    Do([this]{ Key(FKey(PC->BeltKey),false); });
+    Until(TEXT("the scanner comes back to the hand"),2,[this]{ return D->Shown==2 && !D->HandClip; });
+    Do([this,Tallied,Tally]
+    {
+        const FReturnStores& S=D->Stores;
+        Check(S.Held()==S.Find(TEXT("Scanner")) && S.At(EStore::Belt,1,0)<0 && S.At(EStore::Belt,0,0)==S.Find(TEXT("Lamp")) && Tallied()==TEXT("10000"),
+            FString::Printf(TEXT("released on 02 with an empty hand: the scanner is drawn and 02 is empty again (%s)"),*Tallied()));
+        Tally();
+        Key(FKey(PC->BeltKey),true);
+    });
+    Run(.2f,[this](float){ Mouse.X-=3; });
+    Click(EKeys::Escape);
+    Do([this]{ Key(FKey(PC->BeltKey),false); });
+    Wait(.2f);
+    Do([this,Tallied,Tally]
+    {
+        Check(D->Stores.Held()==D->Stores.Find(TEXT("Scanner")) && D->Pack->Wheel==0 && Tallied()==TEXT("00100"),FString::Printf(TEXT("Esc with the wheel up: it goes, nothing is exchanged and the game is still running (%s)"),*Tallied()));
+        Tally();
+        Key(EKeys::W,true);
+        Key(EKeys::LeftShift,true);
+    });
+    Wait(.45f);
+    Do([this]{ Key(FKey(PC->BeltKey),true); });
+    Run(.2f,[this](float){ Mouse.X-=3; });
+    Do([this]{ Check(D->GetVelocity().Size2D()>D->Swimmer->Walk+20,FString::Printf(TEXT("running across the cabin at %.0f cm/s with the wheel up"),D->GetVelocity().Size2D())); Key(FKey(PC->BeltKey),false); });
+    Wait(.15f);
+    Do([this,Tallied,Tally]
+    {
+        Check(D->Stores.Held()==D->Stores.Find(TEXT("Scanner")) && D->Pack->Why==EDeny::Sprint && Tallied()==TEXT("01001"),FString::Printf(TEXT("a swap at a run: Slow down to swap, and the hand keeps the scanner (%s)"),*Tallied()));
+        Tally();
+        Put(P02::Start,0,0);
+    });
+    // The same at the empty 02: holstering at a run is refused as well.
+    Wait(.45f);
+    Do([this]{ Key(FKey(PC->BeltKey),true); });
+    Run(.2f,[this](float){ Mouse.X+=3; });
+    Do([this]{ Check(D->GetVelocity().Size2D()>D->Swimmer->Walk+20 && D->Pack->Chosen==1,FString::Printf(TEXT("running again at %.0f cm/s with the empty 02 lit"),D->GetVelocity().Size2D())); Key(FKey(PC->BeltKey),false); });
+    Wait(.15f);
+    Do([this,Tallied,Tally]
+    {
+        Check(D->Stores.Held()==D->Stores.Find(TEXT("Scanner")) && D->Stores.At(EStore::Belt,1,0)<0 && D->Pack->Why==EDeny::Sprint && Tallied()==TEXT("01001"),FString::Printf(TEXT("holstering at a run: Slow down to swap, the hand keeps the scanner and 02 stays empty (%s)"),*Tallied()));
+        Tally();
+        Key(EKeys::LeftShift,false);
+        Key(EKeys::W,false);
+        Put(P02::Start,0,0);
+        Key(EKeys::W,true);
+    });
+    Wait(.4f);
+    Do([this]{ Key(FKey(PC->BeltKey),true); });
+    Run(.2f,[this](float){ Mouse.X-=3; });
+    Do([this]{ Key(FKey(PC->BeltKey),false); });
+    Wait(.7f);
+    Do([this,Tallied]
+    {
+        Key(EKeys::W,false);
+        Check(D->Stores.Held()==D->Stores.Find(TEXT("Lamp")) && D->Shown==1 && D->Beam->IsVisible() && Tallied()==TEXT("10000") && D->Sound->Heard(TEXT("Tool_Swap"))==2,
+            FString::Printf(TEXT("a swap at a walk is allowed: the lamp is back in the hand and lit (%s)"),*Tallied()));
+    });
+
+    // The wheel's four cases (Art/Equipment/README.md, Radial belt; director, 18 December), each by key and mouse and by the controller, at
+    // either position, with no cell of the cargo free. The stores are set up directly and put back as they were afterwards.
+    Do([this]
+    {
+        FReturnStores& S=D->Stores;
+        Put(P02::Start,0,0);
+        StoresWas=S.Items;
+        for (int32 Y=0;Y<FReturnStores::SuitH;Y++)
+            for (int32 X=0;X<FReturnStores::SuitW;X++)
+                if (S.At(EStore::Suit,X,Y)<0) { FReturnItem F; F.Name=F.Label=TEXT("Filler"); F.In=EStore::Suit; F.X=X; F.Y=Y; S.Items.Add(F); }
+    });
+    // With the test weights in the cargo there are more than nine things, so each is looked for by hand: one place each, none shared.
+    const auto Whole=[](const FReturnStores& S,FString& Why)
+    {
+        for (int32 i=0;i<S.Items.Num();i++)
+        {
+            const FReturnItem& I=S.Items[i];
+            const int32 W=FReturnStores::Grid(I.In)?I.W:1, H=FReturnStores::Grid(I.In)?I.H:1;
+            for (int32 y=I.Y;y<I.Y+H;y++) for (int32 x=I.X;x<I.X+W;x++) if (S.At(I.In,x,y)!=i) { Why=FString::Printf(TEXT("%s shares a place"),I.Label); return false; }
+        }
+        return true;
+    };
+    static const TCHAR* Cases[]={TEXT("holster with both positions empty"),TEXT("draw"),TEXT("swap"),TEXT("both empty")};
+    for (int32 Pad=0;Pad<2;Pad++)
+        for (int32 P=0;P<2;P++)
+            for (int32 Case=0;Case<4;Case++)
+            {
+                Do([this,P,Case]
+                {
+                    FReturnStores& S=D->Stores;
+                    const int32 Lamp=S.Find(TEXT("Lamp")), Scan=S.Find(TEXT("Scanner"));
+                    const auto Set=[&S](int32 i,EStore In,int32 X){ S.Items[i].In=In; S.Items[i].X=X; S.Items[i].Y=0; };
+                    const auto Away=[&S](int32 i){ FIntPoint Cell; if (S.Items[i].In!=EStore::Locker && S.First(i,EStore::Locker,Cell)) { S.Items[i].In=EStore::Locker; S.Items[i].X=Cell.X; S.Items[i].Y=Cell.Y; } };
+                    switch (Case)
+                    {
+                    case 0: Away(Scan); Set(Lamp,EStore::Hands,0); break;
+                    case 1: Set(Lamp,EStore::Belt,P); Set(Scan,EStore::Belt,1-P); break;
+                    case 2: Set(Lamp,EStore::Hands,0); Set(Scan,EStore::Belt,P); break;
+                    default: Away(Lamp); Set(Scan,EStore::Belt,1-P);
+                    }
+                });
+                Wait(.9f);
+                Do([this,Pad]
+                {
+                    const FReturnStores& S=D->Stores;
+                    CueWas[0]=D->Sound->Heard(TEXT("Tool_Draw")); CueWas[1]=D->Sound->Heard(TEXT("Tool_Swap")); CueWas[2]=D->Sound->Heard(TEXT("Tool_Stow"));
+                    LoadWas=S.Load(); LockerWas=S.Mass(EStore::Locker);
+                    PlacedWas=D->Sound->Heard(TEXT("Item_Place")); BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+                    GrantWas=D->Pack->Placed; RefuseWas=D->Pack->Blocked; CancelWas=D->Pack->Cancelled;
+                    Key(Pad?EKeys::Gamepad_RightThumbstick:FKey(PC->BeltKey),true);
+                });
+                if (Pad) Run(.2f,[this,P](float){ Stick(EKeys::Gamepad_RightX,P?1.f:-1.f); });
+                else Run(.25f,[this,P](float){ Mouse.X+=P?3:-3; });
+                Do([this,Pad]{ LitWas=D->Pack->Wheel==1 ? D->Pack->Chosen : -2; Key(Pad?EKeys::Gamepad_RightThumbstick:FKey(PC->BeltKey),false); if (Pad) Stick(EKeys::Gamepad_RightX,0); });
+                Wait(.9f);
+                Do([this,Pad,P,Case,Tallied,Whole]
+                {
+                    const FReturnStores& S=D->Stores;
+                    const int32 Lamp=S.Find(TEXT("Lamp")), Scan=S.Find(TEXT("Scanner")), Hand=S.Held(), Here=S.At(EStore::Belt,P,0), Other=S.At(EStore::Belt,1-P,0);
+                    const int32 Draws=D->Sound->Heard(TEXT("Tool_Draw"))-CueWas[0], Swaps=D->Sound->Heard(TEXT("Tool_Swap"))-CueWas[1], Stows=D->Sound->Heard(TEXT("Tool_Stow"))-CueWas[2];
+                    FString Why;
+                    bool bOwn=false;
+                    switch (Case)
+                    {
+                    case 0: bOwn=Hand<0 && Here==Lamp && Other<0 && S.Items[Scan].In==EStore::Locker && Draws==0 && Swaps==0 && Stows==1 && Tallied()==TEXT("10000") && D->Shown==0; break;
+                    case 1: bOwn=Hand==Lamp && Here<0 && Other==Scan && Draws==1 && Swaps==0 && Stows==0 && Tallied()==TEXT("10000") && D->Shown==1; break;
+                    case 2: bOwn=Hand==Scan && Here==Lamp && Other<0 && Draws==0 && Swaps==1 && Stows==0 && Tallied()==TEXT("10000") && D->Shown==2; break;
+                    default: bOwn=Hand<0 && Here<0 && Other==Scan && S.Items[Lamp].In==EStore::Locker && Draws==0 && Swaps==0 && Stows==0 && Tallied()==TEXT("01001") && D->Pack->Why==EDeny::BeltEmpty && D->Shown==0;
+                    }
+                    Check(bOwn && LitWas==P && S.Free(EStore::Suit)==0 && FMath::IsNearlyEqual(S.Load(),LoadWas) && FMath::IsNearlyEqual(S.Mass(EStore::Locker),LockerWas) && Whole(S,Why),
+                        FString::Printf(TEXT("wheel, %s, 0%d, %s: hand %s, 0%d %s, the other %s, cargo full, %.1f kg carried as before (%s, draw %d swap %d stow %d) %s"),Pad?TEXT("controller"):TEXT("keys"),P+1,Cases[Case],
+                            Hand<0?TEXT("empty"):S.Items[Hand].Label,P+1,Here<0?TEXT("empty"):S.Items[Here].Label,Other<0?TEXT("empty"):S.Items[Other].Label,S.Load(),*Tallied(),Draws,Swaps,Stows,*Why));
+                });
+            }
+    // Released with no position lit, by the controller: nothing changes hands.
+    Do([this,Tally]{ D->Stores.Items=StoresWas; Tally(); });
+    Wait(.9f);
+    Click(EKeys::Gamepad_RightThumbstick);
+    Wait(.3f);
+    Do([this,Tallied]
+    {
+        const FReturnStores& S=D->Stores;
+        FString Why;
+        Check(S.Held()==S.Find(TEXT("Lamp")) && S.At(EStore::Belt,0,0)==S.Find(TEXT("Scanner")) && S.At(EStore::Belt,1,0)<0 && Tallied()==TEXT("00100") && S.Sound(Why) && D->Shown==1 && D->Beam->IsVisible(),
+            FString::Printf(TEXT("released with no position lit: nothing changes hands, and the stores are as they were before the cases (%s) %s"),*Tallied(),*Why));
+    });
+
+    // The lowered door and the insert are things in the room: walked at for two seconds, the diver's body stops at the door's face.
+    // Measured from the body's axis, since its bounding box grows as it turns. Test setup: in play the door is down only under the screen
+    // or on its way, so it is set down here.
+    Do([this]{ D->bOpen=true; D->Slid=1; });
+    Wait(.2f);
+    Until(TEXT("turn to the open locker"),3,[this]{ return FaceAt(D->Parts[int32(EPodPart::Locker)].GetCenter()); });
+    Do([this]{ Key(EKeys::W,true); });
+    Wait(2);
+    Do([this]
+    {
+        Key(EKeys::W,false);
+        const FVector Me=D->GetActorLocation();
+        const double Wide=D->GetCapsuleComponent()->GetScaledCapsuleRadius();
+        const FBox Leaf=D->Door->Bounds.GetBox();
+        FBox Inside(ForceInit);
+        for (const auto& Part:D->Stock) if (Part.Value) Inside+=Part.Value->Bounds.GetBox();
+        const auto Gap=[&](const FBox& B){ return FVector2D(FMath::Max3(B.Min.X-Me.X,Me.X-B.Max.X,0.),FMath::Max3(B.Min.Y-Me.Y,Me.Y-B.Max.Y,0.)).Size()-Wide; };
+        Check(D->bOpen && D->Slid==1 && Gap(Leaf)>-.2 && Gap(Leaf)<2 && Gap(Inside)>0,
+            FString::Printf(TEXT("walked at the open locker: the body stops %.1f cm from the lowered door and %.1f cm from the stock, inside neither"),Gap(Leaf),Gap(Inside)));
+        Put(P02::Start,0,0);
+    });
+
+    // In the water. The same course light and heavy, and the screen opened on the way.
+    const auto Swim=[this](int32 Which,const TCHAR* Name)
+    {
+        Do([this]{ D->Afloat(FVector(1500,0,-600),0); Put(FVector(1500,0,-600),0,0); V()->Oxygen=180; V()->Body=V()->Target=37; LastOxygen=-1; });
+        Wait(.5f);
+        Do([this,Which]{ Course[Which][0]=D->GetActorLocation().X; Course[Which][1]=V()->Oxygen; Course[Which][2]=0; Key(EKeys::W,true); });
+        Run(8,[this,Which](float){ Course[Which][2]=FMath::Max(Course[Which][2],double(D->Swimmer->Demand)); });
+        Do([this,Which,Name]
+        {
+            Key(EKeys::W,false);
+            Course[Which][0]=D->GetActorLocation().X-Course[Which][0];
+            Course[Which][1]-=V()->Oxygen;
+            Note(FString::Printf(TEXT("course  %s, %.1f kg carried, counted %.0f%%: %.1f m in 8 s, %.2f L breathed, effort %.2f at most"),Name,D->Stores.Load(),D->Swimmer->Load*100,Course[Which][0]/100,Course[Which][1],Course[Which][2]));
+        });
+    };
+    Swim(0,TEXT("light"));
+    Do([this,Tally]{ Tally(); Key(EKeys::W,true); });
+    Wait(1.2f);
+    Click(FKey(PC->PackKey));
+    Do([this]
+    {
+        Check(D->Pack->bOpen && !D->Scene.bLocker && !D->Scene.bDry && D->Swimmer->Wish.IsNearlyZero() && D->GetVelocity().Size()>40,
+            FString::Printf(TEXT("the screen opened while swimming: the stroke stops with W still held, and the diver drifts on at %.0f cm/s"),D->GetVelocity().Size()));
+        Asked=V()->Oxygen;
+        LeftWas=D->Pod.Left;
+    });
+    Aim([]{ return UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this]{ D->Pack->Cursor+=FVector2D(60,6+17); });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
+    Do([this,Tallied]
+    {
+        Check(D->Pack->Why==EDeny::Dry && D->Stores.Exchanges==1 && Tallied()==TEXT("01001") && V()->Oxygen<Asked && D->Pod.Left<LeftWas && D->Swimmer->Demand==0,
+            FString::Printf(TEXT("exchange under water: Dry air required, neither tank moves, and meanwhile the tank and the clock run on (%s)"),*Tallied()));
+        Shot(TEXT("S3-underwater"));
+    });
+    Wait(.3f);
+    // The visor's tank dial stands where the screen's WORN panel ends. The screen lies over it (director, 18 December).
+    Look();
+    Do([this]
+    {
+        int32 Green=0;
+        for (const FLinearColor& C:Part(.07,.81,.15,.88)) if (C.G>.25f && C.G>1.8f*C.R && C.G>1.5f*C.B) Green++;
+        Check(D->Seal>=1 && D->Pack->bOpen && Green==0,FString::Printf(TEXT("the screen under water covers the visor's tank dial: %d phosphor pixels show within its WORN panel"),Green));
+    });
+    Click(FKey(PC->PackKey));
+    Do([this]
+    {
+        Key(EKeys::W,false);
+        Check(!D->Pack->bOpen,TEXT("the same key closes the screen"));
+        // Test setup: everything left in the locker goes into the pack, as if it had been carried out.
+        for (int32 i=0;i<D->Stores.Items.Num();i++) if (D->Stores.Items[i].In==EStore::Locker) D->Stores.Quick(i,true);
+    });
+    Swim(1,TEXT("heavy"));
+    Wait(1.5f);
+    Do([this]
+    {
+        const double Way=Course[1][0]/FMath::Max(Course[0][0],1.), Air=Course[1][1]/FMath::Max(Course[0][1],.01);
+        FString Why;
+        Check(Way>.72 && Way<.9 && Air>1.08 && Air<1.25 && Course[1][2]>Course[0][2],FString::Printf(TEXT("the same course heavy: %.0f%% of the distance for %.0f%% of the air, with more effort"),Way*100,Air*100));
+        Check(D->Swimmer->Demand==0 && FMath::IsNearlyEqual(V()->Target,V()->TargetFor(V()->Water,0),.001f),TEXT("the load at rest asks no effort, so it warms only a diver who works"));
+        Check(D->Stores.Sound(Why) && D->Resets==ResetsWas,FString::Printf(TEXT("the stores at the end: every thing in one place with one weight, %.1f kg carried, after %d changes and %d refusals %s"),D->Stores.Load(),D->Stores.Changes,D->Stores.Refusals,*Why));
+        Put(FVector(0,0,-330),0,80);
+    });
+    Home();
+    Do([this]{ FString Why; Check(D->Place==EReturnPlace::Cabin && D->Stores.Held()==D->Stores.Find(TEXT("Lamp")) && D->Shown==1 && D->Stores.Sound(Why),TEXT("home through the hatch with the lamp still in the hand")); });
+    // What was left behind is missed: without the lamp there is no beam out there, and the fins beat by the free-hand clips.
+    Do([this]{ D->Stores.Stow(D->Stores.Find(TEXT("Lamp"))); });   // test setup: the lamp put away, as if it had never been taken up
+    Wait(.8f);
+    Do([this]{ D->Afloat(FVector(1500,0,-600),0); Put(FVector(1500,0,-600),0,0); LastOxygen=-1; Tap(EKeys::F); });
+    Wait(1);
+    Do([this]
+    {
+        const FVector Hand=InView(TEXT("Hand_R"));
+        Check(D->Shown==0 && !D->Beam->IsVisible() && D->bFreeHand && D->Body->Length(TEXT("Free_Fin_Sprint"))>0 && D->Body->Length(TEXT("Free_Hatch_Dive"))>0 && D->Body->Length(TEXT("Free_Hatch_Return"))>0,
+            FString::Printf(TEXT("out with an empty hand: no beam, its switch does nothing, and the free-hand clips pose the arm, the open hand %.0f cm ahead, %.0f right and %.0f below the eye at rest"),Hand.X,Hand.Y,-Hand.Z));
+        Shot(TEXT("S3-empty-swim"));
+    });
+    Wait(.4f);
+    Do([this]{ KickWas=D->Kick; Key(EKeys::W,true); });
+    Wait(1.3f);
+    Do([this]
+    {
+        const FVector Hand=InView(TEXT("Hand_R"));
+        Check(D->bFreeHand && D->Kick>KickWas+.5,FString::Printf(TEXT("stroking with an empty hand: the fins beat on, the open hand %.0f cm ahead, %.0f right and %.0f below the eye"),Hand.X,Hand.Y,-Hand.Z));
+        Shot(TEXT("S3-empty-stroke"));
+    });
+    Wait(.3f);
+    // A tool taken up and put away on the way: the clips change under cover of the hand's own, and the beat is not restarted.
+    Do([this]{ KickWas=D->Kick; D->Stores.Take(D->Stores.Find(TEXT("Lamp")),false); });
+    Wait(.9f);
+    Do([this]{ Check(!D->bFreeHand && D->Shown==1 && D->Kick>KickWas+.3,TEXT("the lamp drawn while stroking: the grip's clips are back and the fins never stopped")); KickWas=D->Kick; D->Stores.Stow(D->Stores.Find(TEXT("Lamp"))); });
+    Wait(.9f);
+    Do([this]{ Check(D->bFreeHand && D->Shown==0 && D->Kick>KickWas+.3,TEXT("the lamp stowed while stroking: the free-hand clips are back and the fins never stopped")); Key(EKeys::W,false); Put(FVector(0,0,-330),0,80); HandOut=0; bMidShot=false; });
+    // Home through the hatch with nothing in the hand. The opening is 100 cm square: the wrist's widest place inside it is kept.
+    Until(TEXT("come home with an empty hand"),20,[this]
+    {
+        if (D->Place==EReturnPlace::Water && FaceAt(HatchPoint()) && D->bTarget && CanTap()) Tap(EKeys::E);
+        if (D->Place==EReturnPlace::Hatch)
+        {
+            const FVector Hand=D->Body->Where(TEXT("Hand_R"),true);
+            if (Hand.Z>P02::Keel && Hand.Z<P02::Deck) HandOut=FMath::Max3(HandOut,FMath::Abs(Hand.X),FMath::Abs(Hand.Y));
+            if (!bMidShot && D->Passage<.5) { bMidShot=true; Shot(TEXT("S3-empty-hatch")); }
+        }
+        return D->Place==EReturnPlace::Cabin && D->Seal<=0;
+    });
+    Do([this]
+    {
+        Check(D->Shown==0 && D->Stores.Held()<0 && bMidShot && HandOut<P02::HatchHalf.X,FString::Printf(TEXT("home through the hatch with an empty hand: the right wrist comes no nearer than %.0f cm to the rim of the opening"),P02::HatchHalf.X-HandOut));
+        D->Afloat(FVector(1500,0,-600),0); Put(FVector(1500,0,-600),0,0); LastOxygen=-1;
+    });
+    Wait(.6f);
+
+    // The scanner's work light (director, 18 December). Under the ice, looking up: it shows what is within reach and little beyond,
+    // where the lamp still lights the way. Measured above the aim, clear of the prompt and the instruments.
+    const auto Beneath=[this](int32 Which,double Deep)
+    {
+        Do([this,Which,Deep]
+        {
+            Put(FVector(1550,150,-Deep),0,87);
+            FHitResult Met;
+            FCollisionQueryParams Query;
+            Query.AddIgnoredActor(D);
+            IceAt[Which]=D->GetWorld()->LineTraceSingleByChannel(Met,D->EyeAt(),D->EyeAt()+D->Aim.Vector()*4000,ECC_Visibility,Query) ? Met.Distance : 4000.;
+        });
+        Wait(1.2f);
+    };
+    const auto Gauge=[this](int32 Which){ Look(); Do([this,Which]{ IceLit[Which]=Bright(Mean(Part(.38,.26,.62,.44))); }); };
+    Beneath(0,170);
+    Do([this]{ Check(D->Shown==0 && !D->ScanBeam->IsVisible() && !D->Beam->IsVisible(),TEXT("an empty hand carries no light of either kind")); });
+    Gauge(0);
+    Do([this]{ Check(D->Stores.Equip(0)==EDeny::None && D->Stores.Held()==D->Stores.Find(TEXT("Scanner")),TEXT("test setup: the scanner comes from the belt into the hand")); });
+    Until(TEXT("the scanner comes up in the hand"),2,[this]{ return D->Shown==2 && D->HandClip==nullptr; });
+    Beneath(0,170);
+    Do([this]
+    {
+        Check(D->ScanBeam->IsVisible() && !D->Beam->IsVisible() && D->ScanBeam->AttenuationRadius<=D->Beam->AttenuationRadius/4 && D->ScanBeam->Intensity<D->BeamWet/20,
+            FString::Printf(TEXT("the scanner in the hand lights its own small light and not the lamp: it reaches %.0f cm where the lamp reaches %.0f"),D->ScanBeam->AttenuationRadius,D->Beam->AttenuationRadius));
+        Check(D->Fill->Intensity>0 && D->Fill->Intensity<D->FillWet,FString::Printf(TEXT("and the arm that holds it is lit a little, %.0f against the lamp's %.0f"),D->Fill->Intensity,D->FillWet));
+        Shot(TEXT("S3-scanner-light-near"));
+        Tap(EKeys::F);
+    });
+    Wait(.3f);
+    Gauge(1);
+    Beneath(1,800);
+    Do([this]{ Check(D->ScanBeam->IsVisible(),TEXT("the lamp's switch leaves the scanner's light as it is")); Shot(TEXT("S3-scanner-light-far")); });
+    Wait(.3f);
+    Gauge(2);
+    Do([this]
+    {
+        FReturnStores& S=D->Stores;
+        const bool bBelt=S.Move(S.Find(TEXT("Lamp")),EStore::Belt,0,0,true)==EDeny::None;
+        Check(bBelt && S.Equip(0)==EDeny::None && S.Held()==S.Find(TEXT("Lamp")),TEXT("test setup: the lamp changes places with the scanner"));
+    });
+    Until(TEXT("the lamp comes up in the hand"),2,[this]{ return D->Shown==1 && D->HandClip==nullptr; });
+    Beneath(1,800);
+    Do([this]{ Check(D->Beam->IsVisible() && !D->ScanBeam->IsVisible(),TEXT("with the lamp in the hand the scanner's light is out")); Shot(TEXT("S3-lamp-far")); });
+    Wait(.3f);
+    Gauge(3);
+    Do([this]
+    {
+        Note(FString::Printf(TEXT("scanner light  ice %.0f cm overhead: %.4f with an empty hand, %.4f with the scanner. Ice %.0f cm overhead: %.4f with the scanner, %.4f with the lamp"),IceAt[0],IceLit[0],IceLit[1],IceAt[1],IceLit[2],IceLit[3]));
+        Check(IceLit[1]>=.01 && IceLit[1]>=3*IceLit[0],FString::Printf(TEXT("the scanner lights the ice %.0f cm before it: %.4f against %.4f with nothing held"),IceAt[0],IceLit[1],IceLit[0]));
+        Check(IceLit[2]<=.2*IceLit[1] && IceLit[3]>=4*IceLit[2],FString::Printf(TEXT("and is no lamp: ice %.0f cm away shows %.4f by it, a fifth or less of the near ice, where the lamp shows %.4f"),IceAt[1],IceLit[2],IceLit[3]));
+    });
+    Wait(.3f);
+}
+
 void AReturnDiver::Route(float Dt)
 {
     if (!Script)
@@ -4545,9 +5175,10 @@ void AReturnDiver::Route(float Dt)
         // lens photographs the faceplate's curve against flat glass and checks the drawing against UReturnVisor::Bent.
         // water photographs the sea from fixed places and measures it.
         // impact times the hatch against the delivered table and presses the button again at every stage of it.
+        // equip is Step 03: the stores, the equipment screen, the belt, the tanks and a loaded swim. It alone starts with the lamp in the locker.
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:0;
+        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:0;
         Script->bQuiet=FParse::Param(FCommandLine::Get(),TEXT("ReturnQuiet"));
         if (First==0) { Script->Cabin(); Script->Hatch(); }
         else if (First==5) Script->Wait(60);   // a minute standing in the cabin: the frame pacing baseline for this machine
@@ -4581,6 +5212,7 @@ void AReturnDiver::Route(float Dt)
         if (First==21) Script->Wrist();
         if (First==22) Script->Curve();   // a measurement for choosing the flash, with no checks of its own
         if (First==23) Script->Lens();
+        if (First==24) Script->Equip();
         if (First==16) Script->Step3();   // for this step's changes only, not part of the whole trial
         UE_LOG(LogTemp,Display,TEXT("P02 route begins  %d steps"),Script->Steps.Num());
     }

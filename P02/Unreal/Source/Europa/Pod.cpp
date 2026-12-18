@@ -23,7 +23,7 @@ void FReturnPod::Thought(FString& Title,FString& Words) const
     if (bKnowsFabricator && !bFabricating)
     {
         Words=TEXT("I NEED RAW STOCK. CHECK THE ICE\nOUTSIDE THE POD.");
-        if (!bOpenedLocker) Words+=TEXT(" THERE SHOULD BE\nA SCANNER IN THE LOCKER.");
+        if (bScannerStored) Words+=TEXT(" THERE SHOULD BE\nA SCANNER IN THE LOCKER.");
     }
     else if (bKnowsFilter && !bFiltering)
     {

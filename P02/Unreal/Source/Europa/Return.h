@@ -11,6 +11,8 @@
 #include "Visor.h"
 #include "Dials.h"
 #include "Pod.h"
+#include "Stores.h"
+#include "Pack.h"
 #include "Return.generated.h"
 
 class UBoxComponent;
@@ -80,6 +82,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Params) override;
     FVector Value(const UInputAction* Action) const;
     bool Held(const UInputAction* Action) const { return Value(Action).X>.5; }
+    bool Down(const FKey& Key) const;             // a key itself, for the equipment screen, which reads its own
     void Buzz(float Strength,float Seconds);      // rumble, unless the player has switched it off (bForceFeedbackEnabled)
     int32 Buzzes=0;
 
@@ -107,6 +110,10 @@ public:
     UPROPERTY(Config) float StickDegrees=120;     // per second at full deflection
     bool bGamepad=false;                          // last device used, for prompts
     bool bScripted=false;                         // route test: ignore physical devices
+    // Step 03. Both are the director's choice (desk answer of 18 December: Tab and X) and can be set under [/Script/Europa.ReturnController].
+    UPROPERTY(Config) FName PackKey=TEXT("Tab");    // opens and closes the equipment screen. The controller uses View
+    UPROPERTY(Config) FName BeltKey=TEXT("X");    // held for the belt's wheel. The controller holds the right stick down
+    bool bEarlier=false;                          // a check of an earlier step is running: its controls and its lamp in hand are kept as they were
 };
 
 // D37 swimming. Walking uses the stock character modes.
@@ -141,6 +148,11 @@ public:
     float Strength=1;                             // swim strength left by the diver's condition, set each frame
     float Demand=0;                               // current effort. Oxygen use and body heat are drawn from this.
     float Fatigue=0;                              // 0 fresh, 1 spent
+    // Step 03, first proposals: what is carried beyond LoadFree kg counts, in full at the suit's 14 kg. It costs speed and effort, and warmth only through that effort.
+    UPROPERTY(Config) float LoadFree=4;
+    UPROPERTY(Config) float LoadSlow=.3f;         // speed lost under a full load
+    UPROPERTY(Config) float LoadDemand=.5f;       // effort added under a full load
+    float Load=0;                                 // 0 light, 1 full, set each frame
     int32 Bumps=0;                                // blocking hits while swimming
     FBox Limits=FBox(FVector(-2500,-1100,-2300),FVector(23500,1100,300));
 };
@@ -175,7 +187,7 @@ public:
     UPROPERTY(Config) float BankMax=4;
     UPROPERTY(Config) float BeamShare=.5f;        // how much of the hand sway the lamp beam follows
     UPROPERTY(Config) float BeamLimit=2;          // degrees the beam may leave the aim
-    UPROPERTY(Config) bool bWristToggle=false;    // accessibility: press to raise, press again to lower
+    UPROPERTY(Config) bool bWristToggle=true;     // press to raise, press again to lower (director, 18 December). Off: held up
     UPROPERTY(Config) float CrossTime=1.3f;       // seconds through the hatch
     UPROPERTY(Config) float SealTime=.3f;
     UPROPERTY(Config) float UnsealTime=.45f;
@@ -212,7 +224,13 @@ public:
     UPROPERTY(Config) float RoomVeil=.04f;        // the same for the cabin's lights and the pod's beacons, seen from the water
     UPROPERTY(Config) float BeamEase=750;         // cm: the lamp is turned down on anything closer, so near surfaces keep their detail
     UPROPERTY(Config) float BeamClose=.56f;       // light on things nearer than 0.6 of that, as a share of the light on things that far away
-    UPROPERTY(Config) float FillWet=1000;            // beam light scattered back onto the arms, and the cabin's own share
+    // The scanner's own work light (director, 18 December): enough for what is within reach of the hand, and no lamp to find a way by.
+    UPROPERTY(Config) float ScanWet=1800;         // against the lamp's 150000 at its full throw
+    UPROPERTY(Config) float ScanDry=500;
+    UPROPERTY(Config) float ScanFar=400;          // cm at which it has faded to nothing. The lamp's is 2100
+    UPROPERTY(Config) float ScanFill=.2f;         // of the lamp's light scattered back onto the arms
+    UPROPERTY(Config) float ScanCone=30;         // degrees from its middle to its edge
+    UPROPERTY(Config) float FillWet=1000;           // beam light scattered back onto the arms, and the cabin's own share
     UPROPERTY(Config) float FillDry=120;
     UPROPERTY(Config) float FlashTime=.08f;       // seconds the recovery lamps burn at every call of the pod
     UPROPERTY(Config) float PilotPower=380;       // steady light of the recovery lamps on the trunk around them
@@ -255,9 +273,14 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FabricatorFace;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CellsFace;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Door;                // of the emergency locker
+    UPROPERTY() TObjectPtr<UBoxComponent> DoorStop;                   // Step 03: what the body meets of it. It slides with the door
+    FVector DoorHome=FVector::ZeroVector;                             // where that stands with the door shut
+    UPROPERTY() TMap<FName,TObjectPtr<UStaticMeshComponent>> Stock;   // Step 03: what lies in its insert, by node. Shown while that thing is in the locker
+    UPROPERTY() TObjectPtr<UReturnPack> Pack;                         // the equipment screen and the belt's wheel
     UPROPERTY() TObjectPtr<UBoxComponent> Console;
     UPROPERTY() TObjectPtr<UReturnVisor> Visor;                       // the arms' own camera, and the water on the glass
     UPROPERTY() TObjectPtr<USpotLightComponent> Beam;
+    UPROPERTY() TObjectPtr<USpotLightComponent> ScanBeam;             // the scanner's work light, lit while the scanner is in the hand
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Recovery;    // at the pod's two caged lights
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Pulse;           // their glowing glass
     UPROPERTY() TObjectPtr<UPointLightComponent> Spill;               // light of the wrist screen on the cuff
@@ -309,6 +332,9 @@ private:
     double Risen() const;                         // how far the monitor is up, eased
     FBox2D Glass(const FVector2D& Screen) const;
     void Route(float Dt);
+    void Tend(AReturnController* PC,float Dt);    // Step 03: the equipment screen, the belt, the tanks and what the right hand shows
+    int32 Tool() const;                           // what the right hand owns: 0 nothing, 1 the lamp, 2 the scanner
+    bool LockerNear() const;                      // it stands open within reach
 
     EReturnPlace Place=EReturnPlace::Cabin;
     FRotator Aim=FRotator::ZeroRotator;
@@ -353,6 +379,14 @@ private:
     float Open=0;                                 // seconds into that travel
     bool bMineral=false, bAway=false;             // mineral in reach, and the lamp put away
     FReturnPod Pod;
+    FReturnStores Stores;                         // Step 03: every thing the diver can carry or leave, each in one place
+    FPackScene Scene;                             // what the equipment screen was told this frame
+    bool bEarlier=false;                          // a check of an earlier step: the lamp is in the hand from the start and the old test controls work
+    int32 Shown=0;                                // what the right hand is seen to hold. It follows Tool() at the moment its clip hides the change
+    const TCHAR* HandClip=nullptr;                // Tool_Take, Tool_Swap or Tool_Stow while one plays
+    float HandAt=0;                               // seconds into it
+    int32 HandNext=0;                             // what it ends with
+    bool bLampOn=true, bPackKey=false;            // the lamp's own switch, and the screen's key as it was
     FBox Parts[5];                                // what the aim must meet, by EPodPart
     EPodPart Aimed=EPodPart::None, Answered=EPodPart::None;   // the station in the aim, and the one that has told its fault while it is looked at
     double AnswerEnds=0;                          // Elapsed at which the filter's answer is over. The fabricator answers for as long as it is looked at
@@ -360,6 +394,7 @@ private:
     bool bReading=false, bOpen=false;             // the log is before the diver, on the raised wrist. And the locker
     int32 WristPage=0;                            // the wrist's page: 0 vitals, 1 the log
     float Slid=0;                                 // the door, 0 shut to 1 down
+    bool bFreeHand=false;                         // Step 03: the fins and the hatch are shown by the free-hand clips
     FString Headline, Words;                      // the log's page, as it was when it was last turned to or raised
     const TCHAR* Relay=nullptr;                   // the warning of a threshold of the clock that has passed in the cabin and waits to be heard
     float Inspect=-1, Draw=0;                     // seconds into an inspection, and into a hand change

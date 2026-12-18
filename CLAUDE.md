@@ -12,6 +12,6 @@ Every Fable agent and subagent must follow the [question and approval rule](Revi
 
 For every task, assess whether subagents would save time, following the [subagent rule](ReviewDesk/README.md#subagents). Start them only through ReviewDesk/sub.py, within the limit the director sets on the desk, and use the fewest that pay off.
 
-Follow the [step report rule](README.md#step-reports) on every prototype. Supply GPT with feature changes, package identifiers, verification results, available media and unresolved issues as work lands. Confirm when your work and assigned agents are finished. GPT maintains and opens the report before director approval.
+Under the [step report rule](README.md#step-reports), the playable build is the director’s review of Fable’s work. GPT’s webpage covers GPT’s work only. No webpage contribution is required from Fable. Continue recording package identifiers, changes, verification evidence and unresolved issues in the prototype handoff and verification records. Confirm when your work and assigned agents are finished.
 
 Report work under the relevant handoff entry with the task ID, changes, build or test evidence, unresolved issues and next dependency. Flag design conflicts and proposed changes for GPT to review with the director. Preserve the distinction between a proposed task and authorization to implement it.

@@ -6,6 +6,10 @@
 
 The director requested a clean, flat grid with full-color 2D textures pre-rendered from each real 3D model. Keep wear on the equipment. Keep scanlines, green phosphor, lens distortion and glass effects on physical displays. The grid remains flat even in water. No shiny frames, fake screws, competing rarity colors or rotating item views. The proposed layout takes inspiration from Tarkov’s spatial equipment and nearby storage. The interaction study is an offline review aid. Its data and bindings are illustrative.
 
+## Revision 5 · director approved
+
+[Free arm motion](Handling/README.md#free-hand) covers empty-handed swimming and hatch crossings. The parked flashlight in Stores/Locker.glb uses separate dark materials. The interactive review includes holstering on release and a neutral center. [Manifest](Import.csv) covers 38 production files.
+
 ## Revision 4 · director approved
 
 Approved item renders, locker, handling clips and paired instruments. All audio is approved for now. Review the [single Hands slot](Inventory/Packed.png), [physical belt placement](Inventory/Assign.png) and [quick swap](Inventory/Belt.png).
@@ -14,7 +18,20 @@ Show one Hands slot for the right hand beside two belt positions. Keep left avai
 
 The belt has two physical storage positions. Each tool has a single owner. Moving it to the belt removes it from its previous hand, locker or cargo position. Preserve carried mass on internal moves and free the vacated cells. No favorites, duplicate icons or reserved return slots.
 
-Right-click or Y on Hands offers Put on belt and Stow. On a belt tool offer Equip and Stow. Put on belt opens the placement wheel. Select a position with a click or D-pad and A. Cancel with Esc or B. Quick draw and Equip swap the selected belt item with Hands in one transaction, even when cargo is full. Empty Hands leaves the selected position vacant. Selecting an empty belt position leaves Hands untouched.
+Right-click or Y on Hands offers Put on belt and Stow. On a belt tool offer Equip and Stow. Put on belt opens the placement wheel. Select a position with a click or D-pad and A. Cancel with Esc or B. Equip exchanges a belt tool with Hands.
+
+### Radial belt
+
+Director revision of 18 December, after the R4 study. Hold X or the right stick, point and release. Allow selection of either empty position even with both belt positions vacant.
+
+| Hands before | Selected position before | Result |
+| --- | --- | --- |
+| Tool | Empty | Holster the tool there and clear Hands. |
+| Empty | Tool | Draw the tool and clear that position. |
+| Tool A | Tool B | Equip B and place A in the selected position. |
+| Empty | Empty | Leave both empty. |
+
+Exchange in one transaction even with full cargo. Leave the other position and cargo untouched. Cancel or release without a selection changes nothing.
 
 Study assumptions for review. Stow moves the tool to the first free suit footprint. If it cannot fit, retain its original position. Replacing an occupied belt tool sends the displaced tool to the incoming tool’s former position. Reject the entire exchange if either destination is invalid. Both current tools have the same mass and footprint.
 
@@ -35,10 +52,10 @@ Study assumptions for review. Stow moves the tool to the first free suit footpri
 | Pick and place | Drag by the cell grabbed | A picks up, D-pad moves, bumpers change region, A confirms |
 | Move to opposite storage | Ctrl + click | X |
 | Equip, stow, inspect or dry exchange | Alt + click for the primary action, right click for menu | Y for actions, A to confirm |
-| Belt | Hold Q, point, release | Hold right stick button, tilt, release |
+| Belt | Hold X, point, release | Hold right stick button, tilt, release |
 | Cancel | Esc | B |
 
-Q is a browser study control only. The packaged game reserves Q for the wrist. Choose a separate rebindable quick-swap input before integration. Highlight valid placement with a check and invalid placement with a cross and a plain reason. Preserve the source until a valid drop. Keep fixed orientations, no stacking, no auto-drop or take-all. Quick transfer seeks the first contiguous free footprint. P02 uses a 5 × 4 suit grid, 14 kg payload, two tool positions and 10 × 6 / 60 kg locker. All eight loose starting items together weigh 10 kg and fill 16 cells. The spare and connected tanks exchange their locations directly in breathable air, even with no spare cell. Retain each tank’s identity and remaining litres.
+Tab or View opens equipment. Q or left shoulder toggles the wrist. Highlight valid placement with a check and invalid placement with a cross and a plain reason. Preserve the source until a valid drop. Keep fixed orientations, no stacking, no auto-drop or take-all. Quick transfer seeks the first contiguous free footprint. P02 uses a 5 × 4 suit grid, 14 kg payload, two tool positions and 10 × 6 / 60 kg locker. All eight loose starting items together weigh 10 kg and fill 16 cells. The spare and connected tanks exchange their locations directly in breathable air, even with no spare cell. Retain each tank’s identity and remaining litres.
 
 | Rejection | Message |
 | --- | --- |
@@ -49,7 +66,7 @@ Q is a browser study control only. The packaged game reserves Q for the wrist. C
 | No room to stow | No free footprint |
 | Underwater life support | Dry air required |
 | Sprint swap | Slow down to swap |
-| Empty belt | Belt empty |
+| Empty belt and empty Hands | Belt empty |
 
 Cancellation, failed placement or interruption preserves the prior owner. Allow walking swaps, block sprint swaps. Opening inventory stops active swim input while drift and vitals continue. Check the light and heavy course, empty and full belt, exact-fit cargo, canceled swaps, wrong slots, tank volume persistence, actual scanner location in log hints and held tool restrictions. The [curved visor and paired wrist](../Cabin/TerminalStudies/Delivery/README.md) need separate flat/curved, aim, hatch and resize captures. No approval is implied by these study frames.
 

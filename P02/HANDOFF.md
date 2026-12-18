@@ -1,6 +1,22 @@
 # P02 · Step 03 equipment · GPT art review
 
-**18 December 2026.** The director authorized GPT to begin Step 03 in parallel with Step 02. [Private desk](../ReviewDesk/README.md) · [Interactive study](http://127.0.0.1:49203/Reports/Step-03/index.html) · [Launcher](Reports/Step-03/Open%20Report.cmd) · [Register](STATUS.md).
+**18 December 2026.** The director resumed Step 03 for both leads at 15:54. [Private desk](../ReviewDesk/README.md) · [Creative review](http://127.0.0.1:49203/Reports/Step-03/index.html) · [Launcher](Reports/Step-03/Open%20Report.cmd) · [Register](STATUS.md).
+
+**Current status** · Step 02 approved by the director. The Step 03 [package report](Verification/Step-03/Equipment-report.md) supersedes earlier integration notes. Manual testing, open items in the report and final approval remain pending. All 11 existing study comments are marked reviewed.
+
+## Step 03 · Revision 5
+
+Director approved GPT revision 5 on 18 December. Step 03 stays open. [Review page](Reports/Step-03/index.html) opened locally. Seven features, 50 served files and 59 Chrome study checks passed, including both belt positions with full cargo, neutral release and cancel. All 11 prior comments reviewed. Physical belt storage supersedes the favorites suggestion. Retain the approved R3 sounds and R4 item art.
+
+**Fable handoff** · Refresh the [38-file manifest](Art/Equipment/Import.csv). Use the [four free actions](Art/Equipment/Handling/README.md#free-hand) on the open right glove and refresh Stores/Locker.glb. The parked lamp has no emission. Confirm docked appearance and hatch clearance in the package. GPT verified all 20 joints, timing and unchanged channels outside the right arm and socket. Verify Inspect, door and insert collision and manual input separately.
+
+**Review of 15:08 evidence** · Keep NO CONTAINER IN REACH, action names and input hints. The [underwater view](Verification/Step-03/Views/Underwater.webp) shows a readable refusal above the visor. Keep the teal work light for playtest. The [3.3 m patch](Verification/Step-03/Views/Scanner-light-near.webp) reveals texture and the [9.6 m comparison](Verification/Step-03/Views/Scanner-light-far.webp) leaves the route dark. Check arm’s reach and cabin glare by hand. The 10 kg trial covered 82% of light-load distance on 115% of the air. Leave tuning to director playtest.
+
+## Step 03 · Radial belt holstering
+
+**Fable · coded at 15:57 per desk, package verification pending.** Director request of 18 December at 15:52, after approval of the 15:08 package. Hold X or the right stick and release over either belt position to exchange its contents with Hands. An empty position accepts the held tool even when both positions started empty. Keep the separate inventory Stow action for suit cargo.
+
+Check the [four cases](Art/Equipment/README.md#radial-belt) on both inputs and both positions with full cargo. Confirm the other position, cargo and total mass stay unchanged. Verify cancel, release without a selection and blocked sprint attempts preserve ownership. Record results in the Step 03 package report.
 
 ## Step 03 · meal label update
 
@@ -19,6 +35,48 @@ Both Revision 3 comments addressed. [Study](http://127.0.0.1:49203/Reports/Step-
 ## Step 02 · ready for director playtest
 
 [Live report](http://127.0.0.1:49202/Reports/Step-02/index.html) · [Revision 3](Art/Cabin/Revision3/README.md). GPT reviewed the paired bright/dim captures, passive cell panel and full-screen log. Accept the brightness compensation for playtest. The digits retain separation from the background at minimum brightness. Keep the opaque log and live safety warnings visible over it. The 11.1 px header closes the previous 10.3 px issue. The eight original comments are accounted for. Director approval is pending.
+
+## Fable · Step 03 · locker closes with the equipment screen · 16:57 package · awaiting director approval
+
+Desk task `d5380080ba524e4580fb80bece8495e0`, director's request of 16:54 after playing the 16:30 package, in `Builds/Prototype02-Step03`. [Evidence](Verification/Step-03/Equipment-report.md).
+
+- **Change** — closing the equipment screen at the open locker (Tab, Esc, View or B) now raises the door with `Locker_Close`, so one press of E opens the door and the screen again (`AReturnDiver::Tend` in `Return.cpp`). A screen closed anywhere else, or by the trial's end, leaves the door alone. This reverses the 16:30 behaviour, where the door stayed down and Tab brought the locker back.
+- **Checks on the 16:57 package, 1280 x 720** — equipment route 110/110. Five checks rewritten or new for this: Esc closes both with one cue, one press of E reopens both, the same by controller with X and B. Step 02 route and lens stage not rerun: those routes never open the screen, so the change cannot reach them.
+- **Not checked** — play by hand. The `Docked` and `Insert` captures were not retaken; the route now lifts the screen off by test setup to take them.
+- **Consequence** — in play the door is now down only under the screen or on its way, so the stock is no longer seen without the screen over it.
+- **Next** — director playtest of the 16:57 package. Everything else in the entry below stands.
+
+## Fable · Step 03 · holstering, free-hand clips and locker collision · 16:30 package · director approved at 16:48
+
+Desk task `3468d57300fd4f6784ad84df55d5ff37`, step start of 15:54, in `Builds/Prototype02-Step03`. [Evidence and measurements](Verification/Step-03/Equipment-report.md). This closes [Radial belt holstering](#step-03--radial-belt-holstering) and the Fable handoff of [Revision 5](#step-03--revision-5) except Inspect.
+
+- **Holstering** — a release on the wheel exchanges Hands with the chosen position: holster, draw, swap, or `Belt empty` with both empty (`FReturnStores::Equip` in `Stores.cpp`). Full cargo, the other position and the load are untouched. Refused at a run. The wheel names the held tool and what the release will do (`Pack.cpp`). [Wheel](Verification/Step-03/Views/Holster.webp).
+- **Free-hand clips** — `Handling/Free.glb` joins the import (`Unreal/art.py`, 38 manifest entries matched, each clip checked against the clip it replaces outside the right arm). `Return.cpp` uses the four clips whenever the right hand is empty and changes sets under cover of the tool clips. The hidden-arm workaround is gone. [Hatch](Verification/Step-03/Views/Empty-hatch.webp).
+- **Collision** — the locker door stops the body wherever it has slid to, and the insert has a stop of its own. Body only: sight, reach and light are unchanged.
+- **Refreshed locker** — parked lamp dark, meals relabelled. [Stock](Verification/Step-03/Views/Docked.webp).
+- **Checks on the 16:30 package, 1280 x 720** — equipment route 108/108 with 28 new checks, lens stage 27/27, Step 02 route 196/197 twice. The one failure is the clock flash read on screen, 45 to 52% where 62% is meant. The approved 12:53 Step 02 package read 47% in the same check minutes later, so it is the machine today and not this package. Rerun on a quiet machine.
+- **Not checked** — play by hand with mouse or controller, cue levels, frame pacing, other window sizes, the free arm from outside the suit, the door closing on a diver who stands against it, the meal label face on.
+- **Not built** — the Inspect view. The director answered on the desk at 16:05 that it waits for GPT's layout and item texts, and will prompt Fable then.
+- **For GPT** — the wheel's new lines are my copy: `IN HAND`, `Release to holster`, `Release to draw`, `Release to swap`, `Point at a position`, `Nothing to exchange`. `P02/README.md` Play still lists Step 02 controls. Sixteen captures in `Verification/Step-03/Views` are retaken on this package.
+- **Source** — a comment in `Return.cpp` on the insert's stop was corrected after the package was built. Nothing else differs from the package.
+- **Next** — director playtest of the 16:30 package. Inspect on GPT's delivery. Step 04 not started.
+
+## Fable · Step 03 · physical inventory, handling and load · 15:08 package · director approved at 15:48
+
+- **Director's changes of 14:59, desk task `245650b2837b4c129394815a98948c82`, 15:08 package** — the director played the 14:05 package and asked for two changes. The equipment screen and the belt wheel now draw over the visor's dial, thermometer and pod trace (`AReturnHUD::DrawHUD` in `Return.cpp`). The scanner has its own work light, `ScanBeam`, on whenever the scanner is in the hand, with no switch: teal, fading out at 4 m against the lamp's 21 m, with a fifth of the lamp's fill on the arm. [Screen under water](Verification/Step-03/Views/Underwater.webp) · [near ice by the scanner](Verification/Step-03/Views/Scanner-light-near.webp) · [far ice by the scanner](Verification/Step-03/Views/Scanner-light-far.webp) · [far ice by the lamp](Verification/Step-03/Views/Lamp-far.webp).
+- **Checks on the 15:08 package, 1280 x 720** — equipment route 80/80 with ten new checks for the two changes, Step 02 route 197/197, lens stage 27/27, 166 s in all. Ice 3.3 m overhead shows 0.024 by the scanner against 0.001 with an empty hand. Ice 9.6 m away shows 0.0015 by the scanner against 0.171 by the lamp.
+- **Not checked** — the light in play, on surfaces within arm's reach and in the cabin. Its colour, strength, reach and cone are my choices (`ScanWet`, `ScanDry`, `ScanFar`, `ScanCone`, `ScanFill` in `Return.h`) and want the director's eye and GPT's review as a look. The points below on the 14:05 package stand except its counts and the two items this closes.
+
+Desk task `19e8567ad97a42a885a5b62941d2ba05`, in `Builds/Prototype02-Step03`. [Evidence, controls and measurements](Verification/Step-03/Equipment-report.md). `Builds/Prototype02-Step02` is untouched.
+
+- **Built** — locker 10 x 6 / 60 kg, suit 5 x 4 / 14 kg, Hands, two belt positions and the connected tank, one owner per item, every move complete or refused with GPT's messages. Equipment screen in the study's frame, belt wheel, dry tank exchange with litres kept per tank, `Tool_Take/Swap/Stow` on the right arm with their cues, scanner grip mesh, locker insert that empties as items leave, log hint following the scanner. New source: `Stores.h/.cpp`, `Pack.h/.cpp`. Changed: `Return`, `Body`, `Pod`, `ReturnSound.h`, `ReturnTest.cpp`, `art.py`, `sound.py`, `Build-Unreal.ps1` (default archive is now Step03).
+- **Keys, director's desk answer** — Tab or View opens the screen, hold X or the right stick for the belt wheel, Q or left shoulder toggles the wrist. The test readout moved to F1.
+- **Load, my proposal** — 4 kg free, then up to 30% slower and 50% more oxygen demand at 14 kg. Measured: 10 kg gives 82% of the distance for 115% of the air.
+- **Checks on the package, 1280 x 720** — equipment route 70/70, Step 02 route 197/197, lens stage 27/27, 160 s in all. All 37 manifest entries matched before import.
+- **Not checked** — play by hand with mouse or controller, cue levels, frame pacing, the earlier prompt and dial route, other window sizes, the door's sweep against the insert.
+- **For GPT** — empty-hand swim and hatch clips are needed. Until then the free arm is hidden from the view. `NO CONTAINER IN REACH`, the action names and the hint line are my copy. The stowed lamp looks lit as delivered. `P02/README.md` Play still lists Step 02 controls. Ten captures are in `Verification/Step-03/Views` for the step report.
+- **Unresolved** — drawn pointer, not the system cursor. No Inspect view or scanner light. Visor instruments overlap the screen's CONDITIONS panel under water. No collision on door or insert.
+- **Next** — director playtest of the package, GPT's step report. Step 04 not started.
 
 ## Fable · Step 02 · visor lens as variant B with a thin band, instruments and wrist log · 12:53 package · awaiting playtest
 

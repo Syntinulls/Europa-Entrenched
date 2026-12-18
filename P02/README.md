@@ -1,6 +1,6 @@
 # Europa: Entrenched · Prototype 02
 
-**The First Hour** is approved. Step 02 is under review. The 12:13 package includes [Revision 3](Art/Cabin/Revision3/README.md): the shutdown clock with its warning and flash, inspectable filter and fabricator, passive cell display, locker door, the approved wrist and visor instruments, the personal log on the wrist monitor and the visor lens that bends the view in a thin band at the rim. The starting values are subject to playtesting. The [baseline package](#play) runs on its own and plays like the approved P01.
+**The First Hour** is approved. Step 02 is approved. Step 03 is in progress. The 12:13 package includes [Revision 3](Art/Cabin/Revision3/README.md): the shutdown clock with its warning and flash, inspectable filter and fabricator, passive cell display, locker door, the approved wrist and visor instruments, the personal log on the wrist monitor and the visor lens that bends the view in a thin band at the rim. The starting values are subject to playtesting. The baseline package runs on its own and plays like the approved P01.
 
 Can a player manage five vitals, inventory and crafting while exploring the Barrens, restoring filtration and replacing the power cells before shutdown? Saving and loading are scheduled for P03.
 
@@ -8,6 +8,7 @@ Can a player manage five vitals, inventory and crafting while exploring the Barr
 | --- | --- |
 | [Prototype plan](PROTOTYPE_02.md) | Player experience, proposed limits, eleven steps and acceptance criteria |
 | [Handoff](HANDOFF.md) | Active assignment and dependencies |
+| [Step 03 creative review](Reports/Step-03/index.html) | [Launch with comments](Reports/Step-03/Open%20Report.cmd) · [Equipment package evidence](Verification/Step-03/Equipment-report.md) |
 | [Step 02 report](Reports/Step-02/index.html) | [Launch with comments](Reports/Step-02/Open%20Report.cmd) · [Live page](http://127.0.0.1:49202/Reports/Step-02/index.html) |
 | [Step 01 reference board](Art/Baseline/Review.html) | Cabin, hatch, wrist and return comparisons |
 | [Step register](STATUS.md) | Progress and evidence by owner |
@@ -19,7 +20,11 @@ Can a player manage five vitals, inventory and crafting while exploring the Barr
 
 ## Play
 
-Open `Builds/Prototype02-Step02/Windows/Play Prototype 02.cmd` for a 1280 × 720 window. Opening `EuropaP02.exe` beside it starts the same prototype. The frame rate is capped at 120. The package stays local and out of Git. Controls are shown on screen at the start, and Tab shows the live readout. `Builds/Prototype02-Baseline` holds the Step 01 package.
+Open `Builds/Prototype02-Step03/Windows/Play Prototype 02.cmd` for a 1280 × 720 window. Opening `EuropaP02.exe` beside it starts the same prototype. The frame rate is capped at 120. The package stays local and out of Git. Controls are shown on screen at the start, and F1 shows the live readout. `Builds/Prototype02-Baseline` holds the Step 01 package.
+
+**Equipment** · Tab or View opens equipment. E opens the locker with its contents. Drag with the mouse or use A to pick up and place. Right-click or Y for actions, Ctrl-click or controller X for quick transfer, Esc or B to cancel. Q or left shoulder toggles the wrist monitor. F switches the held flashlight. The scanner light is automatic.
+
+**Belt** · Hold keyboard X or the right stick button, select a position and release to draw or swap. The Step 03 revision adds holstering into an empty position. Check the package report for availability. Stow in the action menu sends the tool to suit cargo.
 
 New in Step 02: E inspects a station and opens the locker, with the wrist raised (Q or the left shoulder) the mouse buttons or the triggers turn between the vitals and the personal log, and K is a test control that jumps the clock to just before its next threshold.
 

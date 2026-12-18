@@ -186,7 +186,11 @@ function paint(){
    label('PUT ON BELT    /    '+(assigning.k==='lamp'?'FLASHLIGHT':'SCANNER'),800,211,23,ink,true,'center');
    label(old&&old!==assigning?'Return '+types[old.k][0]+' to '+({hand:'hands',suit:'suit cargo',locker:'locker'})[assigning.a]:'Store in '+(choice==='one'?'01':'02'),800,702,21,accent,true,'center');
    label(pad?'D-pad selects    /    A confirms    /    B cancels':'Click a section    /    Esc cancels',800,748,17,muted,true,'center')
-  }else label('Release to draw    /    Esc cancels',800,688,19,ink,true,'center')
+  }else{
+   const held=occupant('hand'),slot=occupant(choice);
+   const hint=!choice?'Select a side':slot?(held?'Release to swap':'Release to equip'):(held?'Release to holster':'No change');
+   label(hint+'    /    Esc cancels',800,688,19,ink,true,'center')
+  }
  }
 }
 
@@ -221,7 +225,7 @@ let dx=0,dy=0;
 function hover(x,y){
  if(inspect)return;
  if(menu)menu.j=contains([menu.x,menu.y+6,216,menu.actions.length*39],x,y)?Math.floor((y-menu.y-6)/39):-1;
- else if(radial)choice=x<800?'one':'two';
+ else if(radial)choice=Math.abs(x-800)<8||Math.hypot(x-800,y-450)<42?null:x<800?'one':'two';
  else if(drag){
   target=at(x,y);
   if(target&&spaces[target.a]){target.x-=dx;target.y-=dy}
@@ -256,16 +260,17 @@ cv.onpointerup=e=>{
 cv.onpointercancel=cancel;
 cv.onblur=()=>{if(drag||menu||radial)cancel()};
 function drawBelt(){
+ if(!choice)return cancel();
  const i=occupant(choice);
  if(assigning){transfer(assigning,choice);assigning=null}
- else if(!i)note='Empty belt position';
+ else if(!i){const held=occupant('hand');if(held)transfer(held,choice);else note=''}
  else equip(i);
  radial=false;paint()
 }
 let cursor={a:'locker',x:0,y:0};
 function key(k){
  if(inspect||k==='Escape')return cancel();
- if(k==='q'){if(!drag&&!menu)radial=true;paint();return}
+ if(k==='x'){if(!drag&&!menu&&!radial){choice=null;radial=true};paint();return}
  if(radial){if(k==='ArrowLeft'||k==='ArrowRight')choice=k==='ArrowLeft'?'one':'two';if(k==='Enter')drawBelt();paint();return}
  pad=true;
  if(menu){
@@ -285,24 +290,25 @@ function key(k){
  else{
  focus=i;
  if(i&&k==='Enter'){drag=i;target={...cursor};dx=dy=0}
- if(i&&k==='x'&&!wet)transfer(i,i.a==='locker'?'suit':'locker');
+ if(i&&k==='t'&&!wet)transfer(i,i.a==='locker'?'suit':'locker');
  if(i&&k==='y')actions(i,x+20,y+20)
  }
  paint()
 }
-cv.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','q','Enter','x','y','Escape','[',']'].includes(e.key)){e.preventDefault();if(!e.repeat||e.key.startsWith('Arrow'))key(e.key)}};
-cv.onkeyup=e=>{if(e.key==='q'&&radial&&!assigning)drawBelt()};
+cv.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','x','Enter','t','y','Escape','[',']'].includes(e.key)){e.preventDefault();if(!e.repeat||e.key.startsWith('Arrow'))key(e.key)}};
+cv.onkeyup=e=>{if(e.key==='x'&&radial&&!assigning)drawBelt()};
 let prev=[];
 function gamepad(){
  if(document.activeElement===cv&&navigator.getGamepads){
  const g=Array.from(navigator.getGamepads()).find(Boolean);
  if(g&&g.buttons[11]){
- if(g.buttons[11].pressed&&!prev[11])key('q');
+ if(g.buttons[11].pressed&&!prev[11])key('x');
+ if(radial&&!assigning&&Math.abs(g.axes[2])<=.45&&g.buttons[11].pressed&&choice){choice=null;paint()}
  if(radial&&Math.abs(g.axes[2])>.45){choice=g.axes[2]<0?'one':'two';paint()}
  if(prev[11]&&!g.buttons[11].pressed&&radial&&!assigning)drawBelt();
  prev[11]=g.buttons[11].pressed
  }
- if(g)for(const [n,k] of Object.entries({0:'Enter',1:'Escape',2:'x',3:'y',4:'[',5:']',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})){
+ if(g)for(const [n,k] of Object.entries({0:'Enter',1:'Escape',2:'t',3:'y',4:'[',5:']',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})){
  const down=g.buttons[n]?.pressed;if(down&&!prev[n])key(k);prev[n]=down
  }
  }

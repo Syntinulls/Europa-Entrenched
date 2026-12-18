@@ -16,6 +16,19 @@ Use Handling.glb as an animation supplement. The file retains the same 20 joint 
 
 These are proposed timings for accepted belt and hand transfers. Keep the existing left-hand pickup animation for world objects. Refused actions and cancelled previews leave the pose and equipment unchanged. Check underwater drift, walking, an occupied belt return, attempted sprint swaps, rapid changes and interrupts on both sides of frame 17. Verify the change is invisible at supported view angles. The preview uses a 78° horizontal camera with no visor, and pauses between actions for review.
 
+## Free hand
+
+Use [Free.glb](Free.glb) on the 20-joint rig with the open CabinEmpty right glove. Replace the corresponding full pose while empty. Keep the left wrist available and hide both tools. The socket follows the empty hand. Preserve kick phase during equipment changes.
+
+| Action | Last frame at 60 Hz |
+| --- | --- |
+| Free_Fin_Cruise | 72 |
+| Free_Fin_Sprint | 40 |
+| Free_Hatch_Dive | 107 |
+| Free_Hatch_Return | 121 |
+
+Run Free.py in Blender 5.2.5 background factory mode and CheckFree.py with Python and Pillow. The latter checks unchanged tracks outside the right arm and socket against the wrist diver, checks the parked lamp, builds four preview loops and refreshes the equipment manifest. Confirm the right glove clears the hatch and changes pose under cover during draw and stow in the package.
+
 ## Reproduce
 
 Run Blender 5.2.5 in background factory mode with Motion.py. Run Python Check.py to strip constant whole-body channels, check the rig and durations, and write the hash. Run Blender in background factory mode with Render.py and finish with Python Assemble.py. Render frames are local intermediates. Blender reimport of the channel-filtered file confirmed all three actions. Engine blending and occlusion checks remain with Fable.

@@ -241,6 +241,17 @@ def dock(name,x,f,z,side=0):
     o=items[name]
     o.matrix_world=base@Matrix.Translation((x,-f,z))@Matrix.Rotation(side,4,'Z')
 dock('Lamp',.002,-.14,1.384)
+# Isolate the parked tool from the powered grip and inventory portrait.
+for slot in lamp.material_slots:
+    if slot.material.name.startswith(('Charge_', 'strip', 'screen')):
+        parked=slot.material.copy()
+        parked.name='Parked_'+slot.material.name
+        slot.material=parked
+        shader=parked.node_tree.nodes.get('Principled BSDF')
+        for key,value in [('Emission Strength',0),('Base Color',(.024,.052,.056,1))]:
+            socket=shader.inputs[key]
+            for link in list(socket.links):parked.node_tree.links.remove(link)
+            socket.default_value=value
 dock('Scanner',.228,-.142,1.3835)
 dock('Tank',-.217,-.145,1.1915)
 
