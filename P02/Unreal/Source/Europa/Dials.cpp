@@ -1,0 +1,244 @@
+#include "Dials.h"
+#include "Vitals.h"
+#include "Visor.h"
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Kismet/KismetRenderingLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+namespace Dial
+{
+    const FVector2D CornerAt(24,530), CornerSize(312,190);          // of the 1280 x 720 reference frame
+    const FVector2D FaceSize(320,192);
+    const float CornerFine=2, FaceFine=3;                          // samples per pixel of the result, and per unit of the wrist: the plates as delivered, 624 x 380 and 960 x 576
+    const float ArcFrom=243, ArcSpan=234;                          // the oxygen arc, clockwise from straight up: 153 degrees from screen right, as the delivery counts
+    const float Lit=248, Plain=201, Dim=134;                       // strengths of the selected terminals
+    const float LogWide=852, LogCap=30;                            // the log on the wrist: room for a line, and the height of its letters
+    const int32 WellFine=4;                                        // samples per unit of the tube's dark inside. One size for every window
+    const FVector2D GaugeAt(193,584);                              // the visor's thermometer, 100 x 100. As high as the tank dial beside it, top and bottom
+    // The arrow follows change that lasts. Seconds it is evened out over, and degrees a second that bring the arrow and let it go:
+    // the cabin's own small drift to its resting warmth stays below them, as does a body within a quarter degree of where it settles.
+    const float TrendOver=2.5f, TrendOn=.004f, TrendOff=.002f;
+    // Degrees a second that add the second and the third arrow: one and two degrees a minute. An arrow goes again a little below its mark.
+    const float Faster[]={1/60.f,2/60.f}, Slack=.85f;
+    // Seconds. The light reaches the next arrow after Pass, grows for Rise and dies away for Fall. Then all rest, dim, until the next round. A round takes Every from start to start, less with each arrow.
+    const float Pass=.2f, Rise=.16f, Fall=.45f, Every[]={3,2.2f,1.5f}, Rest=.3f;
+}
+
+void UReturnDials::Begin()
+{
+    Ready();
+    auto* Base=Bleed();
+    Plain=Sheet(this,int32(Dial::FaceSize.X*Dial::FaceFine),int32(Dial::FaceSize.Y*Dial::FaceFine));
+    Lit=Sheet(this,Plain->SizeX,Plain->SizeY);
+    Corner=Sheet(this,int32(Dial::CornerSize.X*Dial::CornerFine),int32(Dial::CornerSize.Y*Dial::CornerFine));
+    Well=Sheet(this,100*Dial::WellFine,100*Dial::WellFine);
+    Over=UMaterialInstanceDynamic::Create(Base,this);
+    Over->SetTextureParameterValue(TEXT("Marks"),Corner);
+    Over->SetVectorParameterValue(TEXT("Units"),FLinearColor(Dial::CornerSize.X,Dial::CornerSize.Y,0,Pen::Crisp));
+    Screen=UMaterialInstanceDynamic::Create(Base,this);
+    Screen->SetTextureParameterValue(TEXT("Marks"),Plain);
+    Screen->SetVectorParameterValue(TEXT("Units"),FLinearColor(Dial::FaceSize.X,Dial::FaceSize.Y,1,Pen::Crisp));
+    Tube=Picture(TEXT("Layer_Tube"));
+    Up=Picture(TEXT("Layer_TrendUp"));
+    Down=Picture(TEXT("Layer_TrendDown"));
+}
+
+// The tank's own state, in water and in cabin air alike. The filter's belongs to the pod (hatch impact delivery).
+FString UReturnDials::Air() const { static const TCHAR* const Said_[]={TEXT(""),TEXT("O2 LOW"),TEXT("CRITICAL"),TEXT("O2 EMPTY")}; return Said_[FMath::Clamp(Stage,0,3)]; }
+FString UReturnDials::Fault() const { return Air(); }   // one wording on both displays
+FString UReturnDials::Heat() const { return bHot ? TEXT("HEAT") : bCold ? TEXT("COLD") : TEXT(""); }
+
+void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
+{
+    Share=FMath::Clamp(V.Oxygen/FMath::Max(V.TankLitres,1.f),0.f,1.f);
+    Litres=FMath::Clamp(FMath::CeilToInt(V.Oxygen),0,999);
+    Stage=V.AirStage();
+    // Only a critical tank pulses: from full to 62% and back in 1.6 s, in steps too fine to see.
+    Beat=Stage==2 && !bCalm ? FMath::Fmod(Beat+Dt,1.6f) : 0;
+    Pulse=1-.38f*FMath::RoundToFloat(24*(.5f-.5f*FMath::Cos(Beat/1.6f*UE_TWO_PI)))/24;
+    bCold=V.Frost()>0;
+    bHot=V.HeatWarned();
+    // Half way round is where each warning starts, and the end of the scale is collapse.
+    const float Off=V.Body-V.Neutral;
+    const auto Side=[](float Warn,float End,float At){ return At<Warn ? .5f*At/Warn : FMath::Min(1.f,.5f+.5f*(At-Warn)/(End-Warn)); };
+    Lean=Off<0 ? -Side(V.Neutral-V.FrostFrom,V.Neutral-V.ColdCollapse,-Off) : Side(V.HeatWarn-V.Neutral,V.HeatCollapse-V.Neutral,Off);
+    // A body set anew, by a restart or a test, is not a change to report.
+    const float Step=V.Body-BodyWas;
+    if (BodyWas<0 || FMath::Abs(Step)>.15f) { Drift=0; Trend=Speed=0; }
+    else if (Dt>0)
+    {
+        Drift=FMath::Lerp(Drift,FMath::Clamp(Step/Dt,-.1f,.1f),1-FMath::Exp(-Dt/Dial::TrendOver));
+        const int32 Way=Drift>0 ? 1 : -1;
+        if (Trend && (Way!=Trend || FMath::Abs(Drift)<Dial::TrendOff)) Trend=0;
+        if (!Trend && FMath::Abs(Drift)>Dial::TrendOn) { Trend=Way; Speed=1; Run=0; }
+        if (!Trend) Speed=0;
+        else
+        {
+            while (Speed<3 && FMath::Abs(Drift)>=Dial::Faster[Speed-1]) Speed++;
+            while (Speed>1 && FMath::Abs(Drift)<Dial::Faster[Speed-2]*Dial::Slack) Speed--;
+        }
+    }
+    bStill=bCalm;
+    Run+=Dt;
+    if (Run>=Dial::Every[FMath::Max(Speed,1)-1]) Run=0;
+    BodyWas=V.Body;
+    // The true rate, read four times a second so its last digit can be followed. Starting and stopping show at once.
+    Since+=Dt;
+    const float Loss=V.Oxygen>0 ? V.Use : 0;
+    if (Since>=.25f || (Loss>0)!=(Draw>0)) { Draw=Loss; Since=0; }
+
+    FVector2D Size(1280,720);
+    if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+    const float Want=FMath::Clamp(float(Size.Y)/720.f,.5f,3.f)*Dial::CornerFine;
+    const FIntPoint Fit(FMath::RoundToInt(Dial::CornerSize.X*Want),FMath::RoundToInt(Dial::CornerSize.Y*Want));
+    const FString Now=FString::Printf(TEXT("%s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf,*Heading,*Lines);
+    if (Now==Said) return;
+    // A picture drawn in the frame its sheet changes size comes out at the old scale (the window was made larger: the tube's dark inside
+    // stood twice too large beside the thermometer). So the marks are drawn again in the next frame, and the tube's inside never changes size.
+    const bool bResized=Corner->SizeX!=Fit.X || Corner->SizeY!=Fit.Y;
+    Said=bResized ? FString() : Now;
+    if (bResized) { Corner->ResizeTarget(Fit.X,Fit.Y); Corner->UpdateResourceImmediate(true); }
+
+    UCanvas* To;
+    FVector2D Room;
+    FDrawToRenderTargetContext Context;
+    if (!bWell)
+    {
+        // Lets the column stand out over frost and lit ice. The artwork's tube is filled at 82%.
+        bWell=true;
+        UKismetRenderingLibrary::ClearRenderTarget2D(this,Well,FLinearColor::White);
+        UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this,Well,To,Room,Context);
+        Scale=Dial::WellFine; Zoom=1; Origin=FVector2D::ZeroVector;
+        const FLinearColor Dark(.18f,.18f,.18f,1);
+        Path({{50,10},{50,82}},14,Dark);
+        Arc(FVector2D(50,89.14),FVector2D(5,5),0,360,10,Dark);
+        Flush(To);
+        UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);
+    }
+    UKismetRenderingLibrary::ClearRenderTarget2D(this,Corner,FLinearColor::Black);
+    UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this,Corner,To,Room,Context);
+    // The visor's plate, two of its pixels to one of the frame. Only a critical tank's warning pulses.
+    Scale=Want; Zoom=.5f; Origin=FVector2D::ZeroVector;
+    Tank(FVector2D(208,237),FVector2D(113,114),9,62);
+    Gauge(To,FVector2D(338,108),200);
+    Meter(To,TEXT("O2"),FVector2D(208,172),27,25.38f,.5f,Dial::Plain);
+    Meter(To,Volume(),FVector2D(191,219),44,41.36f,.5f,Dial::Lit);
+    Meter(To,TEXT("L"),FVector2D(264,237),26,24.44f,0,Dial::Plain);
+    if (Stage) Meter(To,Air(),FVector2D(208,41),28,26.32f,.5f,Dial::Lit*Pulse,Stage>=2);
+    if (bCold||bHot) Meter(To,Heat(),FVector2D(436,41),28,26.32f,.5f,Dial::Lit);
+    UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);
+    Wrist();
+}
+
+float UReturnDials::Cap() const
+{
+    const float Off=FMath::Abs(Lean);
+    return 45-FMath::Sign(Lean)*(Off<=.5f ? Off*43 : 21.5f+(Off-.5f)*29);
+}
+
+float UReturnDials::Shine(int32 Arrow) const
+{
+    if (Arrow>=Speed) return 0;
+    if (bStill) return 1;
+    const float T=Run-Arrow*Dial::Pass;
+    const float Bright=T<0 ? 0 : T<Dial::Rise ? FMath::SmoothStep(0.f,Dial::Rise,T) : 1-FMath::SmoothStep(0.f,Dial::Fall,T-Dial::Rise);
+    return Dial::Rest+(1-Dial::Rest)*FMath::RoundToFloat(Bright*16)/16;   // in steps too fine to see, so a resting arrow is not drawn again
+}
+
+void UReturnDials::Tank(FVector2D Middle,FVector2D Radius,float Width,float Rest)
+{
+    const auto Sweep=[&](float Part,float Strength)
+    {
+        const float To=Dial::ArcFrom+Dial::ArcSpan*Part;
+        const FLinearColor Ink=Pen::Level(Strength);
+        Arc(Middle,Radius,Dial::ArcFrom,To,Width,Ink);
+        Path({Middle+Pen::Turn(Dial::ArcFrom)*Radius},Width,Ink);   // round ends
+        Path({Middle+Pen::Turn(To)*Radius},Width,Ink);
+    };
+    Sweep(1,Rest);
+    if (Share>0) Sweep(Share,Dial::Lit);
+}
+
+// Delivery/Layers/Tube is the fixed body, 100 units across. Only the column and its cap move. The arrows stand around one place, halfway
+// between the heat strokes and the snowflake, whatever they do, and none shows while the body holds its warmth.
+void UReturnDials::Gauge(UCanvas* To,FVector2D At,float Size)
+{
+    const FVector2D Kept=Origin;
+    const float Was=Zoom;
+    Origin+=At*Zoom;
+    Zoom*=Size/100;
+    const double Top=Cap();
+    Path({{50,89},{50,Top}},5.7f,Pen::Level(Dial::Plain));
+    Path({{47,Top},{53,Top}},3.7f,Pen::Level(Dial::Lit));
+    Flush(To);
+    Stamp(To,Tube,FVector2D::ZeroVector,100,Pen::Level(255));      // its strength is in its alpha
+    for (int32 i=0;i<(Trend?Speed:0);i++)
+    {
+        const double Y=50+Trend*((Speed-1)*.5-i)*10;
+        Stamp(To,Trend>0?Up:Down,FVector2D(17,Y-6),FVector2D(20,12),Pen::Level(255*Shine(i)));
+    }
+    Origin=Kept;
+    Zoom=Was;
+}
+
+float UReturnDials::Step(const FString& Words)
+{
+    TArray<FString> Rows;
+    Words.ParseIntoArray(Rows,TEXT("\n"));
+    int32 Longest=1;
+    for (const FString& R:Rows) Longest=FMath::Max(Longest,R.Len());
+    return FMath::Min(Dial::LogCap*.94f,Dial::LogWide/Longest);
+}
+
+// The diver's own page, moved from the whole screen to the wrist (director, 18 December). Its placing is the lead's, in the lettering and
+// strengths of the selected terminals, until an approved plate for it exists.
+void UReturnDials::Notes(UCanvas* To)
+{
+    Meter(To,TEXT("LOG"),FVector2D(54,50),40,37.6f,0,Dial::Plain,true);
+    Meter(To,FString::Printf(TEXT("%d/%d"),Leaf+1,Leaves),FVector2D(906,50),40,37.6f,1,Dial::Dim);
+    Meter(To,Heading,FVector2D(54,152),64,FMath::Min(60.16f,Dial::LogWide/FMath::Max(Heading.Len(),1)),0,Dial::Lit);
+    TArray<FString> Rows;
+    Lines.ParseIntoArray(Rows,TEXT("\n"));
+    const float Each=Step(Lines);
+    for (int32 i=0;i<Rows.Num();i++) Meter(To,Rows[i],FVector2D(54,284+68*i),Dial::LogCap,Each,0,Dial::Plain);
+}
+
+void UReturnDials::Wrist()
+{
+    UCanvas* To;
+    FVector2D Room;
+    FDrawToRenderTargetContext Context;
+    UKismetRenderingLibrary::ClearRenderTarget2D(this,Plain,FLinearColor::Black);
+    UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this,Plain,To,Room,Context);
+    // The wrist's plate, pixel for pixel.
+    Scale=Dial::FaceFine/3;
+    Origin=FVector2D::ZeroVector;
+    Zoom=1;
+    if (Leaf==1) Notes(To);
+    else
+    {
+        Tank(FVector2D(292,257),FVector2D(236,202),17,55);
+        Gauge(To,FVector2D(570,33),500);
+        Meter(To,TEXT("O2"),FVector2D(291,119),40,37.6f,.5f,Dial::Plain);
+        Meter(To,Volume(),FVector2D(264,186),106,99.64f,.5f,Dial::Lit);
+        Meter(To,TEXT("L"),FVector2D(438,234),54,50.76f,0,Dial::Plain);
+        const FString Flow=Rate()+TEXT(" L/MIN");
+        Meter(To,Flow,FVector2D(292,373),46,FMath::Min(43.24f,453.f/Flow.Len()),.5f,Dial::Plain);
+        if (Stage) Meter(To,Fault(),FVector2D(293,462),56,52.64f,.5f,Dial::Lit*Pulse,Stage>=2);
+        else Meter(To,TEXT("SUIT 07"),FVector2D(293,475),38,35.72f,.5f,Dial::Dim);
+    }
+    UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);
+    UKismetRenderingLibrary::DrawMaterialToRenderTarget(this,Lit,Screen);
+}
+
+void UReturnDials::Glass(UCanvas* On,float Drop,const UReturnVisor& Lens)
+{
+    const float Unit=On->SizeY/720.f;
+    Lens.Lay(On,Well->GetResource(),nullptr,Dial::GaugeAt*Unit,FVector2D(100,100)*Unit,Drop,FLinearColor::White,SE_BLEND_Modulate);
+    Lens.Lay(On,nullptr,Over->GetRenderProxy(),Dial::CornerAt*Unit,Dial::CornerSize*Unit,Drop);
+}

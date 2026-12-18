@@ -1,0 +1,1523 @@
+#include "Return.h"
+#include "Cues.h"
+#include "Panels.h"
+#include "ReturnWater.h"
+#include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Engine/Engine.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
+#include "EnhancedPlayerInput.h"
+#include "InputAction.h"
+#include "InputKeyEventArgs.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+    enum EReturnButton : uint32 {BUse=1,BLamp=2,BWrist=4,BDetail=8,BRestart=16,BSway=32,BQuit=64,BFast=128,BRoll=256,BTrial=512,BStow=1024,BBack=2048,BSkip=4096,BForth=8192};
+
+    // Front of the lamp in the approved grip, in eye space (cm).
+    const FVector ReturnLampHead(61,19,-15);
+    const float ReturnUpright=93/60.f;   // seconds into Hatch_Return at which the knees are straight again
+}
+
+IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl,Europa,"Europa");
+
+AReturnMode::AReturnMode()
+{
+    DefaultPawnClass=AReturnDiver::StaticClass();
+    HUDClass=AReturnHUD::StaticClass();
+    PlayerControllerClass=AReturnController::StaticClass();
+}
+
+// ---------------------------------------------------------------------------------------------- input
+
+AReturnController::AReturnController()
+{
+    const auto Make=[this](const TCHAR* Name,EInputActionValueType Type)
+    {
+        auto* A=CreateDefaultSubobject<UInputAction>(Name);
+        A->ValueType=Type;
+        return A;
+    };
+    Move=Make(TEXT("Move"),EInputActionValueType::Axis2D);
+    Look=Make(TEXT("Look"),EInputActionValueType::Axis2D);
+    LookStick=Make(TEXT("LookStick"),EInputActionValueType::Axis2D);
+    Rise=Make(TEXT("Rise"),EInputActionValueType::Axis1D);
+    Fast=Make(TEXT("Fast"),EInputActionValueType::Boolean);
+    Use=Make(TEXT("Use"),EInputActionValueType::Boolean);
+    Lamp=Make(TEXT("Lamp"),EInputActionValueType::Boolean);
+    Wrist=Make(TEXT("Wrist"),EInputActionValueType::Boolean);
+    Detail=Make(TEXT("Detail"),EInputActionValueType::Boolean);
+    Restart=Make(TEXT("Restart"),EInputActionValueType::Boolean);
+    Sway=Make(TEXT("Sway"),EInputActionValueType::Boolean);
+    Roll=Make(TEXT("Roll"),EInputActionValueType::Boolean);
+    Trial=Make(TEXT("Trial"),EInputActionValueType::Boolean);
+    Stow=Make(TEXT("Stow"),EInputActionValueType::Boolean);
+    Quit=Make(TEXT("Quit"),EInputActionValueType::Boolean);
+    Back=Make(TEXT("Back"),EInputActionValueType::Boolean);
+    Forth=Make(TEXT("Forth"),EInputActionValueType::Boolean);
+    Skip=Make(TEXT("Skip"),EInputActionValueType::Boolean);
+}
+
+void AReturnController::BeginPlay()
+{
+    Super::BeginPlay();
+    Map=NewObject<UInputMappingContext>(this);
+    enum {Swap=1,Flip=2,Dead=4,PerSecond=8};
+    const auto Bind=[this](UInputAction* Action,FKey Key,int32 How=0,double Scale=1)
+    {
+        FEnhancedActionKeyMapping& M=Map->MapKey(Action,Key);
+        if (How&Dead)
+        {
+            auto* D=NewObject<UInputModifierDeadZone>(Map);
+            D->LowerThreshold=.16f;
+            D->Type=EDeadZoneType::Axial;
+            M.Modifiers.Add(D);
+        }
+        if (How&Swap) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Map));
+        if (How&Flip) M.Modifiers.Add(NewObject<UInputModifierNegate>(Map));
+        if (Scale!=1)
+        {
+            auto* S=NewObject<UInputModifierScalar>(Map);
+            S->Scalar=FVector(Scale);
+            M.Modifiers.Add(S);
+        }
+        if (How&PerSecond) M.Modifiers.Add(NewObject<UInputModifierScaleByDeltaTime>(Map));
+    };
+    // Look arrives as degrees from either device. They stay separate so sway can time each correctly.
+    Bind(Look,EKeys::MouseX,0,MouseDegrees);
+    Bind(Look,EKeys::MouseY,Swap,MouseDegrees);
+    Bind(LookStick,EKeys::Gamepad_RightX,Dead|PerSecond,StickDegrees);
+    Bind(LookStick,EKeys::Gamepad_RightY,Dead|Swap|PerSecond,StickDegrees);
+    Bind(Move,EKeys::W,Swap);
+    Bind(Move,EKeys::S,Swap|Flip);
+    Bind(Move,EKeys::D);
+    Bind(Move,EKeys::A,Flip);
+    Bind(Move,EKeys::Gamepad_LeftX,Dead);
+    Bind(Move,EKeys::Gamepad_LeftY,Dead|Swap);
+    Bind(Rise,EKeys::SpaceBar);
+    Bind(Rise,EKeys::LeftControl,Flip);
+    Bind(Rise,EKeys::Gamepad_FaceButton_Bottom);
+    Bind(Rise,EKeys::Gamepad_FaceButton_Right,Flip);
+    Bind(Fast,EKeys::LeftShift);
+    Bind(Fast,EKeys::Gamepad_RightShoulder);
+    Bind(Use,EKeys::E);
+    Bind(Use,EKeys::Gamepad_FaceButton_Left);
+    Bind(Lamp,EKeys::F);
+    Bind(Lamp,EKeys::Gamepad_FaceButton_Top);
+    Bind(Wrist,EKeys::Q);
+    Bind(Wrist,EKeys::Gamepad_LeftShoulder);
+    Bind(Detail,EKeys::Tab);
+    Bind(Detail,EKeys::Gamepad_Special_Left);
+    Bind(Restart,EKeys::R);
+    Bind(Restart,EKeys::Gamepad_DPad_Down);
+    Bind(Sway,EKeys::O);
+    Bind(Sway,EKeys::Gamepad_DPad_Right);
+    Bind(Roll,EKeys::P);
+    Bind(Roll,EKeys::Gamepad_DPad_Up);
+    Bind(Trial,EKeys::T);
+    Bind(Trial,EKeys::Gamepad_DPad_Left);
+    Bind(Stow,EKeys::H);
+    Bind(Stow,EKeys::Gamepad_RightThumbstick);
+    // The wrist's pages, left and right (director, 18 December). They do nothing with the wrist down.
+    Bind(Back,EKeys::LeftMouseButton);
+    Bind(Back,EKeys::Gamepad_LeftTrigger);
+    Bind(Forth,EKeys::RightMouseButton);
+    Bind(Forth,EKeys::Gamepad_RightTrigger);
+    Bind(Skip,EKeys::K);
+    Bind(Quit,EKeys::Escape);
+    Bind(Quit,EKeys::Gamepad_Special_Right);
+    if (PlayerInput)
+    {
+        // The legacy axis table would otherwise rescale these keys before the modifiers above see them.
+        PlayerInput->SetMouseSensitivity(1.f);
+        for (const FKey& Axis:{EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY,EKeys::Gamepad_RightX,EKeys::Gamepad_RightY})
+        {
+            FInputAxisProperties Plain;
+            Plain.DeadZone=0;
+            Plain.Sensitivity=1;
+            Plain.Exponent=1;
+            PlayerInput->SetAxisProperties(Axis,Plain);
+        }
+    }
+    if (const ULocalPlayer* Local=GetLocalPlayer())
+        if (auto* Input=Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
+            Input->AddMappingContext(Map,0);
+}
+
+bool AReturnController::InputKey(const FInputKeyEventArgs& Params)
+{
+    if (bScripted && !Params.IsSimulatedInput()) return false;
+    // Sticks report every frame and a resting mouse can twitch, so only a deliberate movement switches the prompts.
+    const bool bPad=Params.Key.IsGamepadKey();
+    if (Params.Event==IE_Pressed || (Params.Event==IE_Axis && FMath::Abs(Params.AmountDepressed)>(bPad?.3f:1.f)))
+        bGamepad=bPad;
+    return Super::InputKey(Params);
+}
+
+FVector AReturnController::Value(const UInputAction* Action) const
+{
+    const auto* Input=Cast<UEnhancedPlayerInput>(PlayerInput);
+    return Input ? Input->GetActionValue(Action).Get<FVector>() : FVector::ZeroVector;
+}
+
+void AReturnController::Buzz(float Strength,float Seconds)
+{
+    if (!bForceFeedbackEnabled) return;
+    Buzzes++;
+    PlayDynamicForceFeedback(Strength,Seconds,true,true,true,true);
+}
+
+// ---------------------------------------------------------------------------------------------- swimming
+
+UReturnMovement::UReturnMovement()
+{
+    NavAgentProps.bCanCrouch=true;
+    SetCrouchedHalfHeight(P02::CrouchHalf);
+    MaxWalkSpeedCrouched=80;
+    MaxStepHeight=30;
+    MaxAcceleration=1200;
+    BrakingDecelerationWalking=1400;
+}
+
+void UReturnMovement::PhysCustom(float Dt,int32 Iterations)
+{
+    Super::PhysCustom(Dt,Iterations);
+    if (Dt<UE_KINDA_SMALL_NUMBER || !UpdatedComponent) return;
+    const double Amount=FMath::Min(Wish.Size(),1.);
+    // D37: the same cost applies whether the diver looks along a slope or uses the vertical controls.
+    const double Steep=Amount>.01 ? FMath::Abs(Wish.Z)/Wish.Size() : 0.;
+    Demand=float(Amount*(bFast?1.:CruiseDemand)*(1+VerticalDemand*Steep));
+    const double Change=Demand>Sustainable ? (Demand-Sustainable)/((1-Sustainable)*TireTime) : -1./RecoverTime;
+    Fatigue=float(FMath::Clamp(Fatigue+Dt*Change,0.,1.));
+    if (Amount>.01)
+    {
+        // Speed builds gradually along the stroke while fins shed sideways slip sooner.
+        const double Top=Amount*(bFast?Sprint:Cruise)*(1-FatigueLoss*Fatigue)*(1-VerticalSlow*Steep)*Strength;
+        const FVector Dir=Wish.GetSafeNormal();
+        const double Along=Velocity|Dir;
+        const FVector Side=Velocity-Dir*Along;
+        Velocity=Dir*(Top+(Along-Top)*FMath::Exp(-Dt*Thrust))+Side*FMath::Exp(-Dt*Grip);
+    }
+    else Velocity*=FMath::Exp(-Dt*Drag);   // neutral buoyancy: coast and settle, no sinking
+
+    const FVector Delta=Velocity*Dt;
+    FHitResult Hit(1.f);
+    SafeMoveUpdatedComponent(Delta,UpdatedComponent->GetComponentQuat(),true,Hit);
+    if (Hit.IsValidBlockingHit())
+    {
+        Bumps++;
+        Velocity=FVector::VectorPlaneProject(Velocity,Hit.Normal);
+        SlideAlongSurface(Delta,1.f-Hit.Time,Hit.Normal,Hit,true);
+    }
+    const FVector Here=UpdatedComponent->GetComponentLocation();
+    const FVector Kept=Here.BoundToBox(Limits.Min,Limits.Max);
+    if (!Kept.Equals(Here,.01))
+    {
+        for (int32 Axis=0;Axis<3;Axis++)
+            if (Kept[Axis]!=Here[Axis]) Velocity[Axis]=0;
+        UpdatedComponent->SetWorldLocation(Kept);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- diver
+
+AReturnDiver::AReturnDiver(const FObjectInitializer& Init)
+    : Super(Init.SetDefaultSubobjectClass<UReturnMovement>(ACharacter::CharacterMovementComponentName))
+{
+    PrimaryActorTick.bCanEverTick=true;
+    bUseControllerRotationYaw=false;
+    GetCapsuleComponent()->InitCapsuleSize(P02::Radius,P02::StandHalf);
+    Eye=CreateDefaultSubobject<UCameraComponent>(TEXT("Visor"));
+    Eye->SetupAttachment(GetCapsuleComponent());
+    Eye->SetFieldOfView(P02::Fov);
+    Hands=CreateDefaultSubobject<USceneComponent>(TEXT("Hands"));
+    Hands->SetupAttachment(Eye);
+    Arm=CreateDefaultSubobject<USceneComponent>(TEXT("Arm"));
+    Arm->SetupAttachment(Eye);
+    Body=CreateDefaultSubobject<UReturnBody>(TEXT("Body"));
+    Body->SetupAttachment(Eye);
+    Body->SetUsingAbsoluteRotation(true);
+    Visor=CreateDefaultSubobject<UReturnVisor>(TEXT("ArmsView"));
+    Visor->SetupAttachment(Eye);
+    Visor->FOVAngle=P02::HandFov;
+    BeamArm=CreateDefaultSubobject<USceneComponent>(TEXT("BeamArm"));
+    BeamArm->SetupAttachment(Eye);
+    Vitals=CreateDefaultSubobject<UReturnVitals>(TEXT("Vitals"));
+    Sound=CreateDefaultSubobject<UReturnSound>(TEXT("Sound"));
+    Water=CreateDefaultSubobject<UReturnWater>(TEXT("Water"));
+    Beam=CreateDefaultSubobject<USpotLightComponent>(TEXT("Lamp"));
+    Beam->SetupAttachment(BeamArm);
+    Beam->SetOuterConeAngle(24);
+    Beam->SetInnerConeAngle(4);
+    Beam->SetAttenuationRadius(2100);
+    Beam->SetLightColor(FLinearColor(.64f,.9f,1));
+    Beam->SetCastShadows(true);
+    Beam->SetVolumetricScatteringIntensity(BeamVeil);
+}
+
+FVector AReturnDiver::EyeAt() const
+{
+    return Eye->GetComponentLocation();
+}
+
+UStaticMeshComponent* AReturnDiver::Set(const TCHAR* Name,bool bShown,bool bSolid,const FVector& At)
+{
+    AActor* Holder=GetWorld()->SpawnActor<AActor>();
+    auto* Shape=NewObject<UStaticMeshComponent>(Holder);
+    Holder->SetRootComponent(Shape);
+    Shape->SetStaticMesh(Art::Mesh(Name));
+    Shape->SetMobility(EComponentMobility::Movable);
+    Shape->SetCollisionProfileName(bSolid ? TEXT("BlockAll") : TEXT("NoCollision"));
+    Shape->SetVisibility(bShown);
+    Shape->SetCastShadow(bShown);
+    Shape->SetRelativeLocation(At);
+    Shape->RegisterComponent();
+    return Shape;
+}
+
+UBoxComponent* AReturnDiver::Block(const FVector& Least,const FVector& Most)
+{
+    AActor* Holder=GetWorld()->SpawnActor<AActor>();
+    auto* Shape=NewObject<UBoxComponent>(Holder);
+    Holder->SetRootComponent(Shape);
+    Shape->SetBoxExtent((Most-Least)/2);
+    Shape->SetCollisionProfileName(TEXT("BlockAll"));
+    Shape->SetRelativeLocation((Least+Most)/2);
+    Shape->RegisterComponent();
+    return Shape;
+}
+
+void AReturnDiver::BuildStand()
+{
+    // The approved look is near black with the lamp off: light scatters where a lamp shines and nowhere else.
+    Fog=GetWorld()->SpawnActor<AExponentialHeightFog>()->GetComponent();
+    Fog->SetMobility(EComponentMobility::Movable);
+    Fog->SetFogHeightFalloff(.001f);
+    Fog->SetFogInscatteringColor(FLinearColor(.00004f,.0001f,.00015f));
+    Fog->SetVolumetricFog(true);
+    Fog->SetVolumetricFogDistance(3200);
+    Fog->SetVolumetricFogAlbedo(FColor(84,110,124));
+    Fog->SetVolumetricFogScatteringDistribution(FogTurn);
+    Beam->SetVolumetricScatteringIntensity(BeamVeil);   // again, now that the settings file has been read
+    const auto Light=[this](const FVector& At,const FLinearColor& Color,float Strong,float Radius,bool bShadow)
+    {
+        AActor* Holder=GetWorld()->SpawnActor<AActor>();
+        auto* L=NewObject<UPointLightComponent>(Holder);
+        Holder->SetRootComponent(L);
+        L->SetMobility(EComponentMobility::Movable);
+        L->SetIntensity(Strong);
+        L->SetAttenuationRadius(Radius);
+        L->SetLightColor(Color);
+        L->SetCastShadows(bShadow);
+        L->SetVolumetricScatteringIntensity(.35f);
+        L->SetRelativeLocation(At);
+        L->SetLightingChannels(true,true,false);   // the room and the body
+        L->RegisterComponent();
+        Rooms.Add(L);
+        return L;
+    };
+    // Cabin, after the lights of the approved deck view. Shadows keep it inside the hull.
+    Light(FVector(-68,-80,196),FLinearColor(1,.65f,.34f),2600,420,true);
+    Light(FVector(40,70,184),FLinearColor(1,.71f,.45f),1700,380,true);
+    Light(FVector(-191,46,195),FLinearColor(.52f,.7f,1),1300,400,true);
+    Light(FVector(-320,0,195),FLinearColor(1,.65f,.34f),1100,300,true);
+    for (int S:{-1,1})
+    {
+        auto* L=Light(FVector(86,S*66,-82),FLinearColor(1,.38f,.099f),0,700,false);
+        L->SetSourceRadius(8);
+        Recovery.Add(L);
+    }
+
+    TArray<UStaticMeshComponent*> Lit={Set(TEXT("Pod_Shell"),true,false)};
+    Set(TEXT("Pod_Solid"),false,true);
+    for (const TCHAR* Name:{TEXT("Pod_Glass"),TEXT("Trunk_Water")}) { Lit.Add(Set(Name,true,false)); Lit.Last()->SetCastShadow(false); }
+    FilterFace=Set(TEXT("Display_Filter"),true,false);
+    ExitFace=Set(TEXT("Display_Exit"),true,false);
+    ClockFace=Set(TEXT("Display_Clock"),true,false);
+    FabricatorFace=Set(TEXT("Display_Fabricator"),true,false);
+    CellsFace=Set(TEXT("Display_Cells"),true,false);
+    Door=Set(TEXT("Locker_Door"),true,false);
+    UStaticMeshComponent* Tray=Set(TEXT("Fabricator_Tray"),true,false);
+    UStaticMeshComponent* Cells[2]={Set(TEXT("Cell_A"),true,false),Set(TEXT("Cell_B"),true,false)};
+    Parts[int32(EPodPart::Filter)]=FilterFace->Bounds.GetBox();
+    Parts[int32(EPodPart::Fabricator)]=FabricatorFace->Bounds.GetBox()+Tray->Bounds.GetBox();
+    Parts[int32(EPodPart::Locker)]=Door->Bounds.GetBox();
+    Pulse=Art::Paint(Set(TEXT("Recovery_Beacons"),true,false),TEXT("Recovery_pulse"));
+    Leaf[0]=Set(TEXT("Hatch_Port"),true,false);
+    Leaf[1]=Set(TEXT("Hatch_Starboard"),true,false);
+    Lit.Append({FilterFace.Get(),ExitFace.Get(),ClockFace.Get(),FabricatorFace.Get(),CellsFace.Get(),Door.Get(),Tray,Cells[0],Cells[1],Leaf[0].Get(),Leaf[1].Get()});
+    for (UStaticMeshComponent* Part:Lit)
+        for (int32 k=0;k<Part->GetNumMaterials();k++)
+        {
+            FLinearColor Glow(0,0,0);
+            UMaterialInterface* M=Part->GetMaterial(k);
+            if (!M || !M->GetVectorParameterValue(FName(TEXT("Glow")),Glow) || Glow.R+Glow.G+Glow.B<=0) continue;
+            if (Part==ClockFace) ClockShine=Shining.Num();
+            Shining.Add(Part->CreateDynamicMaterialInstance(k));
+            Shine.Add(Glow);
+        }
+    for (const auto& L:Rooms) RoomPower.Add(L->Intensity);
+    UE_LOG(LogTemp,Display,TEXT("P02 art  %d glowing parts of the pod fade with distance, the countdown is number %d"),Shining.Num(),ClockShine);
+    TArray<uint8> Bytes;
+    if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("P02Motion/Hatch.track"))) || Bytes.Num()<16 || Bytes.Num()%8)
+        UE_LOG(LogTemp,Fatal,TEXT("Missing hatch motion. Run Build-Unreal.ps1 -Step Art"));
+    Track.SetNumUninitialized(Bytes.Num()/8);
+    FMemory::Memcpy(Track.GetData(),Bytes.GetData(),Track.Num()*8);
+    // GPT's track carries the drop as well. An import from before that holds travel alone and would sink the plates out of sight.
+    if (Track.Last().X<40 || Track.Last().Y<.5f || Track.Last().Y>3)
+        UE_LOG(LogTemp,Fatal,TEXT("Old hatch motion. Run Build-Unreal.ps1 -Step Art"));
+    // One flat walking plane. The frame, markers and drains on it are a few centimetres tall and would only jolt the eye.
+    // The plates stay walkable at all times: leaving takes the hatch control, and a crossing follows its own path.
+    Block(FVector(-408,-125,-13),FVector(-50,125,0));
+    Block(FVector(50,-125,-13),FVector(160,125,0));
+    Block(FVector(-50,-125,-13),FVector(50,-50,0));
+    Block(FVector(-50,50,-13),FVector(50,125,0));
+    Block(FVector(-50,-50,-8),FVector(50,50,0));
+    Console=Block(FVector(-81,61,0),FVector(-55,104,80));
+    Console->CanCharacterStepUpOn=ECB_No;   // deck station: walked around, not over
+
+    for (const TCHAR* Name:{TEXT("IceNear"),TEXT("Route_00"),TEXT("Route_01"),TEXT("Route_02"),TEXT("Route_03"),TEXT("Route_04"),TEXT("Route_05"),TEXT("Route_06"),TEXT("Route_07"),TEXT("Route_08"),
+        TEXT("ReturnScarp"),TEXT("Chisel"),TEXT("Find"),TEXT("BasaltLip"),TEXT("SpalledBlocks")})
+    {
+        Set(Name,true,false);
+        Set(*(FString(Name)+TEXT("_Solid")),false,true);
+    }
+    Stone=Set(TEXT("Loose_Silicate"),true,true,P02::Mineral);
+
+    Body->Build();
+    Sole=P02::StandEye+Body->Ankle(Body->Sample(TEXT("Cabin_Crouch"),0));
+    Visor->Begin(Eye,Body->Worn());
+    // Fine matter. Every grain is a card whose corners share one seed, and M_Silt moves it to its place around the eye.
+    auto* Fine=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/P02/Art/M_Silt.M_Silt"));
+    if (!Fine) UE_LOG(LogTemp,Fatal,TEXT("Missing M_Silt. Run Build-Unreal.ps1 -Step Art"));
+    for (int32 i:{0,1})
+    {
+        FRandomStream Dice(11+i);
+        TArray<FVector> V,N;
+        TArray<FVector2D> Corner,Luck,None;
+        TArray<int32> I;
+        const double Room=i ? 110. : SiltRange.Z;
+        for (int32 k=i?70:SiltCount;k>0;k--)
+        {
+            const FVector Seed(Dice.FRand()*Room,Dice.FRand()*Room,Dice.FRand()*Room);
+            const FVector2D Own(Dice.FRand(),Dice.FRand());
+            const int32 Base=V.Num();
+            for (int32 c=0;c<4;c++)
+            {
+                V.Add(Seed);
+                N.Add(FVector::UpVector);
+                Corner.Add(FVector2D(c==1||c==2,c>1));
+                Luck.Add(Own);
+            }
+            I.Append({Base,Base+1,Base+2,Base,Base+2,Base+3});
+        }
+        AActor* Holder=GetWorld()->SpawnActor<AActor>();
+        Silt[i]=NewObject<UProceduralMeshComponent>(Holder);
+        Holder->SetRootComponent(Silt[i]);
+        Silt[i]->SetCollisionProfileName(TEXT("NoCollision"));
+        Silt[i]->SetCastShadow(false);
+        Silt[i]->SetBoundsScale(1000);   // it is always around the eye, wherever the seeds are
+        Silt[i]->SetVisibleInSceneCaptureOnly(i==1);
+        Silt[i]->RegisterComponent();
+        Silt[i]->CreateMeshSection(0,V,I,N,Corner,Luck,None,None,TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+        Grain[i]=UMaterialInstanceDynamic::Create(Fine,this);
+        Silt[i]->SetMaterial(0,Grain[i]);
+        Grain[i]->SetVectorParameterValue(TEXT("Range"),i ? FLinearColor(16,52,float(Room)) : FLinearColor(SiltRange));
+        Grain[i]->SetVectorParameterValue(TEXT("Sizes"),FLinearColor(SiltSize.X,i?SiltSize.Y*.5f:SiltSize.Y,SiltDark));
+    }
+    Visor->ShowOnlyComponents.Add(Silt[1]);
+    Dials=NewObject<UReturnDials>(this);
+    Dials->Begin();
+    Cues=NewObject<UReturnCues>(this);
+    Cues->Begin();
+    Panels=NewObject<UReturnPanels>(this);
+    Panels->Begin({ExitFace.Get(),FilterFace.Get(),ClockFace.Get(),FabricatorFace.Get(),CellsFace.Get()});
+    if (Body->Monitor)
+    {
+        Body->Monitor->SetTextureParameterValue(TEXT("Shine"),Dials->Face());
+        Body->Monitor->SetVectorParameterValue(TEXT("Glow"),FLinearColor(1,1,1)*ScreenGlow);
+    }
+    Spill=NewObject<UPointLightComponent>(this);
+    Spill->SetupAttachment(Eye);
+    Spill->SetMobility(EComponentMobility::Movable);
+    Spill->SetIntensity(0);
+    Spill->SetAttenuationRadius(34);
+    Spill->SetLightColor(FLinearColor(.45f,1,.8f));
+    Spill->SetCastShadows(false);
+    Spill->SetVolumetricScatteringIntensity(0);
+    Spill->SetLightingChannels(false,true,false);
+    Spill->SetSpecularScale(0);
+    Spill->RegisterComponent();
+    // The body is on its own lighting channel. The beam would burn out the lamp's own rim, so the arms take a soft share instead.
+    Fill=NewObject<UPointLightComponent>(this);
+    Fill->SetupAttachment(Eye);
+    Fill->SetMobility(EComponentMobility::Movable);
+    Fill->SetRelativeLocation(FVector(10,-20,45));
+    Fill->SetSourceRadius(20);
+    Fill->SetIntensity(0);
+    Fill->SetAttenuationRadius(260);
+    Fill->SetCastShadows(false);
+    Fill->SetVolumetricScatteringIntensity(0);
+    Fill->SetLightingChannels(false,true,false);
+    Fill->SetSpecularScale(.12f);   // no second lamp reflected in the wrist glass
+    Fill->RegisterComponent();
+
+    // The body renders at a narrower field of view than the world, so the beam leaves from where the lamp head appears.
+    // It starts part of the way along that line, inside the swimmer's own radius, so it cannot begin behind a wall.
+    const double Wide=FMath::Tan(FMath::DegreesToRadians(P02::Fov/2))/FMath::Tan(FMath::DegreesToRadians(P02::HandFov/2));
+    const FVector Seen=FVector(ReturnLampHead.X,ReturnLampHead.Y*Wide,ReturnLampHead.Z*Wide)*.45;
+    LampFrom=Seen;
+    Beam->SetRelativeLocationAndRotation(Seen,(FVector(800,0,0)-Seen).Rotation());   // on its own arm: it trails less than the hand
+}
+
+void AReturnDiver::BeginPlay()
+{
+    Super::BeginPlay();
+    GNearClippingPlane=3;   // the shoulders and the raised wrist come closer to the eye than the engine's 10 cm
+    Swimmer=CastChecked<UReturnMovement>(GetCharacterMovement());
+    BuildStand();
+    Sound->Begin();
+    Water->Begin();
+    ResetTrial();
+    bRoute=FParse::Param(FCommandLine::Get(),TEXT("ReturnTest"));
+    // Uncapped, this light scene outruns the render threads and they stall for up to a third of a second.
+    // The launcher asks for 120. Match it when the game is started any other way.
+    if (GEngine && GEngine->GetMaxFPS()<=0) GEngine->SetMaxFPS(120);
+    UE_LOG(LogTemp,Display,TEXT("P02 art  loaded the pod, two hatch leaves, 15 route pieces, the mineral, %d diver parts and %d clips"),Body->Parts(),Body->Clips());
+    UKismetSystemLibrary::SetWindowTitle(FText::FromString(TEXT("Europa Entrenched - Prototype 02")));
+}
+
+void AReturnDiver::ResetTrial()
+{
+    Aim=FRotator::ZeroRotator;
+    LookRate=Sway=FVector2D::ZeroVector;
+    Offset=FVector::ZeroVector;
+    Passage=Heading=0;
+    Seal=Wet=Raise=Bank=0;
+    Time=Elapsed=0;
+    Ended=-1;
+    Cause=EReturnCollapse::None;
+    TripFrom=-1;
+    Signs=0;
+    bWristUp=bAway=false;
+    Pod=FReturnPod();
+    Aimed=Answered=EPodPart::None;
+    for (float& F:Failed) F=0;
+    WristPage=0;
+    bReading=false;
+    bOpen=false;
+    Slid=0;
+    Relay=nullptr;
+    Open=Draw=Afar=Through=Follow=Steady=0;
+    bPanes=false;
+    Inspect=-1;
+    Inspected=0;
+    Body->Empty(false);
+    Resets++;
+    Sound->Restart();
+    Water->Restart();
+    Swimmer->Fatigue=0;
+    Swimmer->Bumps=0;
+    Beam->SetVisibility(true);
+    Vitals->Restore(Trial==EReturnTrial::LowTank?LowTankLitres:Vitals->TankLitres);
+    switch (Trial)
+    {
+    case EReturnTrial::LowTank: Afloat(FVector(2880,0,-580),180); break;   // facing the pod, 29 m out
+    case EReturnTrial::Cold: Afloat(Vitals->ColdAt,0); break;
+    case EReturnTrial::Heat: Afloat(Vitals->HotAt,180); break;
+    default: Arrive(EReturnPlace::Cabin,P02::Start);
+    }
+    Knock=KnockRate=FVector::ZeroVector;
+    Sag=Settled=DiveBeat=RiseBeat=0;
+    SinceBoots=9;
+    bWasUnder=bBoots=bFell=Place==EReturnPlace::Water;
+    Visor->Clear();
+}
+
+void AReturnDiver::Afloat(const FVector& At,double Yaw)
+{
+    // A restart that begins in the water, already sealed and on the tank.
+    Aim.Yaw=Yaw;
+    Seal=Wet=Afar=Follow=1;
+    Arrive(EReturnPlace::Water,At);
+    Swimmer->Velocity=FVector::ZeroVector;
+    TripFrom=0;
+    TripOxygen=Vitals->Oxygen;
+    TripLow=TripHigh=Vitals->Body;
+}
+
+void AReturnDiver::End()
+{
+    // For the prototypes only: a blackout ends the run and the trial restarts. Campaign recovery is D43.
+    static const TCHAR* Causes[]={TEXT("none"),TEXT("empty tank"),TEXT("cold"),TEXT("heat")};
+    Ended=0;
+    Cause=Vitals->Collapse;
+    Blackouts++;
+    UE_LOG(LogTemp,Display,TEXT("P02 vitals  blackout from %s after %.0f s: tank %.1f L, body %.2f, health %.0f"),
+        Causes[int32(Cause)],Elapsed,Vitals->Oxygen,Vitals->Body,Vitals->Health);
+}
+
+// ---------------------------------------------------------------------------------------------- hatch
+
+void AReturnDiver::Cross(double Direction)
+{
+    // One continuous move along a fixed path. Nothing the player presses stops it or turns it back.
+    const FVector From=EyeAt();
+    bFell=Direction<0;
+    Swimmer->bWantsToCrouch=false;
+    if (bIsCrouched) Swimmer->UnCrouch();
+    Place=EReturnPlace::Hatch;
+    Heading=Direction;
+    Passage=Direction>0?0:1;
+    Offset=From-(Direction>0?P02::Top:P02::Below);
+    Swimmer->DisableMovement();
+    Swimmer->Velocity=FVector::ZeroVector;
+    SetActorEnableCollision(false);
+}
+
+double AReturnDiver::Fall(double T)
+{
+    // The body gathers speed until the surface and the water takes it away again. Read backwards it is a kick up through the
+    // surface that is spent on reaching the deck. One curve serves both, so a reversal never jumps.
+    const double Surface=.79, When=.66;
+    return T<When ? Surface*FMath::Pow(T/When,1.6) : 1-(1-Surface)*FMath::Pow(1-(T-When)/(1-When),3.1);
+}
+
+FVector AReturnDiver::Path(double T) const
+{
+    const double S=Fall(T);
+    return FMath::Lerp(FMath::Lerp(P02::Top,P02::Over,S),FMath::Lerp(P02::Over,P02::Below,S),S);
+}
+
+float AReturnDiver::Emerge() const
+{
+    // Walks the rest of the path ahead of time. The plates cannot hold the diver back down here, so the pace is known.
+    if (Place!=EReturnPlace::Hatch || Heading>=0 || EyeAt().Z>=P02::Water) return -1;
+    for (float T=0;T<=CrossTime;T+=1/240.f)
+        if (Path(FMath::Max(Passage-T/CrossTime,0.)).Z+Offset.Z*FMath::Exp(-T/.18)>=P02::Water) return T;
+    return -1;
+}
+
+void AReturnDiver::Beat(float Dt)
+{
+    // GPT's clips are timed from the key press: the visor takes the first .3 s of a dive, and the landing is at 1.3 s of a return.
+    // They are read at the place the diver has really reached, so a held crossing holds the body.
+    const float Seconds=1.3f;
+    float Down=0, Up=0;
+    switch (Place)
+    {
+    case EReturnPlace::Hatch:
+        Down=Passage>0 ? .3f+float(Passage)*Seconds : .3f*Seal;
+        Up=float(1-Passage)*Seconds;
+        break;
+    case EReturnPlace::Water: Down=DiveBeat+Dt; break;                            // the last of the dive unwinds into the cruise
+    default: Up=Seconds+Settled+Dt;                                               // and the last of the return straightens the knees
+    }
+    // Outside the path a clip may have run on. It is brought back quickly, never in one frame.
+    const auto Toward=[this,Dt](float& At,float To){ At=Through<=0 ? To : FMath::FInterpConstantTo(At,To,Dt,3.f); };
+    Toward(DiveBeat,FMath::Min(Down,Body->Length(TEXT("Hatch_Dive"))));
+    Toward(RiseBeat,FMath::Min(Up,Body->Length(TEXT("Hatch_Return"))));
+}
+
+double AReturnDiver::Shaken() const
+{
+    return Comfort==0?1.:Comfort==1?SwayReduced:0.;
+}
+
+void AReturnDiver::Strike(const FVector& Blow)
+{
+    KnockRate+=Blow*Shaken();
+}
+
+void AReturnDiver::Ring(float Dt)
+{
+    // A stiff spring that swings back once or twice and is still within a second. Small steps keep it steady in a slow frame.
+    const double Stiff=16, Loss=.35;
+    for (float Left=Dt;Left>1e-5f;)
+    {
+        const float H=FMath::Min(Left,.008f);
+        Left-=H;
+        KnockRate+=(-Stiff*Stiff*Knock-2*Loss*Stiff*KnockRate)*H;
+        Knock+=KnockRate*H;
+    }
+}
+
+void AReturnDiver::Pass(float Dt)
+{
+    Offset*=FMath::Exp(-Dt/.18);
+    const auto At=[this](double T){ return Path(T)+Offset; };
+    double Next=FMath::Clamp(Passage+Heading*Dt/CrossTime,0.,1.);
+    // MOV-02: the eye cannot go under until the helmet has closed, however soon a dive follows a return.
+    // The diver steps to the edge while the visor comes down, and only then drops.
+    if (Heading>0 && !Sealed()) Next=Passage;
+    // The plates are never pushed through. They start with the crossing and are clear before a body reaches them, even on a hurried ascent.
+    const bool bClear=Open>=(Track.Num()-1)/60.f-1e-4f;
+    if (!bClear && (Heading>0 ? At(Next).Z<P02::Deck+95 : At(Next).Z>P02::Deck-30)) Next=Passage;
+    Passage=Next;
+    SetActorLocation(At(Passage)-FVector(0,0,Eye->GetRelativeLocation().Z),false,nullptr,ETeleportType::TeleportPhysics);
+    if (Offset.SizeSquared()>9) return;
+    if (Passage>=1 && Heading>0)
+    {
+        Arrive(EReturnPlace::Water,P02::Below-FVector(0,0,P02::SwimEye));
+        if (TripFrom<0)
+        {
+            TripFrom=Elapsed;
+            TripOxygen=Vitals->Oxygen;
+            TripLow=TripHigh=Vitals->Body;
+        }
+    }
+    else if (Passage<=0 && Heading<0)
+    {
+        if (bFell) Landings++;
+        Arrive(EReturnPlace::Cabin,FVector(P02::Top.X,P02::Top.Y,P02::Deck+P02::StandHalf+.5));
+        if (TripFrom>=0 && Elapsed-TripFrom>5)   // QA-05 record. Brief dips at the hatch are not excursions.
+            UE_LOG(LogTemp,Display,TEXT("P02 trip  %.0f s out, tank %.1f -> %.1f L, body between %.2f and %.2f, back at %.2f"),
+                Elapsed-TripFrom,TripOxygen,Vitals->Oxygen,TripLow,TripHigh,Vitals->Body);
+        TripFrom=-1;
+    }
+}
+
+void AReturnDiver::Arrive(EReturnPlace Where,const FVector& At)
+{
+    const bool bSwim=Where==EReturnPlace::Water;
+    Place=Where;
+    Swimmer->bWantsToCrouch=false;
+    if (bIsCrouched) Swimmer->UnCrouch();
+    GetCapsuleComponent()->SetCapsuleSize(P02::Radius,bSwim?P02::SwimHalf:P02::StandHalf);
+    EyeLift=P02::StandEye;
+    Eye->SetRelativeLocation(FVector(0,0,bSwim?P02::SwimEye:P02::StandEye-P02::StandHalf));
+    SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
+    SetActorEnableCollision(true);
+    Swimmer->SetMovementMode(bSwim?MOVE_Custom:MOVE_Walking);
+    Swimmer->Velocity=bSwim?FVector(0,0,-70):FVector::ZeroVector;   // carry a little of the drop into the water
+}
+
+bool AReturnDiver::Targeting() const
+{
+    // D46: the aim itself selects the hatch. Hands and sway play no part in it.
+    if (Place==EReturnPlace::Hatch) return false;
+    const bool bDry=Place==EReturnPlace::Cabin;
+    const FVector From=EyeAt(), Dir=Aim.Vector();
+    if ((bDry?-Dir.Z:Dir.Z)<.1) return false;
+    const double Along=((bDry?P02::Deck:P02::Keel)-From.Z)/Dir.Z;
+    if (Along<0 || Along>(bDry?260.:300.)) return false;
+    const FVector At=From+Dir*Along;
+    if (FMath::Abs(At.X-P02::HatchMid.X)>=P02::HatchHalf.X+15 || FMath::Abs(At.Y-P02::HatchMid.Y)>=P02::HatchHalf.Y+15) return false;
+    if (bDry) return true;
+    // Nothing is offered through ice or hull. The rim of the trunk itself may be in the way of an aim at its edge.
+    FHitResult Met;
+    FCollisionQueryParams Query;
+    Query.AddIgnoredActor(this);
+    return !GetWorld()->LineTraceSingleByChannel(Met,From,At,ECC_Visibility,Query) || Met.Distance>Along-25;
+}
+
+double AReturnDiver::Facing(const FBox& Part,double Far) const
+{
+    // The aim must meet a part of the cabin, give or take a little, before anything else.
+    if (Place!=EReturnPlace::Cabin) return -1;
+    const FVector From=EyeAt(), To=From+Aim.Vector()*Far;
+    FVector At,Out;
+    float Share;
+    if (!FMath::LineExtentBoxIntersection(Part,From,To,FVector(PanelSlack),At,Out,Share)) return -1;
+    FHitResult Met;
+    FCollisionQueryParams Query;
+    Query.AddIgnoredActor(this);
+    Query.AddIgnoredComponent(Console.Get());   // stands higher than the station it keeps the diver off
+    return !GetWorld()->LineTraceSingleByChannel(Met,From,To,ECC_Visibility,Query) || Met.Distance>Share*Far-PanelSlack ? Share*Far : -1;
+}
+
+EPodPart AReturnDiver::Station() const
+{
+    EPodPart Best=EPodPart::None;
+    double Least=FilterReach+1;
+    // The cell bank is not among them. It only reports until cells can be installed (Step 09), and whatever stands behind it cannot be reached through it.
+    for (EPodPart Part:{EPodPart::Filter,EPodPart::Fabricator,EPodPart::Locker})
+    {
+        FBox Box=Parts[int32(Part)];
+        if (Part==EPodPart::Locker && bOpen) Box+=Door->Bounds.GetBox();   // open, both the shelves and the lowered door close it
+        const double Far=Facing(Box,FilterReach);
+        if (Far>=0 && Far<Least) { Best=Part; Least=Far; }
+    }
+    return Best;
+}
+
+float AReturnDiver::ClockShare(float Seen)
+{
+    // The countdown's lit marks are far brighter than a screen can show. They hold their brightness until most of the light is gone: with .62
+    // of the light they still read 98% and only turn from near white to green, so a flash set in light could hardly be seen.
+    // Brightness on the screen, of full, and the share of light that gives it. Measured on the packaged face from the waking view,
+    // 1280 x 720 (-ReturnTest -ReturnFrom=clock, 18 December 2026). Measure again if the face, the exposure or the tone curve changes.
+    static const float Rows[][2]={{1,1},{.983f,.62f},{.965f,.45f},{.940f,.32f},{.903f,.22f},{.848f,.15f},{.771f,.10f},{.687f,.07f},{.604f,.05f},{.518f,.035f},{.447f,.025f}};
+    for (int32 i=1;i<UE_ARRAY_COUNT(Rows);i++)
+        if (Seen>=Rows[i][0]) return FMath::Lerp(Rows[i][1],Rows[i-1][1],(Seen-Rows[i][0])/(Rows[i-1][0]-Rows[i][0]));
+    return Rows[UE_ARRAY_COUNT(Rows)-1][1];
+}
+
+void AReturnDiver::PromptRow() const
+{
+    // As the prompt is drawn, with the view of this very frame. Worked out in the tick it would trail a turning view by one.
+    Cues->Row=Cues->bLit ? Beside((Aimed==EPodPart::Filter?FilterFace:FabricatorFace)->Bounds.GetBox()) : FVector2D(0,UReturnCues::OfferRow+13);
+}
+
+FVector2D AReturnDiver::Beside(const FBox& Face) const
+{
+    // The key and its word for a lit screen, in pixels of the 720 line frame from the aim: 12 clear of the screen as it is seen, below it if
+    // there is room, else above, else on a free side (Art/Cabin/README.md, 4). Under the aim as everywhere else when the screen fills the view.
+    const FVector2D Under(0,UReturnCues::OfferRow+13), Half(61,15);   // the row with its dark bed
+    const APlayerController* PC=Cast<APlayerController>(GetController());
+    FVector2D Size(1280,720);
+    if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+    if (!PC || Size.Y<1) return Under;
+    const double Unit=Size.Y/720, Gap=12;
+    const FVector2D Room(Size.X/2/Unit-8,352);
+    FVector Corners[8];
+    Face.GetVertices(Corners);
+    FBox2D Seen(ForceInit);
+    for (const FVector& C:Corners)
+    {
+        FVector2D P;
+        if (!PC->ProjectWorldLocationToScreen(C,P)) return Under;   // a corner behind the eye
+        Seen+=(P-Size/2)/Unit;
+    }
+    if (Seen.Max.Y+Gap+Half.Y*2<=Room.Y) return FVector2D(0,Seen.Max.Y+Gap+Half.Y);
+    if (Seen.Min.Y-Gap-Half.Y*2>=-Room.Y) return FVector2D(0,Seen.Min.Y-Gap-Half.Y);
+    if (Seen.Max.X+Gap+Half.X*2<=Room.X) return FVector2D(Seen.Max.X+Gap+Half.X,0);
+    if (Seen.Min.X-Gap-Half.X*2>=-Room.X) return FVector2D(Seen.Min.X-Gap-Half.X,0);
+    return Under;
+}
+
+void AReturnDiver::Attend(uint32 Hit,float Dt)
+{
+    // One clock, wherever the diver is. It stands still only with the game itself, and with the trial once that has ended.
+    const int32 Before=Pod.Stage();
+    if (Ended<0) Pod.Advance(Dt);
+    if (Hit&BSkip) Pod.Left=Pod.Left>905 ? 905 : Pod.Left>305 ? 305 : Pod.Left>5 ? 5 : FReturnPod::Whole;
+    if (const int32 Stage=Pod.Stage(); Stage>Before)
+    {
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  clock at %s, %s"),*Pod.Clock(),Place==EReturnPlace::Cabin?TEXT("diver in the cabin"):TEXT("diver outside"));
+        // One warning at fifteen minutes and the same one at five, each once. Nothing repeats: the flash of the last five minutes is silent.
+        // Zero has no outcome yet. The clock holds it, and the shutdown itself is Step 09.
+        Relay=Stage==1 || Stage==2 ? TEXT("Shutdown_Warning") : nullptr;
+    }
+    if (Place!=EReturnPlace::Cabin || !Pod.Failing()) Relay=nullptr;   // a threshold passed outside is not made up for
+    if (Relay && Seal<=0 && !Sound->Warning())
+    {
+        Sound->Machine(Relay,P02::ClockAt,false);
+        Relay=nullptr;
+    }
+
+    // The stations. Asking one only confirms what is wrong with it, and the answer stays while it is looked at. Nothing is mended or filled.
+    Aimed=Ended<0 && !bTarget ? Station() : EPodPart::None;
+    if (Answered!=Aimed || (Answered==EPodPart::Filter && Elapsed>=AnswerEnds)) Answered=EPodPart::None;
+    if ((Hit&BUse) && Seal<=0 && Aimed==EPodPart::Locker)
+    {
+        if (Slid==(bOpen?1.f:0.f))
+        {
+            bOpen=!bOpen;
+            Pod.Learn(Aimed);
+            Sound->Machine(bOpen?TEXT("Locker_Open"):TEXT("Locker_Close"),Door->Bounds.Origin,false);   // once, as it starts. Its end stop is in the cue
+            UE_LOG(LogTemp,Display,TEXT("P02 pod  locker %s at %s"),bOpen?TEXT("opened"):TEXT("closed"),*Pod.Clock());
+        }
+    }
+    else if ((Hit&BUse) && Seal<=0 && Aimed!=EPodPart::None && Answered==EPodPart::None)
+    {
+        static const TCHAR* Names[]={TEXT(""),TEXT("filter"),TEXT("fabricator")};
+        const int32 i=int32(Aimed);
+        Answered=Aimed;
+        AnswerEnds=Elapsed+ValveTime;
+        Pod.Learn(Aimed);
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  %s inspected at %s"),Names[i],*Pod.Clock());
+        const bool bFails=Aimed==EPodPart::Filter ? !Pod.bFiltering : !Pod.bFabricating;
+        if (bFails && Elapsed>=Failed[i])
+        {
+            Failed[i]=Elapsed+FaultEvery;
+            Sound->Machine(Aimed==EPodPart::Filter?TEXT("Filter_Seat"):TEXT("Fabricator_Stall"),Aimed==EPodPart::Filter?P02::FilterAt:P02::FabricatorAt,true);
+        }
+    }
+    Slid=FMath::FInterpConstantTo(Slid,bOpen?1.f:0.f,Dt,1/FMath::Max(DoorTime,.02f));
+    Door->SetRelativeLocation(FVector(0,0,-P02::DoorDrop*FMath::SmoothStep(0.f,1.f,Slid)));
+    Panels->Show(Pod,Answered);
+
+    // The wrist's pages (director, 18 December): the vitals, then the diver's own log. With the wrist raised, one press turns to the page
+    // on the left or on the right, round from the last to the first. The page stays as it was left when the wrist comes down.
+    if (bWristUp && Ended<0)
+        if (const int32 Turn=((Hit&BForth)?1:0)-((Hit&BBack)?1:0))
+        {
+            WristPage=(WristPage+Turn+UReturnDials::Leaves)%UReturnDials::Leaves;
+            Sound->Page(WristPage==1);
+        }
+    // The log is held while it is read. The next look at it starts from what is known by then.
+    const bool bShown=bWristUp && WristPage==1 && Ended<0;
+    if (!bShown || !bReading) Pod.Thought(Headline,Words);
+    if (bShown && !bReading) UE_LOG(LogTemp,Display,TEXT("P02 log  %s at %s: %s"),*Headline,*Pod.Clock(),*Words.Replace(TEXT("\n"),TEXT(" / ")));
+    bReading=bShown;
+}
+
+double AReturnDiver::Risen() const
+{
+    return bWristEase ? FMath::SmoothStep(0.f,1.f,Raise) : Raise;
+}
+
+bool AReturnDiver::Touching() const
+{
+    // The aim must meet the mineral itself before any ice, within arm's reach.
+    if (Place!=EReturnPlace::Water) return false;
+    FHitResult Seen;
+    FCollisionQueryParams Query;
+    Query.AddIgnoredActor(this);
+    Query.bTraceComplex=true;
+    return GetWorld()->LineTraceSingleByChannel(Seen,EyeAt(),EyeAt()+Aim.Vector()*Reach,ECC_Visibility,Query) && Seen.GetComponent()==Stone;
+}
+
+FBox2D AReturnDiver::Glass(const FVector2D& Screen) const
+{
+    // Pixel bounds of the wrist screen, projected with the body field of view.
+    FBox2D Box(ForceInit);
+    const double Tan=FMath::Tan(FMath::DegreesToRadians(P02::HandFov/2));
+    FVector Corners[4];
+    if (Body->Glass(Corners))
+        for (const FVector& C:Corners)
+        {
+            const FVector V=Eye->GetComponentTransform().InverseTransformPosition(C);
+            if (V.X>1) Box+=FVector2D((.5+.5*V.Y/(V.X*Tan))*Screen.X,.5*Screen.Y-.5*V.Z/(V.X*Tan)*Screen.X);
+        }
+    return Box;
+}
+
+void AReturnDiver::Embody(float Dt)
+{
+    // P01-C. Chooses and blends the approved clips. They move the body only: the eye, the path and the aim stay with the game.
+    const bool bSwim=Place==EReturnPlace::Water, bHatch=Place==EReturnPlace::Hatch;
+    const double Up=Risen();
+    const auto Ease=[Dt](float& Value,double Want,float Rate){ Value=FMath::FInterpConstantTo(Value,float(Want),Dt,Rate); };
+
+    // Walking. Each clip covers its own stride, so the feet keep up with the floor.
+    const FVector Flat=FRotator(0,Aim.Yaw,0).UnrotateVector(GetVelocity());
+    const double Speed=bSwim||bHatch ? 0. : Flat.Size2D();
+    const double Low=FMath::Clamp((P02::StandEye-EyeLift)/(P02::StandEye-P02::CrouchEye),0.,1.);
+    const double Run=FMath::Clamp((Speed-Swimmer->Walk)/(Swimmer->WalkFast-Swimmer->Walk),0.,1.);
+    Going=FMath::FInterpTo(Going,float(FMath::Min(Speed/60,1.)),Dt,9.f);
+    const auto Dry=[this](const TCHAR* Name){ return FString(bAway?TEXT("Empty_"):TEXT(""))+Name; };
+    const FString Walk=Dry(TEXT("Cabin_Walk")), Sprint=Dry(TEXT("Cabin_Sprint")), Creep=Dry(TEXT("Cabin_CrouchWalk")), Squat=Dry(TEXT("Cabin_Crouch"));
+    const double Pace=FMath::Lerp(FMath::Lerp(Swimmer->Walk*Body->Length(*Walk),Swimmer->WalkFast*Body->Length(*Sprint),Run),Swimmer->MaxWalkSpeedCrouched*Body->Length(*Creep),Low);
+    Stride=float(FMath::Frac(Stride+(Flat.X<-5?-1:1)*Speed*Dt/Pace));
+    // The crouch clip eases in and out. Undo that, so the knees match the eye at every height.
+    FReturnPose Pose=Body->Sample(*Squat,float(FMath::Acos(1-2*Low)/UE_DOUBLE_PI*Body->Length(*Squat)));
+    if (Going>.001f)
+    {
+        FReturnPose Step=Body->Sample(*Walk,Stride*Body->Length(*Walk),true);
+        UReturnBody::Blend(Step,Body->Sample(*Sprint,Stride*Body->Length(*Sprint),true),float(Run));
+        UReturnBody::Blend(Step,Body->Sample(*Creep,Stride*Body->Length(*Creep),true),float(Low));
+        UReturnBody::Blend(Pose,Step,Going);
+    }
+
+    // Swimming. Fins only beat while the diver strokes. Coasting lets them settle.
+    const double Effort=bSwim ? FMath::Min(Swimmer->Wish.Size(),1.) : 0.;
+    Power=FMath::FInterpTo(Power,float(Effort),Dt,Effort>Power?6.f:2.5f);
+    Quick=FMath::FInterpTo(Quick,Swimmer->bFast&&bSwim?1.f:0.f,Dt,4.f);
+    const double Before=Kick;
+    if (Effort>.01) Kick+=float(Dt*FMath::Lerp(1/Body->Length(TEXT("Fin_Cruise")),1/Body->Length(TEXT("Fin_Sprint")),Quick)*FMath::Max(Effort,.5));
+    // One audible swell for each full beat at cruise, and for every second one when the fins beat faster.
+    const double Beats=Quick>.5 ? 2 : 1;
+    if (FMath::FloorToInt(Kick/Beats)!=FMath::FloorToInt(Before/Beats)) Strokes++;
+    Ease(Afar,bSwim || (bHatch && Passage>.5) ? 1 : 0,6);
+    if (Afar>0)
+    {
+        FReturnPose Swim=Body->Sample(TEXT("Fin_Cruise"),0);
+        FReturnPose Beat=Body->Sample(TEXT("Fin_Cruise"),float(FMath::Frac(Kick))*Body->Length(TEXT("Fin_Cruise")),true);
+        UReturnBody::Blend(Beat,Body->Sample(TEXT("Fin_Sprint"),float(FMath::Frac(Kick))*Body->Length(TEXT("Fin_Sprint")),true),Quick);
+        UReturnBody::Blend(Swim,Beat,Power);
+        UReturnBody::Blend(Pose,Swim,Afar);
+    }
+
+    // The hatch. Both clips go on for a moment after the path has ended: one unwinds into the cruise, the other straightens the
+    // knees and steadies the lamp while the visor lifts. A diver who sets off earlier takes the body along at once.
+    if (Place!=EReturnPlace::Cabin) Beat(Dt);
+    if (Through<=0) Way=Heading>0?1:0;
+    const bool bOff=bSwim ? Effort>.01 : Speed>20 || Low>.02;
+    const bool bRest=bSwim ? DiveBeat>=Body->Length(TEXT("Hatch_Dive")) : RiseBeat>=Body->Length(TEXT("Hatch_Return"));
+    Ease(Through,bHatch || (Through>0 && !bOff && !bRest) ? 1 : 0,8);
+    Ease(Way,Heading>0?1:0,6);
+    if (Through>0)
+    {
+        FReturnPose Crossing=Body->Sample(TEXT("Hatch_Return"),RiseBeat);
+        // With less motion asked for the eye gives less on landing, so the knees do too and the boots stay on the deck.
+        if (Place==EReturnPlace::Cabin) UReturnBody::Blend(Crossing,Body->Sample(TEXT("Hatch_Return"),ReturnUpright),float(1-Give()),~(Body->Left|Body->Right));
+        UReturnBody::Blend(Crossing,Body->Sample(TEXT("Hatch_Dive"),DiveBeat),Way);
+        // Both clips stand on soles a little lower than the deck clips do.
+        UReturnBody::Move(Crossing,~(Body->Left|Body->Right),FQuat::Identity,FVector(0,0,Body->Ankle(Body->Sample(TEXT("Cabin_Crouch"),0))-Body->Ankle(Body->Sample(TEXT("Hatch_Return"),ReturnUpright))));
+        UReturnBody::Blend(Pose,Crossing,Through);
+    }
+
+    // Arms. A reading or a reach lifts the left arm from wherever it was, while the legs carry on.
+    double Lifted=Up;
+    // A clip with its own ease (bWristEase off) is played as it is. The join to the hanging arm it starts from is over before the hand comes into view.
+    if (Raise>0) UReturnBody::Blend(Pose,Body->Sample(TEXT("Wrist_Check"),Raise*Body->Length(TEXT("Wrist_Check"))),bWristEase?float(Up):FMath::SmoothStep(0.f,.45f,Raise),Body->Left|(bAway?0u:Body->Right));
+    if (Inspect>=0)
+    {
+        const float Whole=Body->Length(TEXT("Inspect")), W=FMath::Min3(Inspect/.08f,(Whole-Inspect)/.14f,1.f);
+        UReturnBody::Blend(Pose,Body->Sample(TEXT("Inspect"),Inspect),W,Body->Left|Body->Right);
+        Lifted=FMath::Max(Lifted,double(W));
+    }
+    // Others see the suit as the clips pose it. From here on the arms in Pose move for the wearer's view alone.
+    // The stow drops the view arm out of the picture. The suit's own swings down from the shoulder in the same time,
+    // close to where a free arm hangs, so it stays joined while the hand changes.
+    FReturnPose Suit=Pose;
+    const double Drop=FMath::Sin(UE_DOUBLE_PI*FMath::Clamp(Draw/.5,0.,1.));
+    Body->Join(Suit,bAway?0.:80*Drop);
+    // On deck the body stands upright under the eye while raised arms follow the view. In the water all of it follows.
+    // Through the opening it hangs upright, feet first, wherever the diver looks. It lies down only once the head is under.
+    Follow=FMath::FInterpTo(Follow,bSwim?1.f:bHatch?float(FMath::SmoothStep(.72,1.,Passage)):0.f,Dt,10.f);
+    const FQuat Look=FRotator(Aim.Pitch*(1-Follow),0,0).Quaternion();
+    const double Held=bAway ? 0. : 1.;
+    UReturnBody::Move(Pose,Body->Right,FQuat::Slerp(FQuat::Identity,Look*Hands->GetRelativeRotation().Quaternion(),Held),FVector(0,0,-34*Drop));
+    UReturnBody::Move(Pose,Body->Left,FQuat::Slerp(FQuat::Identity,Look*Arm->GetRelativeRotation().Quaternion(),Lifted));
+    // The body always stands a fixed distance behind the eye, so looking down meets the front of the suit and never its neck.
+    // A raised arm and the lamp hand keep their approved place in view. A hanging arm belongs to the body.
+    UReturnBody::Move(Suit,~0u,FQuat::Identity,FVector(-BodyBack,0,0));
+    UReturnBody::Move(Pose,Body->Left,FQuat::Identity,FVector(-BodyBack*(1-Lifted)*(1-Follow),0,0));
+    UReturnBody::Move(Pose,Body->Right,FQuat::Identity,FVector(-BodyBack*(1-Held)*(1-Follow),0,0));
+    const FQuat Turned=FRotator(Aim.Pitch*Follow,Aim.Yaw,Bank*Follow).Quaternion();
+    Body->SetWorldRotation(Turned);
+    // GPT's rule for the hatch: whatever the right hand holds keeps still in view while the helmet panes move.
+    const FQuat ToView=FRotator(Aim.Pitch,Aim.Yaw,Bank).Quaternion().Inverse()*Turned;
+    if (Steady>0 && Gripped.Num()==Pose.Num())
+    {
+        FReturnPose Fixed=Gripped;
+        UReturnBody::Move(Fixed,Body->Right,ToView.Inverse());
+        UReturnBody::Blend(Pose,Fixed,FMath::SmoothStep(0.f,1.f,Steady),Body->Right);
+    }
+    const bool bMoving=Seal>0 && Seal<1;
+    if (bMoving && !bPanes)
+    {
+        Gripped=Pose;
+        UReturnBody::Move(Gripped,Body->Right,ToView);
+    }
+    bPanes=bMoving;
+    if (bMoving) Steady=1; else Ease(Steady,0,6);
+    Body->Crown(Suit,Seal);
+    Body->Show(Suit,Pose);
+
+    // Device lights follow states that already exist.
+    const bool bWarn=Vitals->AirStage()>0 || Vitals->Frost()>0 || Vitals->HeatWarned();
+    if (Body->Status)
+    {
+        // Its paint is as bright as its light, so an unlit strip is darkened or it would look lit beside the screen.
+        Body->Status->SetVectorParameterValue(TEXT("Glow"),FLinearColor(1,.359f,.049f)*(bWarn?4.f:.004f));
+        Body->Status->SetVectorParameterValue(TEXT("Tint"),FLinearColor(1,.359f,.049f)*(bWarn?1.f:.05f));
+    }
+    if (Body->Lens) Body->Lens->SetVectorParameterValue(TEXT("Glow"),FLinearColor(.28f,1,.76f)*(Beam->IsVisible()?2.5f:0.f));
+    FVector C[4];
+    if (Body->Glass(C)) Spill->SetWorldLocation((C[0]+C[1]+C[2]+C[3])/4-Eye->GetForwardVector()*7);
+    Spill->SetIntensity(float(Up)*SpillPower);
+}
+
+// ---------------------------------------------------------------------------------------------- frame
+
+void AReturnDiver::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    auto* PC=Cast<AReturnController>(GetController());
+    if (!PC || Dt<=0) return;
+    const float Real=Dt;
+    Dt=FMath::Min(Dt,.1f);   // keeps the hatch path, helmet and easing steady through a slow frame
+    Time+=Dt;
+    Elapsed+=Real;
+    Frame=FMath::Lerp(Frame,Dt,.08f);
+    Slowest=FMath::Max(float(FApp::GetDeltaTime()),Slowest*FMath::Exp(-float(FApp::GetDeltaTime())/4));
+
+    uint32 Now=0, Bit=1;
+    for (const auto& Action:{PC->Use,PC->Lamp,PC->Wrist,PC->Detail,PC->Restart,PC->Sway,PC->Quit,PC->Fast,PC->Roll,PC->Trial,PC->Stow,PC->Back,PC->Skip,PC->Forth})
+    {
+        if (PC->Held(Action)) Now|=Bit;
+        Bit<<=1;
+    }
+    // Blacked out: the diver stops answering. Only the test controls still work.
+    const bool bOut=Ended>=0;
+    if (bOut) Now&=BDetail|BRestart|BTrial|BQuit;
+    const uint32 Hit=Now&~Buttons;
+    Buttons=Now;
+    if (Hit&BTrial) Trial=EReturnTrial((int32(Trial)+1)%4);
+    if (Hit&(BRestart|BTrial)) ResetTrial();
+    if (Hit&BDetail) bDetail=!bDetail;
+    if ((Hit&BLamp) && !bAway) Beam->ToggleVisibility();
+    // Test control for the empty-handed cabin study. The hand drops out of view, and the change happens at the bottom.
+    if ((Hit&BStow) && Place==EReturnPlace::Cabin && Draw<=0) Draw=.5f;
+    if (Draw>0)
+    {
+        const bool bHigh=Draw>.25f;
+        Draw=FMath::Max(0.f,Draw-Dt);
+        if (bHigh && Draw<=.25f && Place==EReturnPlace::Cabin)
+        {
+            bAway=!bAway;
+            Beam->SetVisibility(!bAway);
+            Body->Empty(bAway);
+        }
+    }
+    if (Hit&BSway) Comfort=(Comfort+1)%3;
+    if (Hit&BRoll) Roll=(Roll+1)%3;
+    if (Hit&BQuit) UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
+
+    const FVector2D Flick=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Look));
+    const FVector2D Push=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->LookStick));
+    const double Pitch=FMath::Clamp(Aim.Pitch+Flick.Y+Push.Y,-87.,87.);
+    // Mouse movement was gathered over the previous frame and stick deflection covers this one. Timing each
+    // against its own span gives both devices the same sway, and a slow frame cannot kick the hands.
+    FVector2D Rate=Flick/LastReal+Push/Real;
+    if (Pitch==Aim.Pitch) Rate.Y=0;
+    Aim.Yaw=FRotator::NormalizeAxis(Aim.Yaw+Flick.X+Push.X);
+    Aim.Pitch=Pitch;
+    LookRate=FMath::Lerp(LookRate,Rate,1-FMath::Exp(-Real/.05));
+    LastReal=Real;
+
+    FVector2D Stick=bOut?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Move));
+    if (Stick.SizeSquared()>1) Stick.Normalize();
+    const double Lift=bOut?0.:FMath::Clamp(PC->Value(PC->Rise).X,-1.,1.);
+    const int32 LandedBefore=Landings;
+    const FRotator Flat(0,Aim.Yaw,0);
+    const FVector At=GetActorLocation();
+    const FVector2D Off(FMath::Abs(At.X-P02::HatchMid.X),FMath::Abs(At.Y-P02::HatchMid.Y));
+    Swimmer->Wish=FVector::ZeroVector;
+    if (Place==EReturnPlace::Cabin)
+    {
+        Swimmer->MaxWalkSpeed=(Now&BFast)?Swimmer->WalkFast:Swimmer->Walk;
+        AddMovementInput(Flat.RotateVector(FVector(Stick.Y,Stick.X,0)));
+        if (Lift<-.5) Crouch(); else UnCrouch();
+        EyeLift=FMath::FInterpTo(EyeLift,bIsCrouched?P02::CrouchEye:P02::StandEye,Dt,10.f);
+        // The eye sinks by exactly what the knees give, so the boots stay where they landed.
+        Beat(Dt);
+        Sag=Through<=0 ? 0. : Give()*Through*(1-Way)*FMath::Max(0.,Body->Ankle(Body->Sample(TEXT("Hatch_Return"),RiseBeat))-Body->Ankle(Body->Sample(TEXT("Hatch_Return"),ReturnUpright)));
+        Eye->SetRelativeLocation(FVector(0,0,EyeLift-Sag-GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+        // Leaving takes the hatch control. Walking over the opening does nothing, so a cramped cabin causes no accidental dives.
+        if ((Hit&BUse) && bTarget) Cross(1);
+    }
+    else if (Place==EReturnPlace::Water)
+    {
+        const FVector Stroke=Aim.RotateVector(FVector(Stick.Y>0?Stick.Y:Stick.Y*Swimmer->BackScale,0,0))
+            +Flat.RotateVector(FVector(0,Stick.X*Swimmer->StrafeScale,0))+FVector(0,0,Lift);
+        Swimmer->Wish=Stroke.GetClampedToMaxSize(1);
+        Swimmer->bFast=(Now&BFast) && Stick.Y>.5;
+        // P02 asks for one brief inspection. It identifies the mineral and leaves it where it is.
+        if ((Hit&BUse) && bMineral && Inspect<0) { Inspect=0; Inspected++; }
+        // Coming home stays quick: the prompt, or simply swimming up into the opening.
+        const bool bInTrunk=Off.X<P02::HatchHalf.X-5 && Off.Y<P02::HatchHalf.Y-5 && At.Z>P02::Keel-30;
+        if (!bOut && (bInTrunk || ((Hit&BUse) && bTarget))) Cross(-1);
+    }
+    else if (!bOut)
+    {
+        Pass(Dt);
+    }
+
+    const double Pace=Place==EReturnPlace::Water ? FMath::Min(GetVelocity().Size()/Swimmer->Cruise,1.) : 0.;
+    const double Tilt=BankMax*(Roll==0?1.:Roll==1?.5:0.);
+    Bank=FMath::FInterpTo(Bank,float(FMath::Clamp(LookRate.X*BankGain,-Tilt,Tilt)*Pace),Dt,4.f);
+    SetActorRotation(Flat);
+    Ring(Dt);
+    Eye->SetWorldRotation(FRotator(FMath::Clamp(Aim.Pitch+Knock.X,-89.,89.),Aim.Yaw,Bank+Knock.Y));
+    // Both cameras open with the faceplate, for the lens (Visor.h). Everything else reckons with their usual widths.
+    Eye->SetFieldOfView(Visor->Widened(float(P02::Fov+Knock.Z)));
+    Visor->FOVAngle=Visor->Widened(float(P02::HandFov));
+
+    const double EyeZ=EyeAt().Z;
+    const bool bUnder=Place==EReturnPlace::Water || (Place==EReturnPlace::Hatch && EyeZ<P02::Water);
+    // The surface strikes the glass at the moment the eye meets it, whichever way the diver is going.
+    if (Place==EReturnPlace::Hatch && bUnder!=bWasUnder)
+    {
+        Visor->Splash(bUnder);
+        Strike(bUnder?PlungeBlow:BurstBlow);
+        PC->Buzz(bUnder?.9f:.7f,.22f);
+        Blows[1]++;
+    }
+    bWasUnder=bUnder;
+    Visor->Advance(Dt,Seal);
+    Dials->Leaf=WristPage;
+    Dials->Heading=Headline;
+    Dials->Lines=Words;
+    Dials->Read(*Vitals,Dt,Comfort>0);
+    // Helmet. Down before the drop. Up again only when the water has run off and the diver has found their feet.
+    const bool bInside=Place==EReturnPlace::Cabin;
+    if (Landings!=LandedBefore)
+    {
+        Strike(LandBlow);
+        PC->Buzz(.8f,.16f);
+        Blows[2]++;
+    }
+    Settled=bInside ? Settled+Dt : 0;
+    const bool bClose=!bInside || (Seal>0 && (Visor->Running() || Settled<SettleTime));
+    Seal=FMath::Clamp(Seal+(bClose?Dt/SealTime:-Dt/UnsealTime),0.f,1.f);
+    if (bAway && Place!=EReturnPlace::Cabin && Sealed() && Heading>0)
+    {
+        // Nobody leaves without the lamp, but a free hand stays free until the helmet is shut. Then the lamp comes up from the belt.
+        bAway=false;
+        Draw=.25f;
+        Beam->SetVisibility(true);
+        Body->Empty(false);
+    }
+    // The hatch takes no orders until its plates have closed behind the last crossing.
+    bTarget=!bOut && Open<=0 && (Targeting() || Facing(ExitFace->Bounds.GetBox(),ExitReach)>=0);
+    bMineral=!bOut && !bTarget && Touching();
+    Attend(Hit,Real);
+    if (Inspect>=0 && (Inspect+=Dt)>=Body->Length(TEXT("Inspect"))) Inspect=-1;
+    Open=FMath::Clamp(Open+(Place==EReturnPlace::Hatch?Dt:-Dt),0.f,(Track.Num()-1)/60.f);
+    if (TestOpen>=0) Open=TestOpen;
+    // The painted plates lie level with the deck and slide under covers 1 cm thick. The delivered track settles them below those
+    // first. Closing reads it backwards, so they meet before they rise.
+    const int32 Low=FMath::Min(int32(Open*60),Track.Num()-2);
+    const FVector2f Leaves=FMath::Lerp(Track[Low],Track[Low+1],Open*60-Low);
+    for (int32 i:{0,1}) Leaf[i]->SetRelativeLocation(FVector(0,i?Leaves.X:-Leaves.X,-Leaves.Y));
+
+    // SUR-09. Breathing follows the helmet, effort follows the stroke, and the body's state weakens the next stroke.
+    Vitals->Advance(Real,OnTank(),!bUnder,Place==EReturnPlace::Water?Swimmer->Demand:0.f,EyeAt());
+    Swimmer->Strength=Vitals->Stroke();
+    if (TripFrom>=0)
+    {
+        TripLow=FMath::Min(TripLow,Vitals->Body);
+        TripHigh=FMath::Max(TripHigh,Vitals->Body);
+    }
+    const int32 Seen=Vitals->AirStage()|(Vitals->Frost()>0?4:0)|(Vitals->Chill()>0?8:0)|(Vitals->HeatWarned()?16:0)|(Vitals->Swelter()>0?32:0);
+    if (Seen!=Signs)
+    {
+        // One line whenever a warning stage begins or ends, so a playtest log shows what the player was shown and when.
+        static const TCHAR* Air[]={TEXT("fine"),TEXT("low"),TEXT("critical"),TEXT("empty")};
+        UE_LOG(LogTemp,Display,TEXT("P02 vitals  %.0f s: air %s at %.1f L, body %.2f in %.0f degree water%s%s%s%s"),Elapsed,Air[Seen&3],Vitals->Oxygen,Vitals->Body,Vitals->Water,
+            Seen&4?TEXT(", frost showing"):TEXT(""),Seen&8?TEXT(", stroke weakened by cold"):TEXT(""),Seen&16?TEXT(", heat warning"):TEXT(""),Seen&32?TEXT(", stroke weakened by heat"):TEXT(""));
+        Signs=Seen;
+    }
+    if (bOut)
+    {
+        Ended+=Real;
+        if (Ended>=BlackoutSeconds) ResetTrial();
+    }
+    else if (Vitals->Collapse!=EReturnCollapse::None) End();
+
+    // D49. The hands trail the view in proportion to how fast it turns, then ease back without a rebound.
+    if (!bWristToggle) bWristUp=(Now&BWrist)!=0;
+    else if (Hit&BWrist) bWristUp=!bWristUp;
+    Raise=FMath::FInterpConstantTo(Raise,bWristUp?1.f:0.f,Dt,1/FMath::Max(bWristUp?WristUp:WristDown,.02f));
+    const double Calm=(Comfort==0?1.:Comfort==1?SwayReduced:0.)*((Raise>.5f||bTarget||bMineral||Aimed!=EPodPart::None||Inspect>=0)?SwayClose:1.);
+    const FVector2D Want(-SwayYaw*FMath::Tanh(LookRate.X*SwayGain/SwayYaw),-SwayPitch*FMath::Tanh(LookRate.Y*SwayGain*.5/SwayPitch));
+    Sway=FMath::Lerp(Sway,Want*Calm,1-FMath::Exp(-Dt/.09));
+    const double Up=Risen();
+    Hands->SetRelativeRotation(FRotator(Sway.Y,Sway.X,-Sway.X*.4));
+    // Q3: the beam follows half of the hand's lag and never strays far from the aim, so what is targeted stays lit.
+    BeamArm->SetRelativeLocationAndRotation(FVector(0,6,-9)*Up,FRotator(FMath::Clamp(Sway.Y*BeamShare,-BeamLimit,BeamLimit),FMath::Clamp(Sway.X*BeamShare,-BeamLimit,BeamLimit),0));
+    Arm->SetRelativeRotation(FRotator(Sway.Y*.35,Sway.X*.35,0));
+    Embody(Dt);
+    // The lamp is held low on the right. Let its beam meet the aim at whatever is being looked at, so close work is lit too.
+    {
+        FHitResult Met;
+        FCollisionQueryParams Query;
+        Query.AddIgnoredActor(this);
+        const double Far=GetWorld()->LineTraceSingleByChannel(Met,EyeAt(),EyeAt()+Aim.Vector()*800,ECC_Visibility,Query) ? FMath::Max(double(Met.Distance),35.) : 800;
+        Throw=1/FMath::FInterpTo(1/Throw,1/Far,double(Dt),8.);
+        // Within arm's reach it also leaves from nearer the eye, or the lamp would light a spot beside the one in view.
+        const FVector From=LampFrom*FMath::Clamp(Throw/180,.2,1.);
+        Beam->SetRelativeLocationAndRotation(From,(FVector(Throw,0,0)-From).Rotation());
+    }
+    if (!TestBeam.IsZero()) BeamArm->SetWorldRotation((TestBeam-Beam->GetComponentLocation()).Rotation());
+
+    // The soles as drawn. A hand's breadth of slack around the surface keeps a hovering diver from stamping on it.
+    const FVector Boots=(Body->Where(TEXT("Boot_L"))+Body->Where(TEXT("Boot_R")))/2-FVector(0,0,Sole);
+    if (Place==EReturnPlace::Hatch && Boots.Z<P02::Deck-20) bFell=true;
+    const bool bTread=bBoots;
+    bBoots=Place==EReturnPlace::Water || (Place==EReturnPlace::Hatch && Boots.Z<P02::Water+(bBoots?3:0));
+    SinceBoots+=Dt;
+    if (bBoots && !bTread && Place==EReturnPlace::Hatch && Heading>0 && SinceBoots>=BootAgain)
+    {
+        // The first and smaller blow of a dive. Leaving, the boots only slip out.
+        Strike(BootBlow);
+        PC->Buzz(.45f,.1f);
+        Blows[0]++;
+        SinceBoots=0;
+    }
+
+    Wet=FMath::FInterpTo(Wet,bUnder?1.f:0.f,Dt,8.f);
+    FReturnHeard Heard;
+    Heard.bCrossing=Place==EReturnPlace::Hatch;
+    Heard.bRising=Heard.bCrossing && Heading<0;
+    Heard.bBoots=bBoots;
+    Heard.Boots=Boots;
+    Heard.Breach=Emerge();
+    Heard.Landings=Landings;
+    Heard.Shut=Seal;
+    Heard.bCalm=Comfort>0;
+    Heard.Ear=EyeAt();
+    Heard.Pod=FVector(P02::HatchMid.X,P02::HatchMid.Y,P02::Keel);
+    Heard.Aim=Aim;
+    Heard.bUnder=bUnder;
+    Heard.bClosing=bClose;
+    Heard.bSealed=Sealed();
+    Heard.bLamp=Beam->IsVisible();
+    Heard.bWrist=bWristUp;
+    Heard.bOut=Ended>=0;
+    Heard.Effort=Place==EReturnPlace::Water?Swimmer->Demand:0.f;
+    Heard.Fatigue=Swimmer->Fatigue;
+    Heard.Breathless=Vitals->Breathless;
+    Heard.Strokes=Strokes;
+    Heard.Air=Vitals->AirStage();
+    Heard.bExposed=Vitals->Chill()>0 || Vitals->Swelter()>0;
+    Heard.Call=P02::Call;
+    Heard.bCall=Trial==EReturnTrial::Standard && (Inspected>0 || At.X>P02::Mineral.X+1200);
+    Sound->Advance(Real,Heard);
+    Water->Advance(Real,Heard);
+    // A held lamp would whiten anything at arm's length. Ease it down with the distance it lights, quickly but never in one frame.
+    {
+        FHitResult Lit;
+        FCollisionQueryParams Query;
+        Query.AddIgnoredActor(this);
+        const FVector From=Beam->GetComponentLocation();
+        const double Far=GetWorld()->LineTraceSingleByChannel(Lit,From,From+Beam->GetForwardVector()*BeamEase,ECC_Visibility,Query) ? Lit.Distance : BeamEase;
+        Near=FMath::FInterpTo(Near,float(FMath::Max(FMath::Square(Far/BeamEase)*FMath::Lerp(double(BeamClose),1.,FMath::SmoothStep(.6*BeamEase,double(BeamEase),Far)),.001)),Dt,7.f);
+    }
+    Beam->SetIntensity(bUnder?BeamWet*Near:BeamDry);
+    Fill->SetIntensity(!Beam->IsVisible() ? (bUnder?0.f:FillDry*.5f) : bUnder?FillWet:FillDry);
+    Fill->SetLightColor(bUnder?FLinearColor(.6f,.85f,1):FLinearColor(1,.78f,.55f));
+    // The recovery lamps flash with the pod's call. Its clock runs whether or not anything can be heard, so light, trace and sound
+    // stay together. A frame longer than the flash still shows it.
+    const float Since=Sound->SinceBeacon;
+    const bool bLit=Since>=0 && Since<FMath::Max(FlashTime,Real);
+    if (bLit!=bFlash)
+    {
+        bFlash=bLit;
+        FlashFrame=GFrameCounter;
+    }
+    // A steady amber pilot and a brief flash. Both sink into the dark together, with everything they light (WORLD-04, Step 4).
+    HomeFar=float(FVector::Dist(EyeAt(),FVector(86,0,-82)));
+    HomeSeen=1-FMath::SmoothStep(HomeFull,FMath::Max(HomeGone,HomeFull+1),HomeFar);
+    for (auto& L:Recovery) L->SetIntensity((bLit?FlashPower:PilotPower)*HomeSeen);
+    // Nothing else on the pod may give it away either: the hatch from below, or a lit window.
+    const float Left=1-FMath::SmoothStep(PodFull,FMath::Max(HomeGone,PodFull+1),HomeFar);
+    if (Left!=PodSeen)
+    {
+        PodSeen=Left;
+        for (int32 i=0;i<Shining.Num();i++) Shining[i]->SetVectorParameterValue(TEXT("Glow"),Shine[i]*Left);
+        for (int32 i=0;i<Rooms.Num();i++) if (RoomPower[i]>0) Rooms[i]->SetIntensity(RoomPower[i]*Left);
+        ClockLit=-1;
+    }
+    // From five minutes to the last second the whole lit readout breathes between full and ClockLow, smoothly, once every ClockBeat. It follows
+    // the clock itself, so it starts full at 05:00 and stands still whenever the clock does. At zero it is steady, as it is with reduced
+    // motion, after a reset and once the cells are in. Only the light changes: the digits are never redrawn for it and never go out.
+    ClockSeen=Pod.Stage()==2 && Pod.Failing() && Comfort==0
+        ? 1-(1-ClockLow)*.5f*(1-float(FMath::Cos(2*PI*(FReturnPod::Warning-Pod.Left)/FMath::Max(ClockBeat,.1f)))) : 1;
+    ClockLight=TestClock>=0 ? TestClock : ClockShare(ClockSeen);
+    if (ClockLight!=ClockLit && Shining.IsValidIndex(ClockShine))
+    {
+        ClockLit=ClockLight;
+        Shining[ClockShine]->SetVectorParameterValue(TEXT("Glow"),Shine[ClockShine]*PodSeen*ClockLight);
+    }
+    {
+        const FVector Home=Heard.Pod-Heard.Ear;
+        // In the pod the prompt waits until the visor is out of the way. It goes once a station has answered.
+        const bool bFree=Ended<0 && Inspect<0, bWet=bFree && Place==EReturnPlace::Water, bDry=bFree && Place==EReturnPlace::Cabin && Seal<=0;
+        Cues->bLit=bDry && (Aimed==EPodPart::Filter || Aimed==EPodPart::Fabricator);
+        Cues->Read(float(FMath::RadiansToDegrees(FMath::Atan2(Home.Y,Home.X))-Aim.Yaw),Since,
+            bWet && bTarget ? EReturnOffer::Enter : bDry && bTarget ? EReturnOffer::Exit
+            : bDry && Aimed==EPodPart::Locker ? (Slid!=(bOpen?1.f:0.f) ? EReturnOffer::None : bOpen ? EReturnOffer::Close : EReturnOffer::Open)
+            : (bWet && bMineral) || (bDry && Aimed!=EPodPart::None && Answered==EPodPart::None) ? EReturnOffer::Inspect : EReturnOffer::None,PC->bGamepad);
+    }
+    Cloud(Dt);
+    if (bRoute) Route(Real);
+}
+
+void AReturnDiver::Cloud(float Dt)
+{
+    Murk=FMath::FInterpConstantTo(Murk,bWasUnder?1.f:0.f,Dt,1/FMath::Max(bWasUnder?MurkIn:MurkOut,.01f));
+    if (TestMurk>=0) Murk=TestMurk;
+    const float Dense=FMath::Lerp(FogDry,FogWet,Murk);
+    Fog->SetFogDensity(Dense);
+    // The same lights stand in the air of the cabin and shine into the sea. Only one of the two is looked at through water.
+    for (auto& L:Rooms) L->SetVolumetricScatteringIntensity(FMath::Lerp(.35f,RoomVeil,Murk));
+
+    const FTransform View=Eye->GetComponentTransform();
+    // Near the pod the recovery lamps are made brighter by what the water between takes away, in each color. HomeSeen then puts them out.
+    if (Pulse)
+    {
+        const double Metres=HomeFar/100;
+        const double Carry=FMath::Min(FMath::Exp(Dense*.05*Metres),double(CarryMost));   // the fog's own measure: density/1000 a cm, halved
+        const FVector Kept=FMath::Lerp(FVector::OneVector,Visor->Left(Metres),double(Murk));
+        // The glass itself is far brighter than a screen can show. It must fall faster than its halo to be seen to dim at all.
+        const float Strong=float(Carry)*(bFlash?FlashGlow:PilotGlow)*HomeSeen*HomeSeen*HomeSeen;
+        Pulse->SetVectorParameterValue(TEXT("Glow"),FLinearColor(float(1/Kept.X),.4205f/float(Kept.Y),.0619f)*Strong);
+        Visor->Beckon(View.InverseTransformPosition(FVector(90,-66,-82)),View.InverseTransformPosition(FVector(90,66,-82)),
+            (bFlash?HomeFlash:1)*HomePower*FMath::SmoothStep(8.,22.,FMath::Min(Metres,HomeFull/100.))*float(FMath::Exp(-Metres/150))*HomeSeen);   // grows no further once the lamps begin to fade
+    }
+
+    const bool bLamp=Beam->IsVisible();
+    {
+        // The soft part of the beam knows no shadows, so it must end where the lamp's aim meets something.
+        FHitResult Met;
+        FCollisionQueryParams Query;
+        Query.AddIgnoredActor(this);
+        const FVector From=Beam->GetComponentLocation();
+        const double Far=GetWorld()->LineTraceSingleByChannel(Met,From,From+Beam->GetForwardVector()*ShaftLong,ECC_Visibility,Query) ? FMath::Max(double(Met.Distance),60.) : ShaftLong;
+        Reached=FMath::FInterpTo(Reached,Far,double(Dt),10.);
+    }
+    Visor->Shine(View.InverseTransformPosition(Beam->GetComponentLocation()),View.InverseTransformVector(Beam->GetForwardVector()),Reached,bLamp?.4f+.6f*Near:0.f);
+    for (int32 i:{0,1})
+    {
+        Silt[i]->SetVisibility(Murk>0 && bLamp);
+        Grain[i]->SetVectorParameterValue(TEXT("Flow"),FLinearColor(SiltDrift*Time));
+        Grain[i]->SetVectorParameterValue(TEXT("Lamp"),FLinearColor(Beam->GetComponentLocation()));
+        Grain[i]->SetVectorParameterValue(TEXT("Aim"),FLinearColor(Beam->GetForwardVector()));
+        Grain[i]->SetVectorParameterValue(TEXT("Cone"),FLinearColor(FMath::Cos(FMath::DegreesToRadians(Beam->OuterConeAngle)),FMath::Cos(FMath::DegreesToRadians(Beam->InnerConeAngle)),SiltGlow*Murk));
+    }
+
+    // Where the head of the lamp is on the arms' own picture, for the veil of light around it.
+    const FVector Head=View.InverseTransformPosition(Body->Where(TEXT("Lamp")))+FVector(23,0,-3);
+    const double Wide=FMath::Tan(FMath::DegreesToRadians(P02::HandFov/2)), Deep=FMath::Max(Head.X,10.);
+    FVector2D Size(1280,720);
+    if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+    Visor->Soak(Murk,FVector2D(.5+.5*Head.Y/(Deep*Wide),.5-.5*Head.Z/(Deep*Wide)*Size.X/FMath::Max(Size.Y,1.)),bLamp?1.f:0.f);
+}
+
+// ---------------------------------------------------------------------------------------------- display
+
+void AReturnHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    Seal=LoadObject<UTexture2D>(nullptr,TEXT("/Game/P02/Art/Glass_Seal.Glass_Seal"));
+    Scuffs=LoadObject<UTexture2D>(nullptr,TEXT("/Game/P02/Art/Glass_Scuffs.Glass_Scuffs"));
+bool bWhole=Seal && Scuffs;
+    for (const TCHAR* Name:{TEXT("Frost_Rime"),TEXT("Frost_Spread"),TEXT("Heat_Edge"),TEXT("Heat_Rise"),TEXT("Breath_Peripheral"),TEXT("Breath_Narrow")})
+    {
+        Exposure.Add(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/P02/Art/Glass_%s.Glass_%s"),Name,Name)));
+        bWhole&=Exposure.Last()!=nullptr;
+    }
+    // What is on the glass goes through the band of the faceplate, each picture in its own instance of M_Pane.
+    if (auto* Band=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/P02/Art/M_Pane.M_Pane")); Band && bWhole)
+        for (UTexture2D* Still:{Scuffs.Get(),Exposure[0].Get(),Exposure[1].Get(),Exposure[2].Get(),Exposure[3].Get()})
+        {
+            Panes.Add(UMaterialInstanceDynamic::Create(Band,this));
+            Panes.Last()->SetTextureParameterValue(TEXT("Still"),Still);
+        }
+    else bWhole=false;
+    if (!bWhole) UE_LOG(LogTemp,Error,TEXT("P02 art  visor glass is missing"));
+}
+
+void AReturnHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    const auto* D=Cast<AReturnDiver>(GetOwningPawn());
+    const auto* PC=Cast<AReturnController>(GetOwningPlayerController());
+    if (!D || !PC || !Canvas) return;
+    const UReturnVitals* V=D->Vitals;
+    const FVector2D Size(Canvas->SizeX,Canvas->SizeY);
+    const float Unit=Size.Y/720.f;
+    const FLinearColor Phosphor(FColor(0x65,0xF4,0x77));
+    const bool bPad=PC->bGamepad;
+    float W,H;
+    // Text with two soft rings of bleed behind a sharp core, the pair at 70% as approved.
+    const auto Mark=[this,Unit](const FString& Text,const FLinearColor& Color,float X,float Y,float Scale)
+    {
+        for (int32 i=0;i<16;i++)
+        {
+            const float Out=(i<8?1.15f:3.f)*Unit, Turn=i*PI/4;
+            DrawText(Text,Color.CopyWithNewOpacity(.7f*(i<8?.1f:.035f)),X+Out*FMath::Cos(Turn),Y+Out*FMath::Sin(Turn),nullptr,Scale);
+        }
+        DrawText(Text,Color,X,Y,nullptr,Scale);
+    };
+
+    // The mask itself. It comes down with the faceplate and leaves with it, beneath every mark.
+    const float Drop=-(1-FMath::SmoothStep(0.f,1.f,D->Seal))*Size.Y;
+    if (D->Seal>0 && Panes.Num()==5 && Seal)
+    {
+        // Scratches are in the glass. The band along its edge bends them as it bends the view behind them. The rim is the helmet's own
+        // edge, which the band lies within, and stays as it is drawn.
+        D->Visor->Pane(Canvas,Panes[0],Drop,FLinearColor(1,1,1,D->Beam->IsVisible()?1.f:.35f));
+        DrawTexture(Seal,0,Drop,Size.X,Size.Y,0,0,1,1);
+    }
+
+    // What exposure does to the view, beneath every mark. Each second layer joins the first as the condition worsens.
+    const auto Layer=[this,&Size,D](int32 Which,float Strength,float Down,bool bGlass)
+    {
+        if (Strength<=0 || !Exposure[Which]) return;
+        const FLinearColor Ink(1,1,1,FMath::Min(Strength,1.f));
+        if (bGlass && Panes.IsValidIndex(Which+1)) D->Visor->Pane(Canvas,Panes[Which+1],Down,Ink);
+        else DrawTexture(Exposure[Which],0,Down,Size.X,Size.Y,0,0,1,1,Ink);
+    };
+    const float Hot=V->HeatWarned() ? FMath::Clamp((V->Body-V->HeatWarn)/(V->HeatCollapse-V->HeatWarn),0.f,1.f) : 0;
+    if (D->Seal>0)
+    {
+        Layer(0,V->Frost()*4,Drop,true);     // frost and the amber edge are on the glass, bend with it and leave with it
+        Layer(1,V->Frost()*1.5f-.5f,Drop,true);
+        Layer(2,Hot*4,Drop,true);
+        Layer(3,Hot*1.5f-.5f,Drop,true);
+    }
+    Layer(4,V->Breathless*2,0,false);        // failing breath is in the diver's own eyes
+    Layer(5,V->Breathless*2-1,0,false);
+
+    if (D->Seal>0)
+    {
+        // The visor carries its instruments, so they arrive and leave with the glass (D44).
+        D->Dials->Glass(Canvas,Drop,*D->Visor);
+    }
+    D->PromptRow();
+    D->Cues->Glass(Canvas,D->Seal>0?Drop:0,D->Seal>0?D->Visor.Get():nullptr);
+    if (D->Ended>=0)
+    {
+        DrawRect(FLinearColor(0,0,0,FMath::Clamp(D->Ended/1.2f,0.f,1.f)),0,0,Size.X,Size.Y);
+        if (D->Ended>1.5f)
+        {
+            // The reason stays in the readout and the log, so a tester can be asked what they think happened first.
+            static const TCHAR* Causes[]={TEXT(""),TEXT("empty tank"),TEXT("cold"),TEXT("heat")};
+            const FString Card=D->bDetail ? FString::Printf(TEXT("TRIAL ENDED   /   blackout from %s   /   restarting"),Causes[int32(D->Cause)]) : FString(TEXT("TRIAL ENDED   /   restarting"));
+            GetTextSize(Card,W,H,nullptr,1.3f*Unit);
+            Mark(Card,Phosphor,Size.X/2-W/2,Size.Y/2,1.3f*Unit);
+        }
+    }
+
+    static const TCHAR* Trials[]={TEXT("standard"),TEXT("low tank"),TEXT("cold exposure"),TEXT("heat exposure")};
+    TArray<FString> Lines;
+    if (D->bDetail)
+    {
+        const FVector At=D->GetActorLocation();
+        const double Speed=D->GetVelocity().Size();
+        static const TCHAR* Places[]={TEXT("cabin"),TEXT("hatch"),TEXT("water")};
+        static const TCHAR* Comforts[]={TEXT("normal"),TEXT("reduced"),TEXT("off")};
+        static const TCHAR* Rolls[]={TEXT("normal"),TEXT("half"),TEXT("off")};
+        Lines.Add(FString::Printf(TEXT("P02  %s   %.0f FPS, slowest %.0f ms   %02d:%02d   %s   %.2f m/s   effort %.2f   fatigue %.2f   stroke %.0f%%   helmet %.0f%%   air %s"),
+            Trials[int32(D->Trial)],1.f/FMath::Max(D->Frame,.0001f),D->Slowest*1000,int32(D->Elapsed)/60,int32(D->Elapsed)%60,Places[int32(D->Place)],Speed/100.,
+            D->Swimmer->Demand,D->Swimmer->Fatigue,V->Stroke()*100,D->Seal*100.f,D->OnTank()?TEXT("tank"):TEXT("cabin")));
+        Lines.Add(FString::Printf(TEXT("tank %.1f L   use %.1f L/min   %.3f L/m   breath lost %.0f%%   body %.2f toward %.2f   water %.0f   frost %.0f%%   cold %.0f%%   heat %.0f%%   health %.0f"),
+            V->Oxygen,V->Use,Speed>20?V->Use/60/(Speed/100):0.,V->Breathless*100,V->Body,V->Target,V->Water,V->Frost()*100,V->Chill()*100,V->Swelter()*100,V->Health));
+        Lines.Add(FString::Printf(TEXT("power %s   clock seen at %.0f%%   locker %s   known: filter %d  fabricator %d"),*D->Pod.Clock(),D->ClockSeen*100,D->bOpen?TEXT("open"):TEXT("shut"),D->Pod.bKnowsFilter,D->Pod.bKnowsFabricator));
+        Lines.Add(FString::Printf(TEXT("hatch %.1f m   level %+.1f m   sway %s %+.1f   roll %s   wrist %s   breath %.1f s   %s"),
+            FVector::Dist(At,FVector(P02::HatchMid.X,P02::HatchMid.Y,P02::Keel))/100.,At.Z/100.,Comforts[D->Comfort],D->Sway.X,Rolls[D->Roll],
+            D->bWristToggle?TEXT("toggle"):TEXT("hold"),D->Sound->Cycle,bPad?TEXT("controller"):TEXT("keyboard")));
+    }
+    else if (D->Time<12 && D->Ended<0)
+    {
+        Lines.Add(FString::Printf(TEXT("E U R O P A   /   P02    THE FIRST HOUR   /   %s"),Trials[int32(D->Trial)]));
+        Lines.Add(bPad
+            ? TEXT("X   use     LB   wrist     LT  RT   wrist page     Y   light     RB   faster     A  B   rise  sink     View   readout     right stick   put lamp away     D-pad left   next test run")
+            : TEXT("E   use     Q   wrist     LMB  RMB   wrist page     F   light     Shift   faster     Space  Ctrl   rise  sink     H   put lamp away     Tab   readout     T   next test run     K   clock ahead"));
+    }
+    float Y=60*Unit;   // clear of the pod trace
+    for (const FString& Line:Lines)
+    {
+        GetTextSize(Line,W,H,nullptr,1.15f);
+        const float Fit=FMath::Min(1.f,(float(Size.X)-60.f)/FMath::Max(W,1.f));
+        DrawRect(FLinearColor(.002f,.01f,.02f,.76f),18,Y,W*Fit+24,H*Fit+12);
+        DrawText(Line,FLinearColor(.68f,.96f,1),30,Y+6,nullptr,1.15f*Fit);
+        Y+=H*Fit+14;
+    }
+}

@@ -1,5 +1,7 @@
 # ER / 07 · Escape pod
 
+**Next pod export · 17 December.** Separate the overlapping inner and lower faces of Skirt and Trunk. Match the approved 2 mm skirt offset and end the trunk beneath the deck slabs. The approved P01 importer already makes this correction. Coordinate its removal with Fable on the next export so it applies only once. Compare nearby camera positions for flicker and confirm hatch clearance before retiring the correction. [Report](../../../HANDOFF.md#hatch-rim-flicker-and-repeated-presses--fable-report).
+
 [Source](Pod.blend) · [Import study](Pod.glb) · [Hatch playback](Hatch.webp)
 
 The approved v02 cabin now has a reinforced exterior, twin caged recovery lights, service markings, two live-display surfaces and retractable deck plates. The hull rendering uses inspection lights. Use the Barrens study for in-water darkness. The two lights share Recovery_pulse and read as one signal from a distance.

@@ -1,0 +1,3 @@
+# The shared rules at workspace level leave out everything under Verification. These reports belong to P02's record.
+!/Verification/Step-01/
+!/Verification/Step-02/

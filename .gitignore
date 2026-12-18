@@ -9,6 +9,12 @@
 /Tools/Diagnostics/
 /Tools/MaterialLab/
 
+# Private review desk, a local app that stays off the remote
+/ReviewDesk/
+
+# Unreal's local packaging output for each prototype
+/P[0-9][0-9]/Unreal/Build/
+
 # Imported from Art/Audio/P01 and Art/P01-Final by Unreal/sound.py and Unreal/art.py
 /P[0-9][0-9]/Unreal/Content/P[0-9][0-9]/
 /P[0-9][0-9]/Unreal/Content/P[0-9][0-9]Motion/

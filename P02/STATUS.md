@@ -1,0 +1,20 @@
+# P02 · Step register
+
+[Current assignment](HANDOFF.md) · [Step definitions](PROTOTYPE_02.md) · [Verification](Verification/README.md)
+
+| Step | GPT | Fable | Exit evidence | Status |
+| --- | --- | --- | --- | --- |
+| 01 · Baseline | [Carryover and views delivered](Art/Baseline/README.md) | [Package and comparison delivered](Verification/Step-01/Baseline-report.md), reviewed | Launch from isolated folder, baseline checks and four matched views | Complete |
+| 02 · Direction | [R3 artwork and sound ready](Art/Cabin/Revision3/README.md) after eight director comments | [R3, approved wrist and visor instruments, the log on the wrist and the visor lens as a thin glass rim (variant B) in the 12:13 package](Verification/Step-02/Direction-report.md), awaiting playtest | [Step report](Reports/Step-02/index.html) · 197/197 on the main route, 107/107 on the dial route, clock heading 11.1 px at wake. Review the 12:13 package | Complete |
+| 03 · Equipment | [R4 creative delivery approved](Art/Equipment/README.md) · [Interactive study](Reports/Step-03/index.html) | Instrument faces in Step 02 package. Equipment and inventory integration pending | Grid and load comparisons, controls, moving panels, grips and paired instruments pending | In progress |
+| 04 · Expedition | Ice, scanner and fragments | Discovery and collection | First haul and muted return | Planned |
+| 05 · Fabrication | Station states and parts | Repair, recipes and transactions | Exact and insufficient inputs | Planned |
+| 06 · Filtration | Housing, flow and sound | Charging and tank exchange | Measured reserve changes | Planned |
+| 07 · Vitals | Five readings, supplies and symptoms | Metabolism and recovery | Two meals and drinks, deprivation trials | Planned |
+| 08 · Air cave | Rock steps, waterline and placeholder | Traversal, air and collection | Loaded return, preserved reserves | Planned |
+| 09 · Power | Cell bank and outcome cues | Sockets, clock and resolution | Both orders, exact zero and timeout | Planned |
+| 10 · Refinement | Creative review and corrections | Edge cases and performance | Targeted retests | Planned |
+| 11 · Closeout | Player ratings and archive | Verified candidate | Director acceptance and checksum | Planned |
+
+Step 02 R3 awaits director playtest. Step 03 art is available for review. Update each row in place when evidence arrives. Keep detailed test reports with verification.
+

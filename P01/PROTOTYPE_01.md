@@ -9,7 +9,7 @@
 ## Playable sequence
 
 1. **Inside.** Start in a cramped, powered pod with side and floor windows. The visor is recessed inside the helmet. Raise the wrist to check vitals. A physical panel shows that the tank filter is offline. The bottom hatch is the way out.
-2. **Crossing.** One quick hatch action seals the helmet, changes the sound and brings up the instruments. See a rock lip fall away into darkness. Place the seabed approximately 100 m down, invisible from the hatch.
+2. **Crossing.** E or X starts one uninterrupted crossing. Further presses are ignored and the prompt stays hidden until the plates close 0.4 seconds after arrival. The transition seals the helmet, changes the sound and brings up the instruments. See a rock lip fall away into darkness. Place the seabed approximately 100 m down, invisible from the hatch.
 3. **Outbound.** Follow fractured ice past the strobe's visible range. Sweep the lamp over one loose mineral. The reticle changes within reach. A brief inspection gives the player a reason to turn away from the pod. Let a distant call pass without a visible creature.
 4. **Decision.** Coast, turn and try a faster swim. The oxygen reading drops faster during exertion. Temperature changes gradually. Test an optional short descent to feel the extra effort. Apply frost at the edges while preserving instrument readability.
 5. **Return.** Turn until the acoustic pulse centers, then follow the exterior strobe to the hatch. The HUD clears as the tinted visor slides into the crown. The wrist still reports the remaining tank volume. Let the player inspect the filter again.
@@ -53,7 +53,7 @@ Use the [game-wide art guide](Art/ART-DIRECTION.md) for models, textures, lighti
 | 2 · SUR-09 | Connect oxygen volume, exertion, thermal response, temporary cabin power and disabled filtration. Provide repeatable exposure tests. | Produce breathing and water transitions, frost states and warning cues. | Compare level, vertical and accelerated swims. Confirm neither cold nor oxygen depletion directly drains health. |
 | Before Step 3 · P01 assets | Integrate the approved art and audio into the current survival build. Package a separate Windows trial. | Gallery approved and import set verified. | Fable reports build and checks. Director playtests and explicitly releases Step 3. |
 | 3 · UX-02/08, WORLD-04 · Complete | Connect instrument states, target feedback, bearing and wrist access. Report safe display bounds and input glyph needs. | Deliver separate dial faces, icons, trace treatments, device readouts, hand poses and hatch motion. | Test the return with audio muted and inspect the wrist on both sides of the hatch. |
-| 4 · QA-05 · Complete | Packaged the thermometer and 12–35 m strobe fade. | Verified the archive and reviewed the first response. | Director approved the 08:44 package. Player direction moves to P02. |
+| 4 · QA-05 · Complete | Packaged the thermometer and 12–35 m strobe fade. | Verified the archive and reviewed the first response. | Director fully approved the 10:22 package. Player direction moves to P02. |
 
 ### Creative asset register
 
@@ -79,7 +79,7 @@ First impressions use only the ten numeric player ratings. No additional form, w
 - [ ] Facing away from the pod gives a distinguishable signal. A muted run remains navigable. Record the first turn with the pod out of view before its synchronized lights give away the bearing.
 - [ ] At maximum frost the player can read oxygen, judge temperature direction and locate the pod. The wrist agrees with the visor.
 - [ ] MOV-05 — A fast look reversal moves the hands naturally without moving the visor or disrupting targeting. Check both inputs, reduced sway and hatch clearance.
-- [ ] Entering the pod stops tank use without refilling it. The player can explain the difference. Rapid reversals leave the correct breathing source and display active.
+- [ ] Entering the pod stops tank use without refilling it. The player can explain the difference. Repeated hatch presses during transit and plate closure leave the correct breathing source and display active.
 - [ ] Test cold and oxygen failure separately. Verify warning and rescue opportunities before blackout. Record any case where the player cannot understand why the run ended.
 
 **Deferred from this trial** — full inventory and condition screens, personal log progression, active hunger and thirst, campaign death and saves, timed repairs, crafting, caves, predators, vehicles and advanced mapping. Record any scope change in the handoff before treating a deferred feature as required.

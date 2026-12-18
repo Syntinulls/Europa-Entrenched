@@ -8,18 +8,35 @@ GPT manages the project, develops and evaluates ideas with the creative director
 
 Follow the director's [prototype layout](README.md#prototype-layout) for every prototype. Work inside its own numbered folder. Keep earlier approved prototypes independent. Record decisions and delivery evidence in that prototype's handoff and link it from the shared handoff. Read both before work begins.
 
-## Delegation and coordination
+## Assignment and coordination
 
-For each new project assignment, divide the work into distinct segments before assigning work to fresh agents. Give each agent a specific deliverable, exclusive file ownership, dependencies and reporting checkpoints. Use the smallest team that saves meaningful time for the tokens spent. Start with one agent for a focused assignment and add agents only for independent work that benefits from parallel delivery. Avoid duplicate investigations and overlapping edits.
+The director assigns work to a specific lead, GPT or Fable, through the [private project desk](ReviewDesk/README.md). Do the assigned work in the session that received it. For every task, assess whether subagents would save time, following [Subagents](ReviewDesk/README.md#subagents). Start them only through `ReviewDesk/sub.py`, within the limit the director sets on the desk, and use the fewest that pay off. Avoid duplicate investigations and overlapping edits. Check the desk for work another session already owns before editing files.
 
-Agents report progress, blockers, evidence and final paths to the coordinating GPT. GPT handles shared documents, sequencing, integration of creative deliveries, final review and the handoff to Fable. These responsibilities do not transfer Unreal or gameplay work to GPT or its agents.
+GPT handles shared documents, sequencing, integration of creative deliveries, final review and the handoff to Fable. These responsibilities do not transfer Unreal or gameplay work to GPT.
 
-## Art production
+## Artwork and project organization
 
-GPT may write, save, edit, run and debug Python scripts for creating, processing, inspecting, rendering and exporting art assets. This includes reusable scripts and interactive Blender MCP commands for modeling, rigging, animation, textures, materials, lighting, scene composition, cinematics, UI artwork, music and sound effects.
+GPT may create, edit, run, test and maintain scripts and code in any suitable language for artwork or project organization. This includes Blender, image and sound production, offline export, asset validation, manifests, documentation, workspace organization, reports, comment routing and supporting automation. This standing authorization applies across all prototypes.
 
-## Gameplay and integration
+## Unreal Engine
 
-Leave gameplay code and systems to Claude Fable 5.2. Do not write, edit, run or debug gameplay code, including C++, Blueprint logic and scripts that change game behavior. Fable also owns runtime integration, builds and technical testing. If a task spans art production and gameplay, deliver the art assets and document the intended behavior, dependencies and acceptance criteria in the handoff for Fable.
+Fable owns all Unreal Engine programming, including Unreal C++, Blueprint logic, engine scripts, plugins, runtime shaders, gameplay, import and integration code, builds and engine verification. GPT may inspect these materials for coordination. Do not write or change Unreal code. Split mixed tasks at the handoff between the creative or organizational tool and the engine work.
+
+## Live status
+
+The desk shows live status for each lead, so scheduled status updates are no longer required. On a task from the desk queue, keep its progress and estimate of minutes remaining current with `ReviewDesk/task.py`, which is what the desk displays. Stop and report what remains if the helper says the task is closed or canceled.
+
+## Director questions and approval
+
+Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final-approval) across all prototypes, using the desk tools.
+
+- **Questions:** when how to complete a task is the director's decision, ask with `ReviewDesk/ask.py` and wait for the answer before continuing that work. Decide routine technical details yourself.
+- **Approval:** when a task is finished and verified, ask the final approval question with `ReviewDesk/ask.py --final` and the task name. A task is done only when the director answers Approved. On Changes requested, make the changes and ask again.
+- **Steps:** name the step with `--step` on step work and add `--last-in-step` on its last task so the director can approve the whole step.
+- **Queue tasks:** pass `--task-id` on every question for a task from the desk queue.
+
+## Every prototype step
+
+Follow the [step report rule](README.md#step-reports). GPT starts a refreshable feature report, updates it as work lands and opens it in the director's default browser when GPT and Fable finish, before approval. Read the current step's local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
 
 Review Fable's reports against the design, record dependencies and update progress only from evidence. Keep proposed work separate from approved decisions.

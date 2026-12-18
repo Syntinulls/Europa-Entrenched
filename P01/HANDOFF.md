@@ -6,7 +6,9 @@ The [master design document](../EUROPA_ENTRENCHED.md) holds design decisions and
 
 ### Prototype 01 closeout
 
-**Current build: 10:22.** On 17 December the director approved the [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) and asked for it to be archived and committed. It adds the flashlight ghost, hatch rim and hatch button fixes to the 08:44 build and replaces it.
+**Current build: 10:22.** On 17 December the director approved the [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) and asked for it to be archived and committed. It adds the flashlight ghost, hatch rim and hatch button fixes to the 08:44 build and replaces it. The director then confirmed that the ghost is gone on the second PC and **gave Prototype 01 full approval**. Fable has no open work on it.
+
+**GPT review · 17 December.** Full approval recorded. The [movement rules and MOV-02](../EUROPA_ENTRENCHED.md#first-person-movement-and-interaction) now reflect the completed crossing. The 10:22 report supersedes earlier reversal directions in all P01 briefs. The v2 ZIP checksum matches the closeout. The [pod export note](Art/P01-Final/Pod/Notes.md) records the future geometry correction. P02 awaits authorization.
 
 **Step 4 complete.** The director first approved the 08:44 Windows build. The [arrows report](#temperature-arrows-and-gauge-position--fable-report) supersedes the single-arrow design below. [Final gauge reference](Verification/Approved/Packaged-summary.png) · [Strobe distances](Verification/Approved/Strobe.png). The lamp fades from 12 to 35 m. The muted scripted return succeeded. The [first player response](Playtests/P01/Results.csv) predates the revisions. No second player score is claimed.
 
@@ -49,7 +51,7 @@ The sound row covers the crossings and voices. The steady ocean, beacon and brea
 
 ### Flashlight ghost fix · Fable report
 
-17 December, 10:00 · WORLD-04, QA-05. Found and fixed after closeout. The director saw the ghost on every run on a second PC. **The result on that PC has not been recorded yet.** The [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) includes this fix and replaced the 09:52 package, which has been deleted.
+17 December, 10:00 · WORLD-04, QA-05. Found and fixed after closeout. The director saw the ghost on every run on a second PC. **Closed: the director confirmed on 17 December that the ghost is gone on that PC.** The [10:22 build](#hatch-rim-flicker-and-repeated-presses--fable-report) includes this fix and replaced the 09:52 package, which has been deleted.
 
 **Build:** packaged 17 December at 09:52. From this build on, `Europa.exe` opens Prototype 01 too.
 
@@ -67,7 +69,7 @@ The sound row covers the crossings and voices. The steady ocean, beacon and brea
 | Hatch impact | 59 of 59 |
 | Pacing | 21 of 21, 120 fps in all seven views |
 
-**Not checked:** the second PC itself, a switch to full screen during play, and First Sound with the new fog settings. The sweep test was temporary and is not in the source.
+**Not checked by Fable:** a switch to full screen during play and First Sound with the new fog settings. The sweep test was temporary and is not in the source.
 
 Changed files: `Unreal/Config/DefaultEngine.ini`, `Unreal/Config/DefaultGameUserSettings.ini` (new), `Build-Unreal.ps1` (a comment), `README.md` and this file.
 
@@ -298,7 +300,7 @@ The cabin render shows an open hatch. Check collision through the trunk and arou
 
 **D07a · Art direction update.** The [visual guide](Art/ART-DIRECTION.md) applies to the whole scene. For the first lighting comparison, capture the ice with the lamp on and off, then the same wrist pose underwater and inside the pod. Prioritize localized light scattering, gradual contrast loss and a readable cuff without raising global ambient light. Flat colors remain suitable for the traversal blockout. This update leaves the technical review status unchanged.
 
-**Active brief** — [Prototype 01 · The return swim](PROTOTYPE_01.md). Preserve [First Sound](../FIRST_SOUND.md) as a separate reference. Leave its editor-only collision issue untouched.
+**Active brief** — [Prototype 01 · The return swim](PROTOTYPE_01.md). Preserve [First Sound](FIRST_SOUND.md) as a separate reference. Leave its editor-only collision issue untouched.
 
 **First technical delivery reviewed.** [Report](#mov-01-mov-02-and-mov-05--first-technical-delivery) retained below. Scope remains unchanged. D50 transit lines are deferred.
 
@@ -774,7 +776,7 @@ Both captured and uncaptured packaged runs passed 111 checks with zero frames of
 | # | Direction for Fable |
 | --- | --- |
 | 1 | Keep 2.2 m/s cruise and the current acceleration. The 3.6 m/s setting measured 3.42 m/s at three seconds. Keep the corridor for repeatability. In the art pass, extend the ice route and add a mineral inspection, a shelf overlook and a bearing check. Measure uncoached duration before changing speed. |
-| 2 | Require E or X to leave the cabin to avoid accidental dives in a cramped space. Keep prompted entry and deliberate upward swimming into the hatch for an urgent return. Preserve reversal. Update the old step-in test to check for accidental entry. |
+| 2 | Require E or X to leave the cabin to avoid accidental dives in a cramped space. Keep prompted entry and deliberate upward swimming into the hatch for an urgent return. Finish every crossing. Ignore repeated presses until the plates close 0.4 s after arrival. Check that walking onto the hatch cannot initiate a dive. |
 | 3 | Keep full hand sway. Trial half as much beam lag, capped near 2 degrees, easing toward center during inspection. Check that a mineral stays lit through a quick turn once the reticle settles. |
 | 4 | Keep hold Q or LB as default. Offer toggle as an accessibility choice. Ensure the wrist can lower on a crossing and be raised again on either side. |
 | 5 | Preserve player facing. Frame the shelf through pod layout, approach and lighting. Avoid forced camera rotation. |
@@ -817,7 +819,7 @@ See [D37–D39](../EUROPA_ENTRENCHED.md#d37--swimming-and-exertion). Initial tra
 
 #### What can be played
 
-Start standing in the pod. Walk to the amber-rimmed opening in the deck. Look at it and press the hatch control, or step into it. One 1.3 second move carries the view down through the trunk, closes the helmet and ends in open water below the hull. Swim out under the ice, coast, turn and come back. Look up at the opening and press the hatch control, or swim up into it, to arrive standing in the cabin with the helmet open. Pressing the hatch control during a crossing reverses it.
+Start standing in the pod. Walk to the amber-rimmed opening in the deck. Look at it and press the hatch control, or step into it. One 1.3 second move carries the view down through the trunk, closes the helmet and ends in open water below the hull. Swim out under the ice, coast, turn and come back. Look up at the opening and press the hatch control, or swim up into it, to arrive standing in the cabin with the helmet open. This describes the first trial. Under the [approved control rule](#hatch-rim-flicker-and-repeated-presses--fable-report), only a deliberate hatch action starts a dive and repeated presses cannot reverse it.
 
 | Action | Keyboard and mouse | Xbox-style controller |
 | --- | --- | --- |
@@ -826,7 +828,7 @@ Start standing in the pod. Walk to the amber-rimmed opening in the deck. Look at
 | Ascend / descend in water | Space / left Ctrl | A / B |
 | Crouch in the cabin | Hold left Ctrl | Hold B |
 | Faster | Hold left Shift | Hold RB |
-| Hatch, and reverse a crossing | E | X |
+| Start a hatch crossing when prompted | E | X |
 | Raise wrist | Hold Q | Hold LB |
 | Toggle lamp | F | Y |
 | Sway normal, reduced, off | O | D-pad right |

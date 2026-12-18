@@ -6,7 +6,7 @@ Revision 0.41 · 15 December 2026 · Prototype development
 
 **Current engine** Unreal Engine 5.9 · PC · [Decision D08](#engine-comparison)
 
-**Current milestone** M1 feasibility complete. The director approved [Prototype 01 · The return swim](P01/PROTOTYPE_01.md) on 17 December. [Closeout and carryover](P01/HANDOFF.md#prototype-01-closeout). Prototype 02 has not started.
+**Current milestone** M1 feasibility complete. The director approved [Prototype 01 · The return swim](P01/PROTOTYPE_01.md) on 17 December. [Prototype 02 · The First Hour](P02/PROTOTYPE_02.md) has reached Step 02 cabin review toward M2. [P01 closeout and carryover](P01/HANDOFF.md#prototype-01-closeout).
 
 > You are the only person beneath Europa's ice. Your escape pod can keep you alive. Getting home means leaving its light behind.
 
@@ -23,8 +23,10 @@ This is the source of truth for design decisions, outstanding work and release r
 ### Project responsibilities
 
 - **The creative director** owns the vision and final design decisions, approves scope and release, and gives playtest feedback.
-- **GPT (Codex)** is the director's primary project contact. GPT manages planning, milestones, the work register and this document. All new ideas go through GPT for creative development, validation against existing systems and a recommendation to the director. GPT owns creation of every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. GPT may create and run Python scripts for art production under [AGENTS.md](AGENTS.md).
-- **Claude Fable 5.2** owns gameplay programming, technical integration, builds and technical verification. This includes C++, Blueprint logic, runtime shaders, gameplay scripts and build tools. Fable reports dependencies, technical constraints and implementation evidence through the [shared project handoff](HANDOFF.md).
+- **GPT (Codex)** is the director's primary project contact. GPT manages planning, milestones, the work register and this document. All new ideas go through GPT for creative development, validation against existing systems and a recommendation to the director. GPT owns creation of every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. GPT may write, run, test and maintain code and scripts in any suitable language for artwork and project organization. GPT owns the [step report](README.md#step-reports) and feature feedback workflow under [AGENTS.md](AGENTS.md).
+- **Claude Fable 5.2** owns all Unreal Engine programming, technical integration, builds and engine verification. This includes Unreal C++, Blueprint logic, runtime shaders, gameplay scripts and build tools. Fable reports dependencies, technical constraints and implementation evidence through the [shared project handoff](HANDOFF.md).
+
+Every agent follows the [private five-minute reporting rule](ReviewDesk/README.md#standing-five-minute-rule), including child status, image evidence and director task pickup.
 
 GPT specifies the intended experience and delivers creative assets. Fable connects them to the running game. See [responsibilities and current work](HANDOFF.md) for examples and task status. Engine selection remains joint with the director. Supported PC operating systems, budget and release date remain open. Both technical trials are complete. Full production awaits scope review.
 
@@ -124,7 +126,7 @@ The important decision happens on the outward trip. A player might have plenty o
 
 | Horizon | Player goal | Evidence of progress |
 | --- | --- | --- |
-| First minutes | Begin pod repairs | Read the shutdown countdown, identify the failing cells and find the supplies for the first repair trip. |
+| First minutes | Begin pod repairs | Read the shutdown countdown, identify the failing cells and find the supplies for The First Hour trip. |
 | First outing | Explore the edge of the pod's light and bring something back | Recognize the return route and use a gathered material. |
 | Opening expeditions | Prevent total shutdown | Restore fabrication, prepare for the descent and bring the last cell ingredient back from a Barrens cave. Fabricate and install the cells before time runs out. |
 | Middle game | Connect biomes, develop shelter and investigate the disaster | Use a new route, piece of equipment or outpost to pursue a credible escape lead. |
@@ -137,7 +139,7 @@ This is a small experiment to evaluate the premise. Its locations, mechanics and
 1. Wake in the damaged pod. Check the failing cells and available air. Retrieve the scanner and flashlight and prepare the spare tank before departure. Look through the floor window.
 2. Leave the hatch facing open ocean. Catch a single glimpse of a rock shelf falling away into darkness. Keep the true floor out of sight. Swim along the underside of the ice and leave space to look back at the shrinking pod.
 3. Place a loose mineral sample within easy reach beneath the ice. On the way back, a low sound seems closer the second time. No visible source, pursuit, combat or explanatory dialogue.
-4. Close the hatch. For a moment only breathing is audible. A faint vibration passes through the hull. The filtration panel is still dark. Use the recovered material for the first repair.
+4. Close the hatch. For a moment only breathing is audible. A faint vibration passes through the hull. The filtration panel is still dark. Use the recovered material for The First Hour.
 5. On a later outing, compare the same cold passage before and after crafting insulation. Keep oxygen capacity fixed so the benefit is legible. Save the shaft investigation for later progression.
 6. Repeat the crossing at a sprint. Compare the warmth gained and oxygen remaining at the far side. Place one oxygen-producing organism on a short detour and watch whether the player judges the return trip differently.
 
@@ -200,7 +202,7 @@ Sustained exertion increases oxygen demand, body heat and breathing rate. Swimmi
 
 **Confirmed.** Model the full first-person body, including equipped suit, legs, fins, swimming arms, interacting hands and shadows. In water, frame the view with helmet edges. Limit persistent visor effects to frost, scratches, damage and displays integrated into the visor. Water runs off briefly during exit.
 
-Enter the pod through its single underside hatch in one quick, continuous motion. Change acoustics as the player emerges. Keep the diving helmet on during transitions. One tinted window carries the HUD. In breathable air, including air caves, it slides along the inside of the shell and disappears into the crown. The frame stays fixed. The interior remains dark and the diver anonymous. The visor closes before submersion. Anchor the helmet to the collar through walking, crouching and swimming. Skip a separate chamber or pressure cycle. In dry spaces allow walking, sprinting, crouching, stepping over small obstacles, mantling and ladder climbing. The hatch animation needs no general jump action. Leave jumping out for now.
+Use E or X to leave the pod through the bottom hatch. Return by interacting with the hatch or swimming up into the opening. Once a crossing begins, it always finishes. Hide the prompt and ignore additional hatch presses until the plates close 0.4 seconds after arrival. Never queue a second crossing. Upward swim entry remains available during plate closure. Change acoustics as the player emerges. Keep the diving helmet on during transitions. One tinted window carries the HUD. Give the projected markings and glass textures a shared, subtle concave curve concentrated near the corners. Keep the world view and central aim steady. Match the visor and wrist with green Panel Meter lettering, the oxygen arc and a continuous numberless bulb thermometer. Keep trend arrows fixed between the heat and snowflake symbols on the left. See the [P02 lens study](P02/Art/Cabin/TerminalStudies/Instruments/Review.html). In breathable air, including air caves, it slides along the inside of the shell and disappears into the crown. The frame stays fixed. The interior remains dark and the diver anonymous. The visor closes before submersion. Anchor the helmet to the collar through walking, crouching and swimming. Skip a separate chamber or pressure cycle. In dry spaces allow walking, sprinting, crouching, stepping over small obstacles, mantling and ladder climbing. The hatch animation needs no general jump action. Leave jumping out for now.
 
 **Proposed interpretation of D22.** Keep the helmet assigned to its equipment slot during the animation so a full inventory cannot strand the player. Keep it sealed if the air is unsafe. Plan how to communicate critical warnings while the visor is off.
 
@@ -220,7 +222,7 @@ Enter the pod through its single underside hatch in one quick, continuous motion
 **15 December · Partial evidence.** The [first traversal report](P01/HANDOFF.md#mov-01-mov-02-and-mov-05--first-technical-delivery) supports continuing to SUR-09. All 58 scripted checks passed with temporary geometry and muted audio. Keep movement work open through uncoached play, physical controller checks, load and current tests and a visible body in the hatch. The [review](P01/HANDOFF.md#gpt-review-and-next-delivery) sets trial defaults.
 
 - [ ] MOV-01 — Tune acceleration, braking, banking, vertical effort and recovery. Compare equal-distance level, vertical and steeply pitched swims on both input types. Test ordinary and excessive loads in still water and currents.
-- [ ] MOV-02 — Test the bottom hatch and air cave transitions in both directions with a full pack and low oxygen. Check hands, visible body, visor, sound and breathing source. Verify a quick reversal cannot leave the visor open underwater.
+- [ ] MOV-02 — Test the bottom hatch and air cave transitions in both directions with a full pack and low oxygen. Check hands, visible body, visor, sound and breathing source. For the hatch, repeat single presses and bursts of E or X during transit and plate closure. Verify one completed crossing, no queued action or premature prompt, a sealed visor underwater and prompt recovery after closure. Check upward swim entry during closure separately.
 - [ ] MOV-02a — Release swim input, open inventory while coasting and confirm drift and vitals continue. Test gathering in motion, underwater consumables and handheld swaps at normal and accelerated speeds.
 - [ ] MOV-03 — Specify reach, selection, pickup, inspection, harvesting, tool use and feedback for failed interactions. A player can distinguish unreachable, unavailable and already collected objects.
 - [ ] MOV-04 — Resolve disorientation, stuck positions, camera clipping, forced motion and interaction interruptions. Verify a safe recovery path after collisions and interrupted transitions.
@@ -498,7 +500,7 @@ Across the basin, hills and mountains rise into the ice and form internal walls.
 
 The ridge touches the ceiling. A route around it lies outside this section. The diagram uses the ice as a visual reference. The HUD depth datum remains a separate design choice.
 
-**Opening route.** Keep the first repair swim along the underside of the ice. A trip straight to the seabed and back already covers roughly 200 m before any search or current drift. See [the Barrens](#d32--the-barrens) for the later descent.
+**Opening route.** Keep The First Hour swim along the underside of the ice. A trip straight to the seabed and back already covers roughly 200 m before any search or current drift. See [the Barrens](#d32--the-barrens) for the later descent.
 
 #### D27 · Biomes and progression
 
@@ -588,7 +590,7 @@ Very few harmless critters scurry over the sand. A blind fish or drifting organi
 - [ ] WORLD-08 — Test current shifts during loaded return swims and vehicle travel. Check for unavoidable stranding, abrupt changes at streaming boundaries and continuity across saves.
 - [ ] WORLD-09 — Map each region's hazards, warning signs, retreat routes, required equipment and source of that equipment. Verify a brief scouting trip is possible and the required objective cannot be completed unprepared.
 - [ ] WORLD-10 — Time the longest practical crossing in both directions with the fastest vehicle under favorable, neutral and adverse flow. Record distance, detours and streaming stalls. Test whether a 30-minute crossing leaves room for useful regional trips.
-- [ ] WORLD-11 — Block out the 100 m starting water column, a ridge meeting the ice and an isolated descent beyond 1,000 m. Verify the first repair swim, directional terrain cues and the need for advanced suits and vehicles at depth.
+- [ ] WORLD-11 — Block out the 100 m starting water column, a ridge meeting the ice and an isolated descent beyond 1,000 m. Verify The First Hour swim, directional terrain cues and the need for advanced suits and vehicles at depth.
 - [ ] WORLD-12 — Test finding a hidden air pocket without a marker. Verify indefinite breathing, tank exchanges, unchanged stored oxygen and a viable exit. Check resource and predator placement.
 - [ ] WORLD-13 — Test the ice route, terraced descent and cave separately. Compare starter navigation options and record when players lose the pod, recover their heading or run out of air.
 - [ ] WORLD-14 — Verify a first-time player can find the cave, gather enough for all cells and return before shutdown without waiting for regrowth. Test a missed deposit, an early discovery, a full pack and a retreat. After Standard shutdown, ensure the cave still matters without requiring a second power repair.
@@ -671,9 +673,13 @@ For a geological sample, align the same sampler with a visible vein and adjust f
 
 **Confirmed.** Items occupy differently sized footprints on a grid and have weight. The inventory shows the main inventory grid, equipment belt, hands and the grid of any open container. Tools must be in hand to use them.
 
-**D17a · Equipment belt — confirmed.** Players physically place items on their belt to make them available for quick swapping into their hands. Items stored only in the main grid require inventory access. There are no favorites or permanent hotbar.
+**Inventory visual direction · 18 December 2026.** Use a clean, neutral grid. Show the actual 3D assets as pre-rendered, full-color 2D textures. Keep the semi-realistic materials and wear on each item. The inventory has no CRT or visor treatment. Use Escape from Tarkov as a reference for worn gear, carried storage, open containers and item manipulation. See the [Step 03 study and proposed controls](P02/Art/Equipment/README.md).
 
-**Proposed controls.** Hold the quick-swap control to open a radial wheel showing the belt contents. Point with the mouse or right stick and release to equip. Cancel to keep the current item. Reserve the original belt slot while a tool is drawn so swapping it back works even with a full main grid. Count its weight once.
+**D17a · Equipment belt — confirmed.** The belt provides physical storage for quick access. Each tool occupies one location and contributes its mass once. Putting a tool on the belt moves it out of its previous location. A single Hands slot represents the right hand. Reserve the left for interactions and wrist movements.
+
+**Belt placement · director direction.** On the held tool, show Put on belt and Stow. On a belt tool, show Equip and Stow. Put on belt opens a radial placement wheel. Selecting a belt tool for use exchanges it with Hands. An empty hand leaves the selected belt position free. Show the full worn layout and “None” for empty conditions.
+
+**Proposed controls.** Hold quick swap, point at a belt position and release to equip. Cancel to leave both items where they are. Stow uses the first valid space in suit cargo. If no footprint fits, retain the tool and explain the conflict.
 
 Carried weight affects swimming speed, oxygen demand and heat generated through movement. The escape pod also has a weight limit and a large storage grid sized for comfortable use during the first several hours.
 
@@ -724,7 +730,7 @@ Module sockets belong to the equipped base suit. The auxiliary device has its ow
 
 #### D20 · Portable power
 
-**Confirmed.** Generic batteries are the first tier of portable power. Multiple devices share the same battery type. Keep the number of power types small, make batteries long-lasting and drain them only while a device is operating. An idle tool in hand, on the belt or in storage consumes no charge. Suits require no batteries. Modules are self-sustaining. Their power sources need no further design for now. The self-replenishing cells used in shelters and vehicles remain separate under D13.
+**Confirmed.** Generic batteries are the first tier of portable power. Multiple devices share the same battery type. Keep the number of power types small, make batteries long-lasting and drain them only while a device is operating. An idle tool in hand or in storage consumes no charge. Suits require no batteries. Modules are self-sustaining. Their power sources need no further design for now. The self-replenishing cells used in shelters and vehicles remain separate under D13.
 
 #### Proposed opening dependencies
 
@@ -867,7 +873,7 @@ The [v02 industrial studies](P01/Art/P01-Gallery.html) are the approved referenc
 
 ### Engineering and tools
 
-- [x] TECH-01 — Compare the [First Sound demos](FIRST_SOUND.md) and record the director’s engine choice in [D08](#engine-comparison). Performance and production workflow tests remain under TECH-02, TECH-04 and ART-02.
+- [x] TECH-01 — Compare the [First Sound demos](P01/FIRST_SOUND.md) and record the director’s engine choice in [D08](#engine-comparison). Performance and production workflow tests remain under TECH-02, TECH-04 and ART-02.
 - [ ] TECH-02 — Set measurable budgets for frame time, memory, loading, install size, active creatures, lights and geometry on named minimum and recommended hardware. Capture baseline profiles.
 - [ ] TECH-03 — Define ownership of player, world, simulation, UI and save state. Create editable data for items, recipes, habitats, encounters and story triggers. Validate missing references automatically.
 - [ ] TECH-04 — Evaluate Unreal World Partition with vertically stacked caves and a trench. Verify loading, distant simulation, creature movement, collision and persistence across boundaries. Measure stalls and memory at the fastest approved travel speed.
@@ -892,7 +898,7 @@ Create linked registers as soon as their first entries are approved. Keep the ma
 
 ## Engine comparison
 
-**D08 · Unreal Engine 5.9 selected.** The director found the [First Sound demos](FIRST_SOUND.md) closely matched overall and preferred Unreal’s lighting. Both used the same Blender models and sound assets. World streaming remains a reason to explore Unreal further. The demos used custom sector loading, so World Partition still needs testing under TECH-04.
+**D08 · Unreal Engine 5.9 selected.** The director found the [First Sound demos](P01/FIRST_SOUND.md) closely matched overall and preferred Unreal’s lighting. Both used the same Blender models and sound assets. World streaming remains a reason to explore Unreal further. The demos used custom sector loading, so World Partition still needs testing under TECH-04.
 
 Use Unreal for new work. Keep the Godot demo as a reference and preserve the original Blender and audio sources. Revisit a port only if a concrete blocker justifies the cost of rebuilding engine-specific systems and content.
 
@@ -1022,7 +1028,7 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 | D16b | 2026-12-15 | Confirmed | A separate scanner and one universal sampler cover field research. Samples are valid or invalid. Bring valid specimens back to a shelter for analysis. |
 | D16c | 2026-12-15 | Confirmed | Integrated universal cartridges hold specimens. Tooltips show their contents. |
 | D17 | 2026-12-15 | Confirmed | Weight and grid space constrain suit and pod storage. Load affects swimming, oxygen and heat. Swap items into hands without a hotbar. |
-| D17a | 2026-12-15 | Confirmed | Belt placement determines quick-swap access. A radial wheel is the proposed control. |
+| D17a | 2026-12-18 | Confirmed | Two physical belt positions for P02 and a single Hands slot. Radial selection exchanges the held and selected tools. |
 | D18 | 2026-12-15 | Confirmed | Environmental base suits accept transferable modules. Equipment can be swapped in the field. Better modules and handheld devices are separate items. No in-place upgrades. |
 | D18a | 2026-12-15 | Confirmed | Eight equipment slots. Base suits include gloves and determine carrying capacity. Main grid dimensions stay fixed. |
 | D19 | 2026-12-15 | Confirmed | Equipment uses event damage or use-based degradation. Repair at the fabricator and swap replacement components in inventory. |
@@ -1061,7 +1067,8 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 | D49 | 2026-12-15 | Confirmed | First-person model sway follows mouse movement. Test tuning and controller parity in Prototype 01. |
 | D50 | 2026-12-15 | Future concept | Player-installed lines between surfaces enable high-speed transit. Scope and mechanics remain open. |
 | P01 | 2026-12-15 | Approved | Begin The Return Swim under the approved prototype scope and starter visor aesthetic. |
-| P01 Step 4 | 2026-12-17 | Complete | Director approved the final thermometer and close-range beacon. [Closeout](P01/HANDOFF.md#prototype-01-closeout). |
+| P02 | 2026-12-17 | Step 02 review | [The First Hour](P02/PROTOTYPE_02.md) covers all five vitals, the full inventory foundation, gathering, crafting and limited Barrens exploration. Restore filtration and replace the power cells using a required placeholder from an otherwise empty air cave. Saving and loading move to P03. |
+| P01 Step 4 | 2026-12-17 | Complete | Director fully approved the 10:22 build after the flashlight, hatch rim and repeated-input fixes. [Closeout](P01/HANDOFF.md#prototype-01-closeout). |
 | P01 Step 3 | 2026-12-16 | Complete | Director approved the 21:23 build with reticle prompts in both environments. [Report and review](P01/HANDOFF.md#step-3--fable-report). QA-05 remains open. |
 | D44a | 2026-12-15 | Approved | Wrist monitor v01 establishes the physical design for Prototype 01. Fit and readability remain to be tested. |
 | D07a | 2026-12-15 | Confirmed | The approved instrument concepts set the overall visual fidelity, color and industrial design of the game. Prioritize underwater fog, light falloff and material response in the first comparison. |
@@ -1069,4 +1076,4 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 
 ### Next review
 
-Review the [P01 carryover](P01/HANDOFF.md#prototype-01-closeout) before setting the scope for P02. Give the player a reason to venture out and return. Preserve the uncertainty of navigating home.
+Review the [P02 cabin revision](P02/HANDOFF.md) before advancing to equipment. The [first-hour test](P02/FIRST_HOUR.md) ends at shutdown or after both repairs. The wider M2 requirements remain open.

@@ -2,14 +2,14 @@
 
 Two Windows x64 trials of the same short swim. These are local graphics and traversal studies. The demo does not advance the campaign or simulate oxygen, temperature or death.
 
-**Repository scope.** Only the Unreal trial is maintained here. The Godot project, launchers and packaged games referenced below are local comparison files. See the [build instructions](P01/README.md) to recreate the Unreal executable.
+**Repository scope.** Only the Unreal trial is maintained here. The Godot project, launchers and packaged games referenced below are local comparison files. See the [build instructions](README.md) to recreate the Unreal executable.
 
 ## Play
 
-The [Godot launcher](Builds/Play%20Godot.cmd) remains available locally. The separate Unreal comparison package was retired after P01.
+The [Godot launcher](../Builds/Play%20Godot.cmd) remains available locally. The separate Unreal comparison package was retired after P01.
 
-- **Godot 4.7.2 Forward+** — open [Builds/Godot/Europa.exe](Builds/Godot/Europa.exe).
-- **Unreal Engine 5.9** — open `P01/Builds/Prototype01-Art/Windows/Europa.exe` directly to select First Sound.
+- **Godot 4.7.2 Forward+** — open [Builds/Godot/Europa.exe](../Builds/Godot/Europa.exe).
+- **Unreal Engine 5.9** — launch `Builds/Prototype01-Hatch-Fix/Windows/Europa.exe` with `"/Engine/Maps/Entry?game=/Script/Europa.DiveMode"` to select First Sound. Opening the executable directly starts P01.
 - Keep each executable next to all of its companion files. Use headphones and keep the display brightness and volume unchanged between runs.
 
 | Action | Keyboard and mouse | Xbox-style controller |
@@ -49,8 +49,8 @@ Run at the same resolution and repeat once after shaders and resources have warm
 
 The geometry and mono source recordings are identical. The engines use their own fog, tone mapping, lights, collision and audio mixers. The scene uses authored Blender mesh groups and animated fins. It is a small art study with simplified materials. The two sector loaders exercise local loading and unloading. Godot requests native scenes on a background thread. Unreal builds procedural mesh sections from the Blender streams. This does not benchmark World Partition, Nanite, Lumen or a finished open world.
 
-The editable scene is [Art/Europa.blend](P01/Art/Europa.blend). [Art/forge.py](P01/Art/forge.py) regenerates the scene, raw triangle streams, palette and sounds from scratch in Blender 5.2.5. Regeneration overwrites the generated art, so keep manual edits separately.
+The editable scene is [Art/Europa.blend](Art/Europa.blend). [Art/forge.py](Art/forge.py) regenerates the scene, raw triangle streams, palette and sounds from scratch in Blender 5.2.5. Regeneration overwrites the generated art, so keep manual edits separately.
 
-- Godot project — [Godot/project.godot](Godot/project.godot). After regenerating assets, run the console version of Godot with `--headless --path Godot --import`, then `--headless --path Godot --script bake.gd`, then `--headless --path Godot --export-release Windows`. Generate engine notices with `--headless --path Godot --script notices.gd`.
-- Unreal project — [Unreal/Europa.uproject](P01/Unreal/Europa.uproject). [Build-Unreal.ps1](P01/Build-Unreal.ps1) uses the tracked assets in P01/Unreal/Content/Dive, compiles the module, generates the surface material if missing and packages the game. Set `-Engine` to a different UE 5.9 installation root if needed. The level is populated at runtime.
-- Route test — launch Godot with `--max-fps 60 -- --test-route` or Unreal with `-DiveTest`. Both automatically return to the pod and exit after about a minute.
+- Godot project — [Godot/project.godot](../Godot/project.godot). From the workspace root after regenerating assets, run the console version of Godot with `--headless --path Godot --import`, then `--headless --path Godot --script bake.gd`, then `--headless --path Godot --export-release Windows`. Generate engine notices with `--headless --path Godot --script notices.gd`.
+- Unreal project — [Unreal/Europa.uproject](Unreal/Europa.uproject). [Build-Unreal.ps1](Build-Unreal.ps1) uses the tracked assets in Unreal/Content/Dive, compiles the module, generates the surface material if missing and packages the game. Set `-Engine` to a different UE 5.9 installation root if needed. The level is populated at runtime.
+- Route test — launch Godot with `--max-fps 60 -- --test-route` or Unreal with `"/Engine/Maps/Entry?game=/Script/Europa.DiveMode" -DiveTest`. Both automatically return to the pod and exit after about a minute.

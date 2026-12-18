@@ -1,0 +1,36 @@
+#include "Pod.h"
+
+void FReturnPod::Learn(EPodPart Part)
+{
+    switch (Part)
+    {
+    case EPodPart::Filter: bKnowsFilter=true; break;
+    case EPodPart::Fabricator: bKnowsFabricator=true; break;
+    case EPodPart::Locker: bOpenedLocker=true; break;
+    default: break;
+    }
+}
+
+void FReturnPod::Thought(FString& Title,FString& Words) const
+{
+    // The lines are GPT's, as set on the log page of the third revision (Art/Cabin/Revision3/Displays/Fields.csv: Log, Log-Filter,
+    // Log-Repair, Log-Water), after FIRST_HAUL.md (What the player knows). Worked out afresh from what is known, never from the order it was found in.
+    // The next useful step wins: the machine explains where to look, so it comes before the filter. Advice about the locker goes once the
+    // diver has opened it. Nothing points the way through the cabin (director, revision 3). The ice stays general until a seam can be seen (Step 04).
+    // The title is the day of the entry, not the fault: month and day in digits, the year with its first two digits struck out (director, desk task
+    // of 18 December). 14 March 2147 stands in until the story's date is set.
+    Title=TEXT("03.14.XX47");
+    if (bKnowsFabricator && !bFabricating)
+    {
+        Words=TEXT("I NEED RAW STOCK. CHECK THE ICE\nOUTSIDE THE POD.");
+        if (!bOpenedLocker) Words+=TEXT(" THERE SHOULD BE\nA SCANNER IN THE LOCKER.");
+    }
+    else if (bKnowsFilter && !bFiltering)
+    {
+        Words=TEXT("THE FILTER HOUSING IS EMPTY.\nI COULD MAKE A CASSETTE IF I CAN\nGET THE FABRICATOR RUNNING.");
+    }
+    else
+    {
+        Words=TEXT("THE CELLS ARE FAILING.\nI NEED THE FABRICATOR RUNNING\nBEFORE THE POD GOES DARK.");
+    }
+}

@@ -1,0 +1,9 @@
+ID,Source,Texture,Width,Height,ContentRect
+suit,Inventory/suit.png,Textures/suit.png,256,256,34 6 187 244
+helmet,Inventory/helmet.png,Textures/helmet.png,256,256,6 10 244 235
+tank,Stores/Icons/tank.png,Textures/tank.png,256,384,71 6 113 372
+lamp,Stores/Icons/lamp.png,Textures/lamp.png,128,256,20 6 88 244
+scanner,Stores/Icons/scanner.png,Textures/scanner.png,128,256,6 13 116 230
+kit,Stores/Icons/kit.png,Textures/kit.png,256,128,40 6 175 116
+food,Stores/Icons/food.png,Textures/food.png,128,128,15 6 98 116
+water,Stores/Icons/water.png,Textures/water.png,128,128,16 6 96 116

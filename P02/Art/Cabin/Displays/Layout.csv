@@ -1,0 +1,101 @@
+Face,Element,Copy,Left,Top,RightExclusive,BottomExclusive,Em,Ink,Baseline
+Clock,Type,SHUTDOWN IN,144,24,936,110,120,#65F477,109
+Clock,Rect,,32,30,114,45,,#40AD50,
+Clock,Rect,,32,58,114,73,,#40AD50,
+Clock,Rect,,32,86,114,101,,#40AD50,
+Clock,Rect,,966,30,1048,45,,#40AD50,
+Clock,Rect,,966,58,1048,73,,#40AD50,
+Clock,Rect,,966,86,1048,101,,#40AD50,
+Clock,Rect,,34,129,1046,134,,#328B42,
+Clock,Type,01:00:00,60,159,1020,303,200,#94FF9F,301
+Clock-Reserve,Type,SHUTDOWN IN,144,24,936,110,120,#65F477,109
+Clock-Reserve,Rect,,32,30,114,45,,#40AD50,
+Clock-Reserve,Rect,,32,58,114,73,,#94FF9F,
+Clock-Reserve,Rect,,32,86,114,101,,#40AD50,
+Clock-Reserve,Rect,,966,30,1048,45,,#40AD50,
+Clock-Reserve,Rect,,966,58,1048,73,,#94FF9F,
+Clock-Reserve,Rect,,966,86,1048,101,,#40AD50,
+Clock-Reserve,Rect,,34,129,1046,134,,#328B42,
+Clock-Reserve,Type,00:15:00,60,159,1020,303,200,#94FF9F,301
+Clock-Warning,Type,SHUTDOWN IN,144,24,936,110,120,#65F477,109
+Clock-Warning,Rect,,32,30,114,45,,#94FF9F,
+Clock-Warning,Rect,,32,58,114,73,,#94FF9F,
+Clock-Warning,Rect,,32,86,114,101,,#94FF9F,
+Clock-Warning,Rect,,966,30,1048,45,,#94FF9F,
+Clock-Warning,Rect,,966,58,1048,73,,#94FF9F,
+Clock-Warning,Rect,,966,86,1048,101,,#94FF9F,
+Clock-Warning,Rect,,34,129,1046,134,,#328B42,
+Clock-Warning,Type,00:05:00,60,159,1020,303,200,#94FF9F,301
+Clock-Zero,Type,SHUTDOWN IN,144,24,936,110,120,#65F477,109
+Clock-Zero,Rect,,32,30,114,45,,#94FF9F,
+Clock-Zero,Rect,,32,58,114,73,,#94FF9F,
+Clock-Zero,Rect,,32,86,114,101,,#94FF9F,
+Clock-Zero,Rect,,966,30,1048,45,,#94FF9F,
+Clock-Zero,Rect,,966,58,1048,73,,#94FF9F,
+Clock-Zero,Rect,,966,86,1048,101,,#94FF9F,
+Clock-Zero,Rect,,34,129,1046,134,,#328B42,
+Clock-Zero,Type,00:00:00,60,159,1020,303,200,#94FF9F,301
+Filter,Type,TANK FILTER,42,39,515,89,72,#65F477,89
+Filter,Type,ER / 07,694,50,855,85,39,#65F477,80
+Filter,Rect,,42,108,854,113,,#328B42,
+Filter,Icon,Fault,46,164,182,300,,#94FF9F,
+Filter,Type,OFFLINE,211,184,806,286,141,#94FF9F,284
+Filter,Rect,,42,349,854,354,,#328B42,
+Filter,Type,REFILL UNAVAILABLE,79,394,817,443,69,#65F477,442
+Filter-Inspect,Type,TANK FILTER,42,39,515,89,72,#65F477,89
+Filter-Inspect,Type,ER / 07,694,50,855,85,39,#65F477,80
+Filter-Inspect,Rect,,42,108,854,113,,#328B42,
+Filter-Inspect,Icon,Fault,46,164,182,300,,#94FF9F,
+Filter-Inspect,Type,NO CASSETTE,205,201,843,270,96,#94FF9F,269
+Filter-Inspect,Rect,,42,349,854,354,,#328B42,
+Filter-Inspect,Type,REFILL UNAVAILABLE,79,394,817,443,69,#65F477,442
+Fabricator,Type,FABRICATOR,42,38,472,90,72,#65F477,89
+Fabricator,Type,ER / 07,694,50,855,85,39,#65F477,80
+Fabricator,Rect,,42,108,854,113,,#328B42,
+Fabricator,Icon,Manual,43,130,133,220,,#94FF9F,
+Fabricator,Type,MANUAL REPAIR,154,149,804,209,84,#94FF9F,208
+Fabricator,Rect,,43,245,854,250,,#328B42,
+Fabricator,Type,HELD / REQUIRED,156,268,741,329,65,#65F477,317
+Fabricator,Rect,,446,357,450,464,,#328B42,
+Fabricator,Icon,Copper,58,351,176,469,,#94FF9F,
+Fabricator,Type,0/2,204,367,387,458,101,#94FF9F,444
+Fabricator,Icon,Iron,488,351,606,469,,#94FF9F,
+Fabricator,Type,0/1,634,367,817,458,101,#94FF9F,444
+Cells,Type,REPLACE CELLS,148,23,876,91,94,#94FF9F,90
+Cells,Rect,,38,112,986,118,,#328B42,
+Cells,Rect,,510,139,514,229,,#328B42,
+Cells,Icon,Cell,46,135,136,225,,#94FF9F,
+Cells,Type,A FAULT,158,157,466,209,73,#65F477,208
+Cells,Icon,Cell,548,135,638,225,,#94FF9F,
+Cells,Type,B FAULT,660,157,968,209,73,#65F477,208
+Cells-Inspect,Icon,Cell,35,13,131,109,,#94FF9F,
+Cells-Inspect,Type,CELLS DAMAGED,163,30,878,96,91,#94FF9F,95
+Cells-Inspect,Rect,,38,123,986,129,,#328B42,
+Cells-Inspect,Icon,Fault,35,146,131,242,,#94FF9F,
+Cells-Inspect,Type,CLIMATE OFFLINE,163,159,943,222,87,#65F477,221
+Log,Rect,,169,100,1111,508,,#328B42,
+Log,Rect,,173,104,1107,504,,#021005,
+Log,Icon,Log,207,126,250,169,,#65F477,
+Log,Type,PERSONAL LOG,268,136,496,158,32,#65F477,158
+Log,Type,ER / 07,964,139,1069,161,25,#40AD50,158
+Log,Rect,,210,182,1070,185,,#328B42,
+Log,Type,POWER LOSS,210,211,490,245,46,#94FF9F,244
+Log,Type,The cells are failing. I need the fabricator,210,280,958,308,29,#88FF96,302
+Log,Type,running before the pod goes dark. The emergency,210,322,1009,350,29,#88FF96,344
+Log,Type,"locker is behind me, on the port side.",210,364,856,392,29,#88FF96,386
+Log,Rect,,210,423,1070,426,,#328B42,
+Log,Type,L   CLOSE,210,453,354,471,26,#65F477,471
+Log,Type,LIVE,1006,453,1070,471,26,#65F477,471
+Log-Pad,Rect,,169,100,1111,508,,#328B42,
+Log-Pad,Rect,,173,104,1107,504,,#021005,
+Log-Pad,Icon,Log,207,126,250,169,,#65F477,
+Log-Pad,Type,PERSONAL LOG,268,136,496,158,32,#65F477,158
+Log-Pad,Type,ER / 07,964,139,1069,161,25,#40AD50,158
+Log-Pad,Rect,,210,182,1070,185,,#328B42,
+Log-Pad,Type,POWER LOSS,210,211,490,245,46,#94FF9F,244
+Log-Pad,Type,The cells are failing. I need the fabricator,210,280,958,308,29,#88FF96,302
+Log-Pad,Type,running before the pod goes dark. The emergency,210,322,1009,350,29,#88FF96,344
+Log-Pad,Type,"locker is behind me, on the port side.",210,364,856,392,29,#88FF96,386
+Log-Pad,Rect,,210,423,1070,426,,#328B42,
+Log-Pad,Type,LT   CLOSE,210,453,370,471,26,#65F477,471
+Log-Pad,Type,LIVE,1006,453,1070,471,26,#65F477,471

@@ -3,7 +3,8 @@
 A first-person underwater survival game beneath the ice on Europa. The director approved **Prototype 01 · The return swim** on 17 December 2026. See the [final review](HANDOFF.md#prototype-01-closeout) and [playtest results](Playtests/P01/Results.csv).
 
 - [Master design document and production checklist](../EUROPA_ENTRENCHED.md)
-- [First Sound controls and comparison notes](../FIRST_SOUND.md)
+- [Archived project handoff](PROJECT_HANDOFF.md) · [Detailed reports](HANDOFF.md)
+- [First Sound controls and comparison notes](FIRST_SOUND.md)
 - [Launch the approved Windows build](Builds/Prototype01-Hatch-Fix/Windows/Play%20Prototype%2001.cmd) · [Art gallery](Art/P01-Review.html) · [Approval record](Verification/README.md)
 - [Unreal project](Unreal/Europa.uproject)
 - [Editable Blender scene](Art/Europa.blend)

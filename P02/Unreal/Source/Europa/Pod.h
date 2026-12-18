@@ -1,0 +1,28 @@
+#pragma once
+#include "CoreMinimal.h"
+
+// What the diver can use in the cabin, apart from the hatch.
+enum class EPodPart : uint8 { None, Filter, Fabricator, Cells, Locker };
+
+// The state of the pod in one place: its clock, its faults and what the diver has learned of them. Every panel, the log and the sounds
+// read this and nothing else, so they cannot disagree (FIRST_HOUR.md, One clock). Repairs arrive in later steps and only change the flags.
+struct FReturnPod
+{
+    static constexpr double Whole=3600, Reserve=900, Warning=300;  // seconds of power, and what is left when each relay strikes
+
+    double Left=Whole;                                             // runs wherever the diver is, and stops at zero
+    bool Cell[2]={false,false};                                    // a replacement is installed. Both, and the clock is cleared
+    bool bFiltering=false, bFabricating=false, bClimate=false;     // what works again. None depends on another
+    int32 Copper=0, Iron=0;                                        // held for the manual repair, of 2 and 1
+
+    // What the diver has found out, for the log. The cell bank only reports in Step 02: nothing is learned at it until cells can be installed (Step 09).
+    bool bKnowsFilter=false, bKnowsFabricator=false, bOpenedLocker=false;
+
+    bool Failing() const { return !(Cell[0] && Cell[1]); }
+    int32 Shown() const { return FMath::Max(0,FMath::CeilToInt32(Left)); }                   // whole seconds on the clock. Zero only when nothing is left
+    int32 Stage() const { const int32 S=Shown(); return S<=0?3:S<=Warning?2:S<=Reserve?1:0; } // 1 reserve, 2 warning, 3 nothing left
+    FString Clock() const { const int32 S=Shown(); return FString::Printf(TEXT("%02d:%02d:%02d"),S/3600,S/60%60,S%60); }
+    void Advance(double Dt) { if (Failing()) Left=FMath::Max(0.,Left-Dt); }
+    void Learn(EPodPart Part);
+    void Thought(FString& Title,FString& Words) const;             // the one thing on the diver's mind now (D47), its lines parted by \n
+};

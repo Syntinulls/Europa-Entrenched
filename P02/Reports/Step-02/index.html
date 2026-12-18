@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="build" content="Step 02 · R3 / wrist and lens review"><meta name="review-token" content="LOCAL_REVIEW_TOKEN"><title>Europa · P02 / Step 02 · Cabin diagnostics</title>
+<link rel="stylesheet" href="../report.css"><script defer src="../feedback.js"></script></head><body>
+<header><small>EUROPA / ENTRENCHED &nbsp; · &nbsp; P02 &nbsp; / &nbsp; STEP 02</small>
+<span id="connection">Connecting to local review…</span></header>
+<main><div class="hero"><img src="../../Verification/Step-02/Views/Wake.webp" alt="The countdown and filter from the waking position"><div><small>18 DEC 2026 &nbsp; / &nbsp; R3 · WRIST AND LENS</small><h1>Before the pod<br>goes dark</h1><strong>Revision 3 · ready for playtest</strong></div></div>
+<div class="intro"><p>Use the current build listed in the Steps tab. Check how quickly you can read the countdown, find the locker and turn to the wrist log.</p>
+<p><kbd>E</kbd> or <kbd>X</kbd> interact. Hold <kbd>Q</kbd> or left shoulder for the wrist. Use either mouse button or trigger to turn pages. <kbd>K</kbd> advances the test clock.</p></div>
+<p class="note">Refresh for new features. Open any image at full size. Audio clips are isolated source cues. Submit saves the comment locally and sends the feature text and your comment to a separate read-only Codex review. Replies appear here. The project chat does not receive a live message.</p>
+<nav><a href="http://127.0.0.1:48732/" target="_blank" rel="noopener">Project desk ↗</a><a href="#clock">01 Power deadline</a><a href="#cabin">02 Finding supplies</a><a href="#locker">03 Emergency locker</a><a href="#filter">04 Oxygen filter</a><a href="#fabricator">05 Manual service</a><a href="#cells">06 Cell bank</a><a href="#prompt">07 Terminal lettering and prompts</a><a href="#log">08 Personal log</a><a href="#checks">09 Playtest and remaining issues</a></nav>
+<article id="clock">
+<small>01 &nbsp; / &nbsp; R3 · IN BUILD</small><h2>Power deadline</h2>
+<p>A single warning plays once at each threshold. The last five minutes use a silent brightness pulse. The larger header passes the readability check. The preview animates the light only.</p><label class="toggle"><input type="checkbox" checked> Preview final five-minute flash</label><div class="media"><a href="../../Art/Cabin/Revision3/Displays/Preview/Clock.png" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Displays/Preview/Clock.png" alt="82 px heading · wake">82 px heading · wake</a><a href="../../Art/Cabin/Revision3/Displays/Preview/Trip.png" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Displays/Preview/Trip.png" alt="05:00 · flash study">05:00 · flash study</a></div><div class="clips"><label>One warning<audio controls preload="none" src="../../Art/Cabin/Revision3/Audio/Shutdown-Warning.wav"></audio></label><label>Cabin mix<audio controls preload="none" src="../../Art/Cabin/Revision3/Audio/Cabin-preview.wav"></audio></label></div>
+<details><summary>In-game captures · Revision 3</summary>
+<p>The clock starts at one hour and counts down during active play. The heading changes to CUT PEND at 15 minutes and PWR CUT at five. At zero the display holds until Step 09 adds shutdown.</p><p class="try">Press K to approach each threshold. From the waking spot, compare the heading with the digits. The heading measured 11.1 px against a 10.5 px target.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Wake.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Wake.webp" alt="Wake · 01:00:00" loading="lazy">Wake · 01:00:00</a><a href="../../Verification/Step-02/Views/Clock-15.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Clock-15.webp" alt="15-minute relay" loading="lazy">15-minute relay</a><a href="../../Verification/Step-02/Views/Clock-05.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Clock-05.webp" alt="5-minute relay" loading="lazy">5-minute relay</a><a href="../../Verification/Step-02/Views/Clock-00.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Clock-00.webp" alt="Zero hold" loading="lazy">Zero hold</a></div>
+<div class="media"><a href="../../Verification/Step-02/Views/Clock-05-full.webp"><img src="../../Verification/Step-02/Views/Clock-05-full.webp" alt="Full brightness">Full brightness</a></div></details></article>
+<article id="cabin">
+<small>02 &nbsp; / &nbsp; ACCEPTED · SIGN REMOVED</small><h2>Finding supplies</h2>
+<p>The forward sign and brackets are gone. The locker keeps its painted SUPPLIES label. The waking log gives no directions to the locker.</p><div class="media"><a href="../../Art/Cabin/Revision3/Pod/Wake.jpg" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Pod/Wake.jpg" alt="Blender study · original waking position">Blender study · original waking position</a></div>
+<details><summary>In-game captures · Revision 3</summary>
+<p>Turn around to find the marked locker and service panels.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Aft.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Aft.webp" alt="View looking aft" loading="lazy">View looking aft</a></div>
+</details></article>
+<article id="locker">
+<small>03 &nbsp; / &nbsp; APPROVED · KEEP</small><h2>Emergency locker</h2>
+<p>The door slides down in 0.7 seconds. A release, slide and end stop follow the movement. It stays open through a swim. Contents and collision refinement follow in Step 03.</p><p class="try">Open and close it standing and crouched. Listen for a single response to each accepted press.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Locker-shut.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Locker-shut.webp" alt="Closed" loading="lazy">Closed</a><a href="../../Verification/Step-02/Views/Locker-open.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Locker-open.webp" alt="Open" loading="lazy">Open</a></div>
+<div class="clips"><label>Locker Open<audio controls preload="none" src="../../Art/Cabin/Audio/Cues/Locker-Open.wav"></audio></label><label>Locker Close<audio controls preload="none" src="../../Art/Cabin/Audio/Cues/Locker-Close.wav"></audio></label></div></article>
+<article id="filter">
+<small>04 &nbsp; / &nbsp; R3 · IN BUILD</small><h2>Oxygen filter</h2>
+<p>OFFLINE at rest. NO FILTER on inspection for 1.65 seconds. The existing valve sound and breathing rules stay in place.</p><div class="media"><a href="../../Art/Cabin/Revision3/Displays/Preview/Filter.png" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Displays/Preview/Filter.png" alt="Idle">Idle</a><a href="../../Art/Cabin/Revision3/Displays/Preview/Filter-Inspect.png" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Displays/Preview/Filter-Inspect.png" alt="Inspected">Inspected</a></div>
+<details><summary>In-game captures · Revision 3</summary>
+<p>OFFLINE identifies the interrupted tank supply. Inspecting reveals NO FILTER for 1.65 seconds. Cabin air stays breathable. No tank refill yet.</p><p class="try">Inspect twice within four seconds. The second visual response should appear without replaying the valve sound.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Filter-prompt.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Filter-prompt.webp" alt="Idle" loading="lazy">Idle</a><a href="../../Verification/Step-02/Views/Filter-asked.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Filter-asked.webp" alt="Empty seat" loading="lazy">Empty seat</a></div>
+<div class="clips"><label>Filter Seat<audio controls preload="none" src="../../Art/Cabin/Audio/Cues/Filter-Seat.wav"></audio></label></div></details></article>
+<article id="fabricator">
+<small>05 &nbsp; / &nbsp; APPROVED · KEEP</small><h2>Manual service</h2>
+<p>The two unidentified silhouettes show the required inputs. The stall confirms the machine cannot run. Gathering and actual repairs come later.</p><p class="try">Inspect the fabricator first and then open the log. Check whether the clue suggests searching the ice without spoiling the materials.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Fabricator-prompt.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Fabricator-prompt.webp" alt="Two inputs · 0/2 and 0/1" loading="lazy">Two inputs · 0/2 and 0/1</a></div>
+<div class="clips"><label>Fabricator Stall<audio controls preload="none" src="../../Art/Cabin/Audio/Cues/Fabricator-Stall.wav"></audio></label></div></article>
+<article id="cells">
+<small>06 &nbsp; / &nbsp; R3 · IN BUILD</small><h2>Cell bank</h2>
+<p>Read the two socket faults and temperature fault directly. No INSPECT, prompt, interaction sound or log change. The later installation action stays separate.</p><div class="media"><a href="../../Art/Cabin/Revision3/Displays/Preview/Cells.png" target="_blank" rel="noopener"><img src="../../Art/Cabin/Revision3/Displays/Preview/Cells.png" alt="Passive status · no interaction">Passive status · no interaction</a></div>
+<details><summary>In-game captures · Revision 3</summary>
+
+<div class="media"><a href="../../Verification/Step-02/Views/Cells-passive.webp"><img src="../../Verification/Step-02/Views/Cells-passive.webp" alt="Passive cells and climate fault">Passive cells and climate fault</a></div>
+</details></article>
+<article id="prompt">
+<small>07 &nbsp; / &nbsp; APPROVED · KEEP</small><h2>Terminal lettering and prompts</h2>
+<p>Check the prompt clearance at both service points. The cell bank has no prompt.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Fabricator-prompt.webp"><img src="../../Verification/Step-02/Views/Fabricator-prompt.webp" alt="Fabricator inspection">Fabricator inspection</a></div>
+</article>
+<article id="log">
+<small>08 &nbsp; / &nbsp; WRIST MONITOR</small><h2>Personal log</h2>
+<p>Raise the wrist and turn from vitals to the log. Check that the current thought is legible and that the page stays selected when you lower and raise the wrist.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Wrist-vitals.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Wrist-vitals.webp" alt="Vitals">Vitals</a><a href="../../Verification/Step-02/Views/Wrist-log.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Wrist-log.webp" alt="Personal log">Personal log</a></div></article>
+<article id="checks">
+<small>09 &nbsp; / &nbsp; VERIFICATION</small><h2>Playtest and remaining issues</h2>
+<p>The wrist and log update passed 197/197 route checks and 107/107 dial checks. The shutdown heading measured 11.1 px at wake. Check the register for the package under review and the latest lens test results.</p>
+<div class="media"><a href="../../Verification/Step-02/Views/Lens-water-flat.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Lens-water-flat.webp" alt="Water · flat reference">Water · flat reference</a><a href="../../Verification/Step-02/Views/Lens-water-curved.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Lens-water-curved.webp" alt="Water · curved lens">Water · curved lens</a><a href="../../Verification/Step-02/Views/Lens-wrist-curved.webp" target="_blank" rel="noopener"><img src="../../Verification/Step-02/Views/Lens-wrist-curved.webp" alt="Wrist through the lens">Wrist through the lens</a></div>
+<div class="media"><a href="../../Verification/Step-02/Views/Visor-after-sizes.webp"><img src="../../Verification/Step-02/Views/Visor-after-sizes.webp" alt="Thermometer after window resize">Visor after changing window size</a></div>
+</article>
+<footer>EUROPA / 02 &nbsp; · &nbsp; Revision 3 · awaiting playtest &nbsp; <a href="#">Back to top ↑</a></footer></main></body></html>
+

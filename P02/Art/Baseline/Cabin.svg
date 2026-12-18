@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" width="900" height="700">
+<title>ER 07 cabin sightlines. Plan from above. One metre equals 100 pixels.</title>
+<defs>
+ <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse" x="250" y="230"><path d="M50 0H0V50" fill="none" stroke="#233640"/></pattern>
+ <pattern id="glass" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10 10 0" stroke="#437c86"/></pattern>
+</defs>
+<rect width="900" height="700" fill="#0c161c"/>
+<g font-family="monospace" fill="#d7e4e6">
+ <text x="36" y="38" font-size="19" letter-spacing="2">ER 07   /   CABIN SIGHTLINES</text>
+ <text x="864" y="38" text-anchor="end" fill="#f7bf71">P02    01 / A</text>
+ <rect x="125" y="80" width="250" height="550" fill="url(#grid)" stroke="#75919c" stroke-width="3"/>
+ <path d="M250 488 194 130H306Z" fill="#75f292" opacity=".09"/>
+ <path d="M250 488 194 130H306Z" fill="none" stroke="#77ce91" stroke-dasharray="5 6"/>
+ <path d="M125 179v128m0 35v153m250-316v128m0 35v153" stroke="#72d8eb" stroke-width="7"/>
+ <rect x="125" y="338" width="75" height="107" fill="url(#glass)" stroke="#72d8eb"/>
+ <rect x="200" y="180" width="100" height="100" fill="#121e22" stroke="#ffb35a" stroke-width="4"/>
+ <path d="M250 180V280" stroke="#ffb35a"/>
+ <rect x="194" y="105" width="112" height="25" fill="#1e4538" stroke="#77ce91"/>
+ <g stroke="#f0b764" fill="#392f22"><rect x="130" y="512" width="39" height="86"/><rect x="331" y="512" width="39" height="86"/></g>
+ <circle cx="250" cy="488" r="8" fill="#77ce91"/><circle cx="250" cy="326" r="5" fill="#dae9ed"/>
+ <path d="M250 475V343m-7 10 7-10 7 10" stroke="#77ce91" fill="none" stroke-width="2"/>
+ <g text-anchor="middle" font-size="14"><text x="250" y="73">+Y</text><text x="250" y="122">01</text>
+ <text x="250" y="234" stroke="#121e22" stroke-width="6" paint-order="stroke">02</text><text x="162" y="395">03</text>
+ <text x="272" y="493">04</text><text x="149" y="560">05</text><text x="350" y="560">06</text></g>
+ <path d="M125 650v10m0-5h100m0-5v10" stroke="#d7e4e6"/><text x="235" y="660">1 m</text>
+ <g font-size="16" fill="#f7bf71">
+ <text x="448" y="103">01   FORWARD SERVICE FACE</text>
+ <text x="448" y="190">02   HATCH AND APPROACH</text>
+ <text x="448" y="277">03   FLOOR PORT</text>
+ <text x="448" y="364">04   START</text>
+ <text x="448" y="451">05   PORT LOCKER</text>
+ <text x="448" y="538">06   STARBOARD BAY</text>
+ </g>
+ <g font-size="14">
+ <text x="448" y="129">Proposed clock above the filter.</text><text x="448" y="149">Green wedge marks the sightline to test.</text>
+ <text x="448" y="216">Deck origin (0, 0). Keep a 1 m opening.</text><text x="448" y="236">Standing mark (0, −0.96).</text>
+ <text x="448" y="303">Keep the 0.75 × 1.07 m pane clear.</text><text x="448" y="323">Blue edges mark upright windows.</text>
+ <text x="448" y="390">Feet at (0, −2.58). Face forward.</text><text x="448" y="410">No obstruction along the centerline.</text>
+ <text x="448" y="477">Proposed emergency supplies.</text><text x="448" y="497">Check the door from the starting mark.</text>
+ <text x="448" y="564">Proposed recessed fabrication station.</text><text x="448" y="584">Confirm tray travel and hand clearance.</text>
+ <text x="448" y="655" fill="#92aeb7">PLAN STUDY   /   RUNTIME FIT PENDING</text>
+ </g>
+</g></svg>
