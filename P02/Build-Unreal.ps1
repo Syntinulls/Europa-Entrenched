@@ -16,6 +16,7 @@ $kept = Join-Path $PSScriptRoot 'Art\Carryover'     # approved art from Prototyp
 $cabin = Join-Path $PSScriptRoot 'Art\Cabin'        # Step 02
 $third = Join-Path $cabin 'Revision3'              # what the director's feedback changed: the pod, seven screens and the clock's warning
 $gear = Join-Path $PSScriptRoot 'Art\Equipment'    # Step 03: the stores, the scanner, the tool clips, the inventory's pictures and five cues
+$trip = Join-Path $PSScriptRoot 'Art\Expedition'   # Step 04: ores, loose ice, the seams of the route, the plates of the screens and three cues
 $dest = Join-Path $PSScriptRoot "Builds\$Archive"
 if (!(Test-Path $editor)) {throw "Unreal Engine 5.9 is not at $Engine. Name its folder with -Engine"}
 
@@ -25,10 +26,11 @@ $before = [IO.File]::ReadAllBytes($ini)
 trap {[IO.File]::WriteAllBytes($ini, $before); break}
 
 # The files a manifest lists, by full path. Those it still lists but nothing imports any more are named in $except and not looked for.
-function Get-Listed($part, $like, $from = $kept, $name = 'Import.csv', $except = '') {
+# The list of Step 04 heads its first column File, the earlier ones Asset.
+function Get-Listed($part, $like, $from = $kept, $name = 'Import.csv', $except = '', $column = 'Asset') {
     $list = Join-Path $from "$part\$name"
     Get-Item $list
-    Import-Csv $list | Where-Object {$_.Asset -like $like -and $_.Asset -notlike $except} | ForEach-Object {Get-Item (Join-Path $from "$part\$($_.Asset)")}
+    Import-Csv $list | Where-Object {$_.$column -like $like -and $_.$column -notlike $except} | ForEach-Object {Get-Item (Join-Path $from "$part\$($_.$column)")}
 }
 function Get-Newest($files) {($files | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime}
 
@@ -44,10 +46,11 @@ if ($Step -in 'All','Sound') {
         @('Candidates.csv','Audio\Helmet-Low.wav','Audio\Helmet-Critical.wav','Audio\Helmet-Depleted.wav' | ForEach-Object {Get-Item (Join-Path $kept "P01-Step3\$_")}) +
         @(Get-Listed 'Audio' '*' $cabin 'Cues.csv' 'Cues/Relay-*') + (Get-Item (Join-Path $cabin 'Import.csv')) +   # the two relays are retired
         @('Import.csv','Audio\Shutdown-Warning.wav' | ForEach-Object {Get-Item (Join-Path $third $_)}) +
-        @(Get-Listed '.' 'Audio/*.wav' $gear)
+        @(Get-Listed '.' 'Audio/*.wav' $gear) +
+        @(Get-Listed '.' 'Audio/*.wav' $trip -column File)
     if ($Step -eq 'Sound' -or !$made -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
-        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
+        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }
 }
 if ($Step -in 'All','Art') {
@@ -60,7 +63,9 @@ if ($Step -in 'All','Art') {
         @(Get-Listed '.' '*' $third) +     # all of the newest list, as art.py checks all of it
         @('Import.csv','Faces\Hatch.png','Layers\Fabricator.png','Type\PanelMeter.png','Layers\Tube.png','Layers\TrendUp.png','Layers\TrendDown.png' | ForEach-Object {Get-Item (Join-Path $cabin "TerminalStudies\Delivery\$_")}) +
         @(Get-Listed '.' '*' $gear) +      # the whole list here too, with the two lists beside it and any picture added to the keys
-        @('Handling\Import.csv','Inventory\Textures.csv' | ForEach-Object {Get-Item (Join-Path $gear $_)}) + @(Get-ChildItem (Join-Path $gear 'Inventory\Keys\*.png'))
+        @('Handling\Import.csv','Inventory\Textures.csv' | ForEach-Object {Get-Item (Join-Path $gear $_)}) + @(Get-ChildItem (Join-Path $gear 'Inventory\Keys\*.png')) +
+        @(Get-Listed '.' '*' $trip -column File) +    # and all of this list, as art.py checks all of it
+        (Get-Item (Join-Path $trip 'Gather\Gather.glb'))   # the raised pickup clip, delivered after the list
     if ($Step -eq 'Art' -or !$there -or !(Test-Path $done) -or (Get-Item $done).LastWriteTime -lt (Get-Newest $files)) {
         Remove-Item $done -ErrorAction SilentlyContinue
         & $editor $project -run=pythonscript "-script=$art" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash

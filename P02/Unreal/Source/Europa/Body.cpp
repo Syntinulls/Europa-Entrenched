@@ -301,6 +301,11 @@ bool UReturnBody::Glass(FVector (&Corners)[4]) const
     return true;
 }
 
+FVector UReturnBody::Handle() const
+{
+    return Grip ? Grip->Bounds.Origin : GetComponentLocation();
+}
+
 FVector UReturnBody::Where(const TCHAR* Joint,bool bSuit) const
 {
     const int32 i=Bound.IndexOfByKey(Names.IndexOfByKey(Joint));

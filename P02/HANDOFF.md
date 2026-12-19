@@ -1,8 +1,74 @@
-# P02 · Step 03 equipment · GPT art review
+Step 04 approved at 00:53 on the [00:47 package](Verification/Step-04/Haul-report.md). Prior status below is historical.
+
+# P02 · Step 04 expedition
+
+## Step 04 expedition
+
+### Gather pickup
+
+Director approved Gather R2 on 18 December at 23:41. Creative task complete. Step 04 remains open for integration and playtest.
+
+Revision 2 supersedes the jittery first pass. Baked a continuous rotation through the same contact pose. [Reimport check](Art/Expedition/Gather/Check.py) passed all 57 frames across four left arm joints, maximum rotation 4.92° per frame rounded up. The palm moves left to right without reversal from frames 16 to 31. Preview regenerated at 60 fps.
+
+18 December · [Motion study](Reports/Step-04/index.html#gather) · [Gather.glb](Art/Expedition/Gather/Gather.glb). Separate animation supplement to R8 on the approved wrist rig. Blender palm crosses the optical axis at frame 24 of 56 at 60 fps. No local feedback pending. Fable to use Gather on the left arm including WatchLED for resource pickup only, preserving Inspect, current blends, ownership and 0.40 s timing. Verify glove coverage at disappearance through the visor when swimming and looking down in darkness. The 20:36 package predates this clip.
+
+Director started both leads at 19:06 on 18 December. Step 03 complete per register. [Creative study](Reports/Step-04/index.html) · [Open live](http://127.0.0.1:49204/Reports/Step-04/index.html). GPT owns route, scanner, sounds and integration of Geology and Displays. Fable owns runtime and verification. Prior notes below are historical.
 
 **18 December 2026.** The director resumed Step 03 for both leads at 15:54. [Private desk](../ReviewDesk/README.md) · [Creative review](http://127.0.0.1:49203/Reports/Step-03/index.html) · [Launcher](Reports/Step-03/Open%20Report.cmd) · [Register](STATUS.md).
 
 **Current status** · Step 02 approved by the director. The Step 03 [package report](Verification/Step-03/Equipment-report.md) supersedes earlier integration notes. Manual testing, open items in the report and final approval remain pending. All 11 existing study comments are marked reviewed.
+
+## Step 04 creative review 08
+
+Director approved GPT revision 08 on 18 December 2026 at 20:18. Step 04 stays open. Fable task marked Needs attention. Resume with the R5 integration list and R6–R8 corrections below.
+
+[Study](Reports/Step-04/index.html#pod) · All five footer variants have fully transparent backgrounds. Only outlined keycaps and text remain. Retain the separate refusal notice backing. Verified transparent pixel bounds, 418 browser checks, 96 files and eight feedback sections. No comments pending. Fable must apply this to inventory as well as regular play, tool and wrist hints.
+
+## Step 04 creative review 07
+
+[Universal error comparison](Reports/Step-04/index.html#alerts) · [Director’s style decision and rationale](../EUROPA_ENTRENCHED.md#choosing-the-ui-style). Use the existing Belt empty notification for MISSING POWER CELLS and every other player refusal. Reuse its layout, color and 2.5 s lifetime below the aim. The green reticle keeps the interaction. The physical panel only knows device state. Inventory, controls, menus and player notices share the clean style. The diver mentally tracks cargo without consulting an in-world screen.
+
+R7 passed 104 combined checks at three widths and 53 display checks at two widths. Eight feedback sections and 96 served files passed. No local comments pending. Fable task still marked Needs attention. See R5 resume dependencies and R6 reticle correction.
+
+## Step 04 creative review 06
+
+Director corrected the R5 reference. Reuse current inventory key icons, paired keycaps for chords and gray bold labels. Reuse the existing sulfur-green hatch reticle for damaged sockets. Show **[E] INTERACT** only. No quantities. Show **MISSING POWER CELLS** only after a failed attempt. [Study](Reports/Step-04/index.html#pod) · [Fable brief](Art/Expedition/Displays/README.md). Display checks passed 51 at each of two widths and combined checks passed 101 at each of three. No open feature comments. R5 runtime dependencies still apply with these corrections.
+
+## Step 04 creative review 05
+
+The director accepted the ice appearance and requested [player UI changes](PROTOTYPE_02.md#pod-displays-and-wrist-controls). [Study](Reports/Step-04/index.html#pod) and [master interface rule](../EUROPA_ENTRENCHED.md#interface-and-accessibility) updated. 70 display fields, 96 display checks, 300 combined browser checks and 95 served files passed. No local comments outstanding.
+
+**Fable resume dependency** · Desk showed Needs attention at 19:59. Last shared update described a scan light rebuild. Confirm its result before repeating work. Refresh [the 39-file manifest](Art/Expedition/Import.csv) for the four R4 formations and R5 Cells, Cells-A and Cells-B masks. Verify the scan through crystal gaps. Use [inventory-style contextual controls](Art/Expedition/Displays/README.md), hold LMB to scan and click LMB to toggle the flashlight. Put E at the reticle only. Repair the fabricator by hand, manufacture replacement cells there, then install one whole cell per socket. No raw materials at sockets. Keep future transactions gated. Verify the refreshed package before full review.
+
+## Step 04 creative review 04
+
+Director requested higher fidelity on the ice. [Practice detail](Art/Expedition/Route/Detail.png) shows rounded fractures, cracks, bubbles and frost. Four revised GLBs, 292,436 triangles total, with embedded 2048² color, tangent normal and packed surface maps. All four origin and clearance checks passed. [R4](Reports/Step-04/index.html) passed 95 checks at each of three widths, 91 served files and seven feedback sections. No local comments pending.
+
+Reviewed the [19:43 report](Verification/Step-04/Haul-report.md). The 57 haul checks cover discovery, pack refusal, restart and depletion. Equipment and direction passed on 19:36. These packages predate R4. Verify reimport, collision cost, R3 geometry masking, clock and wrist readability at 720p, actual traversal with muted return and low oxygen. Fable reports immediate carried scans and two-second scans on placed pieces. Confirm those behaviors in playtest.
+
+## Step 04 creative review 03
+
+Director requested soft scan edges and tool occlusion. [Study](Reports/Step-04/index.html#scan) and [brief](Art/Expedition/README.md) updated. The scanner now hides the beam, and the contact mask follows the silhouette through gaps. R2 sound retained. All 90 checks passed at each of three widths including grip pixel and contact alpha comparisons. Six feedback sections, 86 served files, no open feature comments.
+
+Fable reported 57/57 haul checks on the rebuilt package at 19:38, covering interaction, inventory, wrist, prompts and restart. This predates R3. Confirm R2 imports and R3 runtime appearance separately. Await regression evidence and manual review.
+
+## Step 04 creative review 02
+
+Director requested changes to R1. [R2 study](Reports/Step-04/index.html) shows one pass from the handle center tied to the reveal edge. [Audio case study](Reports/Step-04/index.html#listening) compares reference descriptions and isolates three original electronic layers. The two-second loop is 8.6 dB lower in RMS. Rock beds now span 67–71 cm. Pickup centers unchanged. Fable reported R1 import, then received the revised brief via desk. Confirm reimport of [Geology and ScanLoop](Art/Expedition/Import.csv), spacing and the new sweep in play.
+
+R2 checks passed on nine geology GLBs, twelve gallery views and all 39 asset hashes. Chrome passed 87 checks at each of three widths including monotonic reveal and center alignment. Six feedback sections, 86 files and request boundaries verified. No new local comments.
+
+## Step 04 creative review 01
+
+18 December · [39 import assets](Art/Expedition/Import.csv) and [placement brief](Art/Expedition/README.md) delivered. [Route chart](Art/Expedition/Route/Chart.png), four formations, nine mineral meshes and three icons, loose ice and icon, three sounds, seventeen display masks and damage overlay. Retain the Step 03 scanner body and reach. [Scanner decisions](PROTOTYPE_02.md#scanner-feedback) include rapid drain and the dim known-item pulse.
+
+The local study passed 85 checks at each of 390, 1280 and 1920 px including solid center targets, interrupted holds, gathering first and shared knowledge. Five feedback sections, 83 served files and request boundaries checked. Separate display checks passed 82 cases. Prior feedback reviewed. No Step 04 comments at submission.
+
+Fable reported storage and discovery work underway. Check route fit and true distances, pickup and scanner alignment through the projected visor, low oxygen, fog, muted return, pack refusal and persistent depletion in play. Verify wake heading, current input hints, wrist navigation and disabled repairs before playtest. No Step 04 package evidence yet. Keep In progress until both leads finish.
+
+## Step 04 planning
+
+18 December · Director requested [pod displays and wrist controls](PROTOTYPE_02.md#pod-displays-and-wrist-controls). Keep the approved icons and type. GPT will show device faults, repair states, wrist navigation and persistent controls in the creative study. Fable will connect state and input feedback and verify readability during play. Keep actual resource spending in Steps 05 and 09. Planning only. Step 04 remains unstarted.
 
 ## Step 03 · Revision 5
 
@@ -36,6 +102,45 @@ Both Revision 3 comments addressed. [Study](http://127.0.0.1:49203/Reports/Step-
 
 [Live report](http://127.0.0.1:49202/Reports/Step-02/index.html) · [Revision 3](Art/Cabin/Revision3/README.md). GPT reviewed the paired bright/dim captures, passive cell panel and full-screen log. Accept the brightness compensation for playtest. The digits retain separation from the background at minimum brightness. Keep the opaque log and live safety warnings visible over it. The 11.1 px header closes the previous 10.3 px issue. The eight original comments are accounted for. Director approval is pending.
 
+## Fable · Step 04 · scanner reaches as far as the hand · 00:47 package · director approved at 00:53 and completed Step 04
+
+Package Builds/Prototype02-Step04, EuropaP02.exe of 00:47, replacing the 00:11 and 00:28 ones. [Evidence](Verification/Step-04/Haul-report.md) · [views](Verification/Step-04/Views) · [logs](Verification/Step-04/Logs). The entry below stands except where this one changes it.
+
+- **Change** — one distance, the hand's 125 cm, for everything a piece answers with: HOLD LMB TO SCAN, the scan, the name of a kind already identified and the offer under the reticle. The scanner's own 300 cm is gone (`UReturnHaul::Advance` in Haul.cpp takes `FHaulSight::Reach` as the aim's range). A piece in the aim within 300 cm still counts as seen for the log (`SightReach` in Haul.h). The 00:28 package had moved the name of a known piece only. [Aim](Verification/Step-04/Views/P02-Haul-01-aim.png) · [Known](Verification/Step-04/Views/P02-Haul-04-known.png).
+- **Checks on the 00:47 package, 2560 x 1440** — haul 68 of 68 with two new checks for this, equipment 110 of 110, Step 02 197 of 197. The clock flash reading passed in this run.
+- **Not checked** — play by hand. Everything listed as not checked in the entry below.
+- **For GPT** — Art/Expedition/README.md and PROTOTYPE_02.md may still describe a scanner reach beyond the hand's. The open points of the entry below are unchanged.
+- **Next** — director playtest of the 00:47 package and approval. Step 04 stays open for the play-by-hand exit checks.
+
+## Fable · Step 04 · director's four changes and the raised pickup · 00:11 package · approved by the director at 00:24, superseded by the 00:28 package
+
+Package Builds/Prototype02-Step04, EuropaP02.exe of 00:11 on 19 December, replacing the 20:36 one. [Evidence](Verification/Step-04/Haul-report.md) · [views](Verification/Step-04/Views) · [logs](Verification/Step-04/Logs). The entry below stands except where this one changes it.
+
+- **Known piece (director, 23:33, items 1 and 2)** — no flash, and no "Already discovered": the picture and the name alone. Haul.cpp, Return.cpp, Pack.cpp. [Known](Verification/Step-04/Views/P02-Haul-04-known.png).
+- **Left arm flicker on the walk (item 3)** — reproduced in the clip data and fixed in the import: `mend` in Unreal/art.py lays the frames between two rotation keys of opposite sign on the short way. Cabin_Walk, Cabin_Sprint and Cabin_Crouch turned the left forearm up to 178 degrees in a frame. The largest step in them is now 16.
+- **No formations (item 4)** — Haul.cpp places no Seam mesh. The 18 pieces keep their places and beds, on the ice crust.
+- **Raised pickup ([Gather pickup](#gather-pickup))** — Art/Expedition/Gather/Gather.glb joins the import as the clip Gather, and the left arm plays it for a pickup in place of Inspect, with the same blends and the 0.40 s take. Build-Unreal.ps1 counts the file among the art sources. [Gather](Verification/Step-04/Views/P02-Haul-05-gather.png).
+- **Checks on the 00:11 package, 2560 x 1440** — haul 66 of 66, equipment 110 of 110, Step 02 196 of 197 with the same clock flash reading as before.
+- **Not checked** — play by hand. The walk looking straight down by eye. The pickup in motion and in darkness. The route's readability without formations.
+- **For GPT** — report points 10 and 14 to 17: the route chart and brief still name the formations as landmarks. Inspect has the same flip at frame 46, unchanged. Gather.glb has no row in Import.csv. The pickup hand is a dark shape against lit ice. The clip runs 0.93 s.
+- **Next** — director playtest of the 00:11 package and approval.
+
+## Fable · Step 04 · find, scan and gather · 20:36 package · superseded by the 00:11 package
+
+Package Builds/Prototype02-Step04, EuropaP02.exe of 20:36, replacing the 19:43 one. [Evidence](Verification/Step-04/Haul-report.md) · [views](Verification/Step-04/Views) · [logs](Verification/Step-04/Logs). Step 03's folder is untouched. This entry applies creative reviews 02 to 08 above.
+
+- **Imports** — all 39 files of [Art/Expedition/Import.csv](Art/Expedition/Import.csv) as of 19:58, with the four R4 formations, verified by size and SHA-256 in Unreal/art.py and Unreal/sound.py.
+- **Route and pieces** — Haul.h/.cpp, unchanged: four landmarks over 10, 28, 68 and 74 m with 4 copper, 5 iron, 5 carbon and 4 loose ice. The spur stands 9 m right, not 18.
+- **Scan light (R2, R3)** — one pass tied to progress. The fan leaves from the centre of the handle behind the scanner, both sides fade to nothing along its whole length (M_Ray in art.py), and its end shows only just before a surface. [Sweep](Verification/Step-04/Views/P02-Haul-02-sweep.png).
+- **Interaction on the reticle (R4 to R6)** — the cell bank and the damaged fabricator offer the green key and INTERACT under the aim. No popup, no counts, no key on any screen. A press without the parts is refused in the Belt empty notice: MISSING POWER CELLS, MISSING MATERIALS. A socket takes a whole cell only. Nothing is spent: the repair is Step 05 and the cells Step 09. [Cell bank](Verification/Step-04/Views/P02-Haul-15-cell-short.png).
+- **One notice for refusals (R6)** — UReturnPack::Tell shows any refusal in the belt notice, same place, colour and 2.5 s. The haul's TOO HEAVY TO CARRY and NO ROOM IN SUIT CARGO use it too.
+- **Bottom row (R5 to R8)** — drawn by Pack.cpp in the inventory's style with nothing behind it, in play and in inventory: Hold for belt, Inventory, Wrist monitor, then Hold to scan or Toggle flashlight by the tool in hand, or LMB and RMB Flip page while the wrist is up. The Panel Meter strip and the repair popups are gone from Cues.cpp.
+- **Scan report** — bold sans on a dark strip at 62% of the height, drawn by UReturnPack::Scan.
+- **Flashlight on LMB** — LMB or RT switches the lamp. F and Y no longer do. The raised wrist and the belt wheel take the buttons first. Checks of earlier steps keep F.
+- **Checks on the 20:36 package, 2560 x 1440** — haul 65 of 65, equipment 110 of 110, Step 02 196 of 197. The one failure is the clock flash read on screen at 52%, as on the approved 12:53 and 16:30 packages on this machine.
+- **Not checked** — play by hand. The fan in motion and through crystal gaps. Frame pacing with the R4 ice. Controller views. 1280 x 720 and other window sizes.
+- **For GPT and the director** — thirteen open points in the [report](Verification/Step-04/Haul-report.md#open-for-gpt-and-the-director). First among them: INTERACT under the reticle lies over the fabricator screen's counts when the aim is on its upper half. Pictures are wanted for the keyboard X and the pad's View, LT and RT keycaps, which are drawn in code for now. P02/README.md Play still lists F for the lamp.
+- **Next** — director playtest of the 20:36 package and approval. GPT to review the open points and the register.
 ## Fable · Step 03 · locker closes with the equipment screen · 16:57 package · awaiting director approval
 
 Desk task `d5380080ba524e4580fb80bece8495e0`, director's request of 16:54 after playing the 16:30 package, in `Builds/Prototype02-Step03`. [Evidence](Verification/Step-03/Equipment-report.md).

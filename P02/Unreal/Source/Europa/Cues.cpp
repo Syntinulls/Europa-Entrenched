@@ -4,7 +4,9 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "GlobalRenderResources.h"
 #include "TextureResource.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -119,7 +121,7 @@ void UReturnCues::Trace()
 void UReturnCues::Prompt()
 {
     const FVector2D Aim(OfferWide/2,OfferAim);
-    static const TCHAR* Verbs[]={TEXT(""),TEXT("INSPECT"),TEXT("ENTER POD"),TEXT("EXIT POD"),TEXT("OPEN"),TEXT("CLOSE")};
+    static const TCHAR* Verbs[]={TEXT(""),TEXT("INSPECT"),TEXT("ENTER POD"),TEXT("EXIT POD"),TEXT("OPEN"),TEXT("CLOSE"),TEXT("GATHER"),TEXT("INTERACT")};
     const TCHAR* Verb=Verbs[int32(Offer)];
     const float Key=26, Gap=9, Em=16, Long=FCString::Strlen(Verb)*Em*.6f;   // Plex Mono is .6 em wide
     const FVector2D Cap(Aim.X-(Key+Gap+Long)/2+Key/2,Aim.Y+OfferRow+Key/2), Word(Cap.X+Key/2+Gap,Cap.Y+5.6);

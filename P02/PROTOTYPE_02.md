@@ -65,6 +65,27 @@ Follow the underside of the ice, identify materials and return with the first ha
 - **Fable delivers** authored placements, targeting, scanner use on a source or carried item, shared discovery knowledge, quiet hand gathering during movement and reliable local depletion. Reserve space before taking a fragment. Handle interruption, lost focus and repeated input. The scanner reveals identity. Ordinary gathering supplies raw matter. Neither grants a research design.
 - **Pass when** a player can make the required haul with starter gear and without regrowth, floor access or a fabricated tool. Test collecting before scanning, leaving a source behind, revisiting a depleted seam and approaching with a full pack. Check material recognition in fog, at low oxygen and with audio muted. Return using the trace before the lamps appear.
 
+#### Scanner feedback
+
+Director direction, 18 December. Hold LMB on an unknown target for about two seconds on small pieces and up to four on large sources. Show progress and drain it quickly on release. Project a single bright cyan sweep from the center of the handle, locking the line to the advancing hologram edge for the full scan. Keep the cyan visible over the quieter teal work light. Reveal translucent holographic detail across the surface. Use soft high electronic pulses. Embed deposits in medium rock beds beneath the ice. Flash the whole item once on completion, sound confirmation and show **SCAN COMPLETE** with its icon and name. A known type gets one dim flash and **ALREADY DISCOVERED** with its name on acquisition. No hold or duplicate discovery. See the [creative study](Reports/Step-04/index.html#scan).
+
+#### Pod displays and wrist controls
+
+Before the first dive, let players read the fault, its consequence and the next action at the device. Keep the approved icons and fonts. GPT supplies the revised faces, physical damage cues, prompts and bottom control strip in the Step 04 study. Fable connects the displays to device states, inventory and active bindings.
+
+| Where | What the player sees and can do |
+| --- | --- |
+| Shutdown clock | **POWER FAILURE IMMINENT** above the countdown. **POWER CELLS FAILING** explains why. Label the time **SHUTDOWN IN**. Keep the timer on the pod. |
+| Cell bank | **POWER CELLS · DAMAGED** and **REPLACE POWER CELL**. Repair the fabricator, manufacture replacement cells, then install one whole cell per damaged socket. Raw materials cannot repair a cell directly. Reuse the existing sulfur-green hatch reticle with **[E] INTERACT** only. Omit quantities. After a failed attempt with no cell show **MISSING POWER CELLS** through the shared Belt empty notification. Keep the green interaction prompt separate. Show **POWER STABLE** only after both installations. |
+| Fabricator | Make the damage visible even from a distance with a cracked casing around the service panel. Show **FABRICATOR · DAMAGED · OFFLINE** and **Repair by hand to enable crafting** above the existing material costs. Clear the fault when operational. |
+| Filter and climate panels | Identify each system and its own fault. Explain that failed filtration prevents oxygen refills. Keep climate status informational. |
+| Wrist | Mark **VITALS 1/2** and **LOG 2/2**. Show the other page by name on each face. Either LMB or RMB flips between them. |
+| Bottom of screen | Use the current inventory’s outlined keycaps and gray action labels across all views. Keep the background fully transparent. Show hold X for Belt, Tab for Inventory and Q for Wrist monitor during play. Show **[LMB] Hold to scan** or **[LMB] Toggle flashlight** for the active tool. Replace tool actions with **[LMB] / [RMB] Flip page** on the wrist. Inventory shows its own controls in the same row. Keep oxygen alerts clear. |
+
+Keep all interaction keys on the player reticle. Physical screens explain device state without keyboard prompts. Follow the [interface rule](../EUROPA_ENTRENCHED.md#interface-and-accessibility).
+
+**Step 04 checks.** With sound muted and no coaching, a new player can explain the countdown, identify both damaged devices and their requirements, find the log and return with either mouse button. Check the bottom strip in the cabin, in water, in inventory and on both wrist pages. Preview short, ready and repaired states in the study. In play, never offer an enabled action before it works. Verify live fabricator repair in Step 05 and cell installation in Step 09 under the [first-hour rules](FIRST_HOUR.md).
+
 ### 05 · Repair the fabricator and make a useful part
 
 Use hand-collected materials to restore fabrication, refine resources and assemble the first component.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 / Pod instruments</title>
+<link rel="stylesheet" href="gallery.css">
+<h2>Service panel and cell bank</h2>
+<p>Repair the fabricator by hand, manufacture whole replacement cells there, then replace each failed cell. The separate reticle views below the panels preview interactions for Steps 05 and 09. Press E in the cell reticle view or use the buttons to test an attempt. Results appear after interaction only.</p>
+<nav id="states"></nav>
+<div id="rig">
+<div><div id="housing"><img id="fab" alt="Fabricator"><img id="damage" src="Damage.png" alt="Split casing"></div><button id="svcTitle">Interact with fabricator</button><img id="service" alt="Manual repair"></div>
+<div><img id="clock" alt="Shutdown clock"><img id="cells" alt="Power cells and climate"><button id="cellTitle">Interact with cell</button><img id="cell" alt="Targeted socket"></div>
+</div>
+<h2>Oxygen filter</h2>
+<nav id="filters"></nav>
+<img id="filterFace" alt="Filtration status">
+<br><h2>Bottom controls and wrist pages</h2>
+<p>Raise the wrist with Q. Left or right click the raised display to turn the page. Press Q again to lower it. Water shows an oxygen alert. Scanner and flashlight each add the relevant LMB action. Inventory uses its own actions in the same footer.</p>
+<button id="attempt">Try cell interaction · E</button> <button id="beltError">Compare empty belt</button><nav id="views"></nav>
+<div id="scene">
+<img id="bg" alt="Cabin" src="Cabin.webp">
+<span id="warning" hidden>O2 LOW</span>
+<img id="aim" hidden src="Preview/Cell-Craft.png" alt="Interact with cell"><img id="strip" alt="Hold X for belt, Tab for inventory, Q for wrist monitor">
+<button hidden id="wristTarget" aria-label="Flip page"></button>
+</div>
+<details open><summary>All artwork · select a face or its white mask for full size</summary>
+<div id="catalog"></div></details>
+<script src="gallery.js"></script>
+</html>

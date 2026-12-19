@@ -43,7 +43,7 @@ namespace
     {
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip");
+        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip") && From!=TEXT("haul");
     }
 }
 
@@ -131,8 +131,10 @@ void AReturnController::BeginPlay()
     Bind(Fast,EKeys::Gamepad_RightShoulder);
     Bind(Use,EKeys::E);
     Bind(Use,EKeys::Gamepad_FaceButton_Left);
-    Bind(Lamp,EKeys::F);
-    Bind(Lamp,EKeys::Gamepad_FaceButton_Top);
+    // Step 04 (director, 18 December): the left button, or the right trigger, is the use of whatever tool the hand holds. It switches the
+    // lamp as it holds the scanner's sweep. The checks of earlier steps keep F and Y.
+    Bind(Lamp,bEarlier?EKeys::F:EKeys::LeftMouseButton);
+    Bind(Lamp,bEarlier?EKeys::Gamepad_FaceButton_Top:EKeys::Gamepad_RightTrigger);
     Bind(Wrist,EKeys::Q);
     Bind(Wrist,EKeys::Gamepad_LeftShoulder);
     // Director, 18 December: Tab opens the equipment screen, X holds the belt's wheel, Q stays the wrist. The test readout moves to F1.
@@ -460,6 +462,34 @@ void AReturnDiver::BuildStand()
         Set(*(FString(Name)+TEXT("_Solid")),false,true);
     }
     Stone=Set(TEXT("Loose_Silicate"),true,true,P02::Mineral);
+    if (!bEarlier)
+    {
+        // Step 04. The landmarks hang from the ice that is now in place, and the fragments sit in it.
+        Haul=NewObject<UReturnHaul>(this);
+        Haul->Begin(GetWorld());
+        // The cell bank can be aimed at now. It tells what a repair needs and answers nothing until cells exist (Step 09).
+        Parts[int32(EPodPart::Cells)]=CellsFace->Bounds.GetBox()+Cells[0]->Bounds.GetBox()+Cells[1]->Bounds.GetBox();
+        // The fabricator's casing is damaged around its screen: GPT's overlay, 72.2 x 40.8 cm about the screen's middle, its aperture clear
+        // (Art/Expedition/Displays/README.md, Fabricator). It lies just proud of the screen, facing the cabin, until the machine is repaired.
+        if (auto* Torn=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/P02/Art/M_Damage.M_Damage")))
+        {
+            const FBox Face=FabricatorFace->Bounds.GetBox();
+            const FVector Half=Face.GetExtent(), Mid=Face.GetCenter();
+            FVector Out=Half.X<Half.Y ? FVector(1,0,0) : FVector(0,1,0);
+            if ((FVector(-150,0,Mid.Z)-Mid|Out)<0) Out=-Out;
+            const FVector Right=FVector::CrossProduct(FVector::UpVector,-Out), Up=FVector::UpVector, At=Mid+Out*(FMath::Min(Half.X,Half.Y)+.4);
+            AActor* Holder=GetWorld()->SpawnActor<AActor>();
+            Scar=NewObject<UProceduralMeshComponent>(Holder);
+            Holder->SetRootComponent(Scar);
+            Scar->SetCollisionProfileName(TEXT("NoCollision"));
+            Scar->SetCastShadow(false);
+            Scar->RegisterComponent();
+            Scar->CreateMeshSection(0,{At-Right*36.1+Up*20.4,At+Right*36.1+Up*20.4,At+Right*36.1-Up*20.4,At-Right*36.1-Up*20.4},{0,1,2,0,2,3},{Out,Out,Out,Out},
+                {FVector2D(0,0),FVector2D(1,0),FVector2D(1,1),FVector2D(0,1)},TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+            Scar->SetMaterial(0,Torn);
+        }
+        else UE_LOG(LogTemp,Error,TEXT("P02 art  missing M_Damage. Run Build-Unreal.ps1 -Step Art"));
+    }
 
     Body->Build();
     Sole=P02::StandEye+Body->Ankle(Body->Sample(TEXT("Cabin_Crouch"),0));
@@ -504,11 +534,12 @@ void AReturnDiver::BuildStand()
     }
     Visor->ShowOnlyComponents.Add(Silt[1]);
     Dials=NewObject<UReturnDials>(this);
+    Dials->bPaged=!bEarlier;
     Dials->Begin();
     Cues=NewObject<UReturnCues>(this);
     Cues->Begin();
     Panels=NewObject<UReturnPanels>(this);
-    Panels->Begin({ExitFace.Get(),FilterFace.Get(),ClockFace.Get(),FabricatorFace.Get(),CellsFace.Get()});
+    Panels->Begin({ExitFace.Get(),FilterFace.Get(),ClockFace.Get(),FabricatorFace.Get(),CellsFace.Get()},!bEarlier);
     Pack=NewObject<UReturnPack>(this);
     Pack->Begin();
     if (Body->Monitor)
@@ -596,6 +627,8 @@ void AReturnDiver::ResetTrial()
     Stores.Reset(bEarlier || Trial!=EReturnTrial::Standard);
     Pack->Hide();
     Pack->Wheel=0;
+    if (Haul) Haul->Restart();
+    Grasp=-1;
     Shown=Tool();
     HandClip=nullptr;
     bLampOn=true;
@@ -819,8 +852,9 @@ EPodPart AReturnDiver::Station() const
     EPodPart Best=EPodPart::None;
     double Least=FilterReach+1;
     // The cell bank is not among them. It only reports until cells can be installed (Step 09), and whatever stands behind it cannot be reached through it.
-    for (EPodPart Part:{EPodPart::Filter,EPodPart::Fabricator,EPodPart::Locker})
+    for (EPodPart Part:{EPodPart::Filter,EPodPart::Fabricator,EPodPart::Locker,EPodPart::Cells})
     {
+        if (Part==EPodPart::Cells && bEarlier) continue;
         FBox Box=Parts[int32(Part)];
         if (Part==EPodPart::Locker && bOpen) Box+=Door->Bounds.GetBox();   // open, both the shelves and the lowered door close it
         const double Far=Facing(Box,FilterReach);
@@ -844,14 +878,17 @@ float AReturnDiver::ClockShare(float Seen)
 void AReturnDiver::PromptRow() const
 {
     // As the prompt is drawn, with the view of this very frame. Worked out in the tick it would trail a turning view by one.
-    Cues->Row=Cues->bLit ? Beside((Aimed==EPodPart::Filter?FilterFace:FabricatorFace)->Bounds.GetBox()) : FVector2D(0,UReturnCues::OfferRow+13);
+    // INTERACT stays under the aim at the cell bank and the fabricator, where the hatch and the locker have theirs (director, 18 December),
+    // on its dark bed. The filter's INSPECT, and the fabricator's in the checks of earlier steps, stand clear of the screen as approved.
+    const bool bClear=Cues->bLit && (Aimed==EPodPart::Filter || (Aimed==EPodPart::Fabricator && bEarlier));
+    Cues->Row=bClear ? Beside((Aimed==EPodPart::Filter?FilterFace:FabricatorFace)->Bounds.GetBox()) : FVector2D(0,UReturnCues::OfferRow+13);
 }
 
 FVector2D AReturnDiver::Beside(const FBox& Face) const
 {
     // The key and its word for a lit screen, in pixels of the 720 line frame from the aim: 12 clear of the screen as it is seen, below it if
     // there is room, else above, else on a free side (Art/Cabin/README.md, 4). Under the aim as everywhere else when the screen fills the view.
-    const FVector2D Under(0,UReturnCues::OfferRow+13), Half(61,15);   // the row with its dark bed
+    const FVector2D Under(0,UReturnCues::OfferRow+13), Half(66,15);   // the row with its dark bed, as long as INTERACT
     const APlayerController* PC=Cast<APlayerController>(GetController());
     FVector2D Size(1280,720);
     if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
@@ -906,6 +943,28 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
             Sound->Machine(bOpen?TEXT("Locker_Open"):TEXT("Locker_Close"),Door->Bounds.Origin,false);   // once, as it starts. Its end stop is in the cue
             UE_LOG(LogTemp,Display,TEXT("P02 pod  locker %s at %s"),bOpen?TEXT("opened"):TEXT("closed"),*Pod.Clock());
         }
+    }
+    else if ((Hit&BUse) && Seal<=0 && Aimed==EPodPart::Cells)
+    {
+        // Step 04: the bank says REPLACE POWER CELL, and a socket takes a whole cell and nothing else (director, 18 December). None can be
+        // made yet, so the press is refused in the game's own notice and nothing changes. The fabricator makes them, Step 09 installs.
+        Sound->Cue(TEXT("Item_Blocked"));
+        Pack->Tell(TEXT("MISSING POWER CELLS"));
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  cell refused at %s: no power cell carried"),*Pod.Clock());
+    }
+    else if ((Hit&BUse) && Seal<=0 && Aimed==EPodPart::Fabricator && !bEarlier && !Pod.bFabricating)
+    {
+        // Step 04: the damaged fabricator is repaired by hand, with what its own screen counts. Short of that the press is refused the same
+        // way. With everything carried it still only stalls: the repair itself is Step 05, and nothing is spent before it works.
+        const bool bShort=Pod.Copper<2 || Pod.Iron<1;
+        Pod.Learn(Aimed);
+        if (bShort) { Sound->Cue(TEXT("Item_Blocked")); Pack->Tell(TEXT("MISSING MATERIALS")); }
+        if (Elapsed>=Failed[int32(Aimed)])
+        {
+            Failed[int32(Aimed)]=Elapsed+FaultEvery;
+            Sound->Machine(TEXT("Fabricator_Stall"),P02::FabricatorAt,true);
+        }
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator repair refused at %s: %d of 2 copper, %d of 1 iron%s"),*Pod.Clock(),Pod.Copper,Pod.Iron,bShort?TEXT(""):TEXT(", repair not built before Step 05"));
     }
     else if ((Hit&BUse) && Seal<=0 && Aimed!=EPodPart::None && Answered==EPodPart::None)
     {
@@ -1057,6 +1116,15 @@ void AReturnDiver::Embody(float Dt)
     {
         const float Whole=Body->Length(TEXT("Inspect")), W=FMath::Min3(Inspect/.08f,(Whole-Inspect)/.14f,1.f);
         UReturnBody::Blend(Pose,Body->Sample(TEXT("Inspect"),Inspect),W,Body->Left|Body->Right);
+        Lifted=FMath::Max(Lifted,double(W));
+    }
+    if (Grasp>=0)
+    {
+        // Step 04: the same reach with the left hand alone, so the scanner and its light stay on the fragment (Art/Expedition/README.md).
+        // The raised sweep across the middle of the view is its clip (director, 18 December, 23:35). A package without it reaches as before.
+        const TCHAR* Clip=Body->Length(TEXT("Gather"))>0 ? TEXT("Gather") : TEXT("Inspect");
+        const float Whole=Body->Length(Clip), W=FMath::Clamp(FMath::Min(Grasp/.08f,(Whole-Grasp)/.14f),0.f,1.f);
+        UReturnBody::Blend(Pose,Body->Sample(Clip,Grasp),W,Body->Left);
         Lifted=FMath::Max(Lifted,double(W));
     }
     // Step 03: taking, swapping and stowing a tool, on the right arm alone (Art/Equipment/Handling). The clip shows the change and never decides it.
@@ -1239,6 +1307,62 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
     Swimmer->Load=float(FMath::Clamp((Stores.Load()-Swimmer->LoadFree)/FMath::Max(FReturnStores::SuitKg-Swimmer->LoadFree,.1f),0.f,1.f));
 }
 
+// ---------------------------------------------------------------------------------------------- the haul
+
+void AReturnDiver::Gather(AReturnController* PC,uint32 Hit,float Dt)
+{
+    if (!Haul) return;
+    // The aim itself selects, as at the hatch: hands and sway play no part. The scanner's line leaves from where its light does.
+    FHaulSight See;
+    See.Eye=EyeAt();
+    See.Aim=Aim.Vector();
+    See.Up=FRotator(Aim.Pitch,Aim.Yaw,0).RotateVector(FVector::UpVector);
+    See.Emitter=Body->Handle();   // the centre of the handle (director, 18 December). The tool is drawn over the world, so the fan leaves from behind it
+    See.bFree=Ended<0 && Place==EReturnPlace::Water && !Pack->Busy() && !bWristUp && Raise<=0 && Inspect<0;
+    See.bScanner=Shown==2 && !HandClip;
+    See.bHold=PC->Down(EKeys::LeftMouseButton) || PC->Down(EKeys::Gamepad_RightTrigger);
+    See.bUse=(Hit&BUse) && !bTarget && !bMineral;
+    See.Reach=Reach;
+    Haul->Advance(Dt,See,Stores);
+
+    // One cue for each thing that happened, and the loop for as long as the sweep fills. Nothing sounds for a kind already known.
+    Sound->Hum(Haul->bActive,Dt);
+    if (Haul->bDone) Sound->Cue(TEXT("Scan_Complete"));
+    if (Haul->bTook) Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain);
+    if (Haul->bDenied)
+    {
+        Sound->Cue(TEXT("Item_Blocked"));
+        Pack->Tell(Haul->Say==EHaulSay::TooHeavy ? TEXT("TOO HEAVY TO CARRY") : TEXT("NO ROOM IN SUIT CARGO"));   // the game's one notice for a refusal
+    }
+    if (Haul->bBegan) Grasp=0;
+    if (Grasp>=0 && (Grasp+=Dt)>=Body->Length(Body->Length(TEXT("Gather"))>0 ? TEXT("Gather") : TEXT("Inspect"))) Grasp=-1;
+    if (const int32 Told=Pack->Scanned; Told!=Identified)
+    {
+        Identified=Told;
+        Sound->Cue(TEXT("Scan_Complete"));
+        UE_LOG(LogTemp,Display,TEXT("P02 haul  a carried sample was scanned in the equipment screen, %d so far"),Told);
+    }
+
+    // What the pod and the log go by: only what the diver really carries, and whether a seam has been seen at all.
+    Pod.Copper=Stores.Count(EOre::Copper);
+    Pod.Iron=Stores.Count(EOre::Iron);
+    Pod.bSeam=Haul->bSeen || Haul->Taken>0;
+    if (Scar && Scar->IsVisible()==Pod.bFabricating) Scar->SetVisibility(!Pod.bFabricating);
+
+    Cues->Readout=Ended<0 && !Pack->Busy() && !bWristUp && Haul->Say<EHaulSay::NoRoom ? int32(Haul->Say) : 0;   // a refusal is the notice's to tell
+    Cues->Filled=Haul->Progress;
+    if (Haul->Say==EHaulSay::Complete || Haul->Say==EHaulSay::Known)
+    {
+        const FString Name=UReturnHaul::Named(Stores,Haul->SaidOf);
+        if (Name!=Cues->Sample || !Cues->SampleIcon)
+        {
+            Cues->Sample=Name;
+            const TCHAR* Icon=FReturnStores::OreIcon(Haul->SaidOf);
+            Cues->SampleIcon=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/P02/Art/%s.%s"),Icon,Icon));
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- frame
 
 void AReturnDiver::Tick(float Dt)
@@ -1268,11 +1392,12 @@ void AReturnDiver::Tick(float Dt)
     // The belt's wheel takes the pointer alone, so a swap can be made while moving. A key held through either is no new press afterwards.
     const bool bScreen=Pack->bOpen, bWheel=Pack->Wheel==1;
     if (bScreen) { Now&=BDetail; Hit&=BDetail; }
-    else if (bWheel) { Now&=~uint32(BQuit|BBack|BForth); Hit&=~uint32(BQuit|BBack|BForth); }
+    else if (bWheel) { Now&=~uint32(BQuit|BBack|BForth|BLamp); Hit&=~uint32(BQuit|BBack|BForth|BLamp); }
     if (Hit&BTrial) Trial=EReturnTrial((int32(Trial)+1)%4);
     if (Hit&(BRestart|BTrial)) ResetTrial();
     if (Hit&BDetail) bDetail=!bDetail;
-    if ((Hit&BLamp) && !bAway && (bEarlier || Shown==1))
+    // The raised wrist has the buttons for its pages, so the lamp keeps its state there (director, 18 December).
+    if ((Hit&BLamp) && !bAway && (bEarlier || (Shown==1 && !HandClip && !bWristUp)))
     {
         Beam->ToggleVisibility();
         bLampOn=Beam->IsVisible();
@@ -1394,6 +1519,7 @@ void AReturnDiver::Tick(float Dt)
     bTarget=!bOut && Open<=0 && (Targeting() || Facing(ExitFace->Bounds.GetBox(),ExitReach)>=0);
     bMineral=!bOut && !bTarget && Touching();
     Tend(PC,Real);
+    Gather(PC,Hit,Real);
     Attend(Hit,Real);
     if (Inspect>=0 && (Inspect+=Dt)>=Body->Length(TEXT("Inspect"))) Inspect=-1;
     Open=FMath::Clamp(Open+(Place==EReturnPlace::Hatch?Dt:-Dt),0.f,(Track.Num()-1)/60.f);
@@ -1433,7 +1559,7 @@ void AReturnDiver::Tick(float Dt)
     if (!bWristToggle || bEarlier) bWristUp=(Now&BWrist)!=0;
     else if (Hit&BWrist) bWristUp=!bWristUp;
     Raise=FMath::FInterpConstantTo(Raise,bWristUp?1.f:0.f,Dt,1/FMath::Max(bWristUp?WristUp:WristDown,.02f));
-    const double Calm=(Comfort==0?1.:Comfort==1?SwayReduced:0.)*((Raise>.5f||bTarget||bMineral||Aimed!=EPodPart::None||Inspect>=0)?SwayClose:1.);
+    const double Calm=(Comfort==0?1.:Comfort==1?SwayReduced:0.)*((Raise>.5f||bTarget||bMineral||Aimed!=EPodPart::None||Inspect>=0||(Haul && Haul->Aimed>=0))?SwayClose:1.);
     const FVector2D Want(-SwayYaw*FMath::Tanh(LookRate.X*SwayGain/SwayYaw),-SwayPitch*FMath::Tanh(LookRate.Y*SwayGain*.5/SwayPitch));
     Sway=FMath::Lerp(Sway,Want*Calm,1-FMath::Exp(-Dt/.09));
     const double Up=Risen();
@@ -1556,11 +1682,26 @@ void AReturnDiver::Tick(float Dt)
         const FVector Home=Heard.Pod-Heard.Ear;
         // In the pod the prompt waits until the visor is out of the way. It goes once a station has answered.
         const bool bFree=Ended<0 && Inspect<0 && !Pack->Busy(), bWet=bFree && Place==EReturnPlace::Water, bDry=bFree && Place==EReturnPlace::Cabin && Seal<=0;
-        Cues->bLit=bDry && (Aimed==EPodPart::Filter || Aimed==EPodPart::Fabricator);
+        // Step 04 (director, 18 December): the damaged fabricator and the cell bank are used like everything else, with the key at the
+        // aim and INTERACT beside it. Nothing of what is carried or missing is said there: a refusal comes after the press. The filter
+        // is asked as before, and a working fabricator offers nothing until it has something to make (Step 05).
+        const bool bRepair=!bEarlier && bDry && (Aimed==EPodPart::Cells || (Aimed==EPodPart::Fabricator && !Pod.bFabricating));
+        const bool bGather=Haul && bWet && !bTarget && Haul->bNear && Haul->Reaching<0;
+        Cues->bStrip=!bEarlier && Ended<0;
+        Cues->bFlip=bWristUp;
+        Cues->KeyScan=PC->bGamepad?TEXT("RT"):TEXT("LMB");
+        Pack->bFoot=Cues->bStrip;
+        Pack->bFootWrist=bWristUp;
+        Pack->FootTool=HandClip ? 0 : Shown;
+        Pack->FootBelt=PC->BeltKey.ToString();
+        Pack->FootPack=PC->PackKey.ToString();
+        Cues->bLit=bDry && (Aimed==EPodPart::Filter || Aimed==EPodPart::Fabricator || Aimed==EPodPart::Cells);
         Cues->Read(float(FMath::RadiansToDegrees(FMath::Atan2(Home.Y,Home.X))-Aim.Yaw),Since,
             bWet && bTarget ? EReturnOffer::Enter : bDry && bTarget ? EReturnOffer::Exit
             : bDry && Aimed==EPodPart::Locker ? (Slid!=(bOpen?1.f:0.f) ? EReturnOffer::None : bOpen ? EReturnOffer::Close : EReturnOffer::Open)
-            : (bWet && bMineral) || (bDry && Aimed!=EPodPart::None && Answered==EPodPart::None) ? EReturnOffer::Inspect : EReturnOffer::None,PC->bGamepad);
+            : bGather ? EReturnOffer::Gather
+            : bRepair ? EReturnOffer::Interact
+            : (bWet && bMineral) || (bDry && Aimed!=EPodPart::None && Answered==EPodPart::None && (bEarlier || Aimed==EPodPart::Filter)) ? EReturnOffer::Inspect : EReturnOffer::None,PC->bGamepad);
     }
     Cloud(Dt);
     if (bRoute) Route(Real);
@@ -1696,13 +1837,27 @@ void AReturnHUD::DrawHUD()
     if (D->Seal>0)
     {
         // The visor carries its instruments, so they arrive and leave with the glass (D44).
-        D->Dials->Glass(Canvas,Drop,*D->Visor);
+        // Step 04: they stand above the control strip, which keeps the bottom of the screen.
+        D->Dials->Glass(Canvas,Drop-(D->Cues->bStrip ? FMath::RoundToFloat(UReturnCues::StripHigh*Unit) : 0.f),*D->Visor);
     }
     D->PromptRow();
     D->Cues->Glass(Canvas,D->Seal>0?Drop:0,D->Seal>0?D->Visor.Get():nullptr);
     // Step 03: the equipment screen and the belt's wheel lie over the visor's instruments and the pod's trace (director, 18 December). The
     // screen's own header carries the place, the tank and what the instruments warn of.
-    if (!D->bEarlier) D->Pack->Draw(Canvas,D->Stores,D->Scene);
+    if (!D->bEarlier)
+    {
+        // Step 04: the controls along the bottom are the screen's own row, in play as when it is open, and what the scanner reports is
+        // told in the same style (director, 18 December).
+        D->Pack->Foot=0;
+        D->Pack->Draw(Canvas,D->Stores,D->Scene);
+        if (const int32 Say=D->Cues->Readout; Say && !D->Pack->bOpen)
+        {
+            // A piece already known is named with its picture and no heading (director, 18 December, 23:33).
+            static const TCHAR* Heads[]={TEXT(""),TEXT(""),TEXT("SCANNING"),TEXT("SCAN COMPLETE"),TEXT("")};
+            const FString Head=Say==1 ? FString::Printf(TEXT("HOLD %s TO SCAN"),*D->Cues->KeyScan) : FString(Heads[FMath::Clamp(Say,0,4)]);
+            D->Pack->Scan(Canvas,Head,Say<=2?D->Cues->Filled:-1.f,D->Cues->SampleIcon,D->Cues->Sample);
+        }
+    }
     if (D->Ended>=0)
     {
         DrawRect(FLinearColor(0,0,0,FMath::Clamp(D->Ended/1.2f,0.f,1.f)),0,0,Size.X,Size.Y);
@@ -1738,6 +1893,12 @@ void AReturnHUD::DrawHUD()
                 S.Load(),FReturnStores::SuitKg,D->Swimmer->Load*100,Named(S.Held()),Named(S.At(EStore::Belt,0,0)),Named(S.At(EStore::Belt,1,0)),
                 S.Items[S.WornTank()].Litres,S.Spare()>=0?S.Items[S.Spare()].Litres:0.f,S.Spare()>=0?FReturnStores::Named(S.Items[S.Spare()].In):TEXT("none"),S.Mass(EStore::Locker),D->Pack->Placed,D->Pack->Blocked));
         }
+        if (const UReturnHaul* Hauled=D->Haul)
+            Lines.Add(FString::Printf(TEXT("haul  aim %d%s   sweep %.0f%%   scans %d  notices %d  taken %d  refused %d  broken off %d   known Cu %d Fe %d C %d ice %d   carried Cu %d Fe %d C %d ice %d   in the ice Cu %d Fe %d C %d ice %d"),
+                Hauled->Aimed,Hauled->bNear?TEXT(" in reach"):TEXT(""),Hauled->Progress*100,Hauled->Scans,Hauled->Notices,Hauled->Taken,Hauled->Refused,Hauled->Broken,
+                D->Stores.Known[0],D->Stores.Known[1],D->Stores.Known[2],D->Stores.Known[3],
+                D->Stores.Count(EOre::Copper),D->Stores.Count(EOre::Iron),D->Stores.Count(EOre::Carbon),D->Stores.Count(EOre::Ice),
+                Hauled->Left(EOre::Copper),Hauled->Left(EOre::Iron),Hauled->Left(EOre::Carbon),Hauled->Left(EOre::Ice)));
         Lines.Add(FString::Printf(TEXT("hatch %.1f m   level %+.1f m   sway %s %+.1f   roll %s   wrist %s   breath %.1f s   %s"),
             FVector::Dist(At,FVector(P02::HatchMid.X,P02::HatchMid.Y,P02::Keel))/100.,At.Z/100.,Comforts[D->Comfort],D->Sway.X,Rolls[D->Roll],
             D->bWristToggle?TEXT("toggle"):TEXT("hold"),D->Sound->Cycle,bPad?TEXT("controller"):TEXT("keyboard")));

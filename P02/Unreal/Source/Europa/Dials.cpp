@@ -46,6 +46,7 @@ void UReturnDials::Begin()
     Tube=Picture(TEXT("Layer_Tube"));
     Up=Picture(TEXT("Layer_TrendUp"));
     Down=Picture(TEXT("Layer_TrendDown"));
+    if (bPaged) { Head[0]=Picture(TEXT("Plate_Vitals")); Head[1]=Picture(TEXT("Plate_Log")); }
 }
 
 // The tank's own state, in water and in cabin air alike. The filter's belongs to the pod (hatch impact delivery).
@@ -96,7 +97,7 @@ void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
     if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
     const float Want=FMath::Clamp(float(Size.Y)/720.f,.5f,3.f)*Dial::CornerFine;
     const FIntPoint Fit(FMath::RoundToInt(Dial::CornerSize.X*Want),FMath::RoundToInt(Dial::CornerSize.Y*Want));
-    const FString Now=FString::Printf(TEXT("%s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf,*Heading,*Lines);
+    const FString Now=FString::Printf(TEXT("%s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf+(bPaged?10:0),*Heading,*Lines);
     if (Now==Said) return;
     // A picture drawn in the frame its sheet changes size comes out at the old scale (the window was made larger: the tube's dark inside
     // stood twice too large beside the thermometer). So the marks are drawn again in the next frame, and the tube's inside never changes size.
@@ -199,6 +200,22 @@ float UReturnDials::Step(const FString& Words)
 // strengths of the selected terminals, until an approved plate for it exists.
 void UReturnDials::Notes(UCanvas* To)
 {
+    if (bPaged)
+    {
+        // GPT's Log page, in the pixels of its 1280 x 720 surface (Fields.csv, Log): the entry's title, its lines, and below them whatever
+        // the instruments warn of, so no alert is lost by turning the page.
+        Meter(To,Heading,FVector2D(78,182),64,FMath::Min(60.16f,1020.f/FMath::Max(Heading.Len(),1)),0,Dial::Lit);
+        TArray<FString> Told;
+        Lines.ParseIntoArray(Told,TEXT("\n"));
+        int32 Longest=1;
+        for (const FString& R:Told) Longest=FMath::Max(Longest,R.Len());
+        const float Wide=FMath::Min(29.14f,1110.f/Longest);
+        for (int32 i=0;i<Told.Num();i++) Meter(To,Told[i],FVector2D(80,319+60*i),31,Wide,0,Dial::Plain);
+        float X=80;
+        if (Stage) { Meter(To,Fault(),FVector2D(X,600),40,37.6f,0,Dial::Lit*Pulse,Stage>=2); X+=Fault().Len()*37.6f+50; }
+        if (bCold||bHot) Meter(To,Heat(),FVector2D(X,600),40,37.6f,0,Dial::Lit);
+        return;
+    }
     Meter(To,TEXT("LOG"),FVector2D(54,50),40,37.6f,0,Dial::Plain,true);
     Meter(To,FString::Printf(TEXT("%d/%d"),Leaf+1,Leaves),FVector2D(906,50),40,37.6f,1,Dial::Dim);
     Meter(To,Heading,FVector2D(54,152),64,FMath::Min(60.16f,Dial::LogWide/FMath::Max(Heading.Len(),1)),0,Dial::Lit);
@@ -219,7 +236,21 @@ void UReturnDials::Wrist()
     Scale=Dial::FaceFine/3;
     Origin=FVector2D::ZeroVector;
     Zoom=1;
-    if (Leaf==1) Notes(To);
+    if (bPaged)
+    {
+        // Step 04. GPT's surface is 1280 x 720, the screen 960 x 576: it is shown whole at three quarters, 18 units clear above and below.
+        // The header is the plate's own. The approved instrument stands below it where the study fits it, at 217,110 and 845 wide.
+        Origin=FVector2D(0,18);
+        Zoom=.75f;
+        Plate(To,Head[Leaf==1?1:0]);
+        if (Leaf==1) Notes(To);
+        else
+        {
+            Origin+=FVector2D(217,110)*Zoom;
+            Zoom*=845/960.f;
+        }
+    }
+    if (Leaf==1) { if (!bPaged) Notes(To); }
     else
     {
         Tank(FVector2D(292,257),FVector2D(236,202),17,55);

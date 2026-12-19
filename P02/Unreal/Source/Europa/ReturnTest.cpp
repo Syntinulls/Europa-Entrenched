@@ -342,6 +342,11 @@ struct FReturnRoute
     // Step 3 of Prototype 02 (-ReturnFrom=equip): the rules of the stores asked directly, then the equipment screen, the belt, the hand, the tanks
     // and a loaded swim through the real keys.
     void Equip();
+    // Step 4 of Prototype 02 (-ReturnFrom=haul): the authored pieces, the held scan and its drain, the shared knowledge, the hand with its
+    // reserved place, refusals, depletion, the strip, the wrist's headers and the repairs stated in the pod.
+    void Haul();
+    float SweepWas=0;
+    int32 ItemsWas=0;
     int32 Swaps=0;                          // tank exchanges seen, so the one thing that may raise the connected volume is not taken for a refill
     int32 PlacedWas=0, BlockWas=0, GrantWas=0, RefuseWas=0, CancelWas=0, ResetsWas=0;
     double Course[2][3]={{0,0,0},{0,0,0}};  // light and heavy: cm swum, litres breathed, the most effort
@@ -4801,7 +4806,7 @@ void FReturnRoute::Equip()
         Shot(TEXT("S3-swap-frame17"));
     });
     Wait(.5f);
-    Do([this]{ Shot(TEXT("S3-scanner")); Tap(EKeys::F); });
+    Do([this]{ Shot(TEXT("S3-scanner")); Tap(EKeys::LeftMouseButton); });
     Wait(.6f);
     Do([this]{ Check(!D->Beam->IsVisible() && D->HandClip==nullptr,TEXT("without the lamp in the hand its switch does nothing")); Key(FKey(PC->BeltKey),true); });
     Run(.25f,[this](float){ Mouse.X+=3; });
@@ -5056,7 +5061,7 @@ void FReturnRoute::Equip()
     // What was left behind is missed: without the lamp there is no beam out there, and the fins beat by the free-hand clips.
     Do([this]{ D->Stores.Stow(D->Stores.Find(TEXT("Lamp"))); });   // test setup: the lamp put away, as if it had never been taken up
     Wait(.8f);
-    Do([this]{ D->Afloat(FVector(1500,0,-600),0); Put(FVector(1500,0,-600),0,0); LastOxygen=-1; Tap(EKeys::F); });
+    Do([this]{ D->Afloat(FVector(1500,0,-600),0); Put(FVector(1500,0,-600),0,0); LastOxygen=-1; Tap(EKeys::LeftMouseButton); });
     Wait(1);
     Do([this]
     {
@@ -5127,7 +5132,7 @@ void FReturnRoute::Equip()
             FString::Printf(TEXT("the scanner in the hand lights its own small light and not the lamp: it reaches %.0f cm where the lamp reaches %.0f"),D->ScanBeam->AttenuationRadius,D->Beam->AttenuationRadius));
         Check(D->Fill->Intensity>0 && D->Fill->Intensity<D->FillWet,FString::Printf(TEXT("and the arm that holds it is lit a little, %.0f against the lamp's %.0f"),D->Fill->Intensity,D->FillWet));
         Shot(TEXT("S3-scanner-light-near"));
-        Tap(EKeys::F);
+        Tap(EKeys::LeftMouseButton);
     });
     Wait(.3f);
     Gauge(1);
@@ -5155,6 +5160,333 @@ void FReturnRoute::Equip()
     Wait(.3f);
 }
 
+void FReturnRoute::Haul()
+{
+    const auto Piece=[this](int32 i) -> const FHaulPiece& { return D->Haul->Pieces[i]; };
+    // Test setup: afloat below a piece and a little short of it, within the hand's reach.
+    const auto Below=[this,Piece](int32 i){ Put(Piece(i).At+FVector(-62,0,-62)-FVector(0,0,P02::SwimEye),0,40); };
+    const auto Aimed=[this,Piece](int32 i,float Limit=3){ Until(TEXT("aim at the piece"),Limit,[this,Piece,i]{ return FaceAt(Piece(i).At) && D->Haul->Aimed==i; }); Wait(.15f); };
+    const auto Hold=[this](bool bDown){ Do([this,bDown]{ Key(EKeys::LeftMouseButton,bDown); }); };
+    const int32 Cu=0, Fe=1, Ice=2, RidgeCu=6, RidgeFe=7;
+
+    Do([this,Piece]
+    {
+        Waking();
+        Float(Piece(0).At+FVector(-62,0,-70),0,40,V()->TankLitres);
+        D->Time=12;
+        FReturnStores& S=D->Stores;
+        // Test setup: the scanner in the hand and the lamp on the belt, as a diver who packed at the locker.
+        S.Take(S.Find(TEXT("Scanner")),true);
+        S.Move(S.Find(TEXT("Lamp")),EStore::Belt,0,0,true);
+        const UReturnHaul* H=D->Haul;
+        bool bSeated=true, bApart=true;
+        for (int32 i=0;i<H->Pieces.Num();i++)
+        {
+            bSeated&=H->Pieces[i].Loose.IsValid() && H->Pieces[i].Loose->IsVisible() && H->Pieces[i].At.Z>-450 && (H->Pieces[i].Kind==EOre::Ice || H->Pieces[i].Bed.IsValid());
+            for (int32 k=0;k<i;k++) bApart&=FVector::Dist(H->Pieces[i].At,H->Pieces[k].At)>=30;
+        }
+        Check(H->Pieces.Num()==18 && H->Left(EOre::Copper)==4 && H->Left(EOre::Iron)==5 && H->Left(EOre::Carbon)==5 && H->Left(EOre::Ice)==4,
+            FString::Printf(TEXT("authored placements: %d pieces, %d copper, %d iron, %d carbon and %d ice in the ice"),H->Pieces.Num(),H->Left(EOre::Copper),H->Left(EOre::Iron),H->Left(EOre::Carbon),H->Left(EOre::Ice)));
+        Check(bSeated && bApart,TEXT("every piece sits on ice that was found over its place, in its pocket, apart from the others"));
+        Check(!S.Known[0] && !S.Known[1] && !S.Known[2] && !S.Known[3] && S.Items.Num()==FReturnStores::Fixed,TEXT("a new trial knows no kind and carries no sample"));
+    });
+    Until(TEXT("the scanner comes to hand"),3,[this]{ return D->Shown==2 && !D->HandClip; });
+    // Test setup: first from beyond the hand's reach, about 2 m off. The scanner reaches no farther than the hand (director, 19 December).
+    Do([this,Piece,Cu]{ Put(Piece(Cu).At+FVector(-140,0,-140)-FVector(0,0,P02::SwimEye),0,40); });
+    Run(.8f,[this,Piece,Cu](float){ FaceAt(Piece(Cu).At); });
+    Hold(true);
+    Run(.6f,[this,Piece,Cu](float){ FaceAt(Piece(Cu).At); });
+    Do([this]{ Check(D->Haul->Aimed<0 && !D->Haul->bNear && D->Haul->bSeen && D->Haul->Progress==0 && D->Haul->Scanning<0 && D->Cues->Readout==0 && D->Cues->Offer!=EReturnOffer::Gather && D->Sound->Heard(TEXT("Scan_Loop"))==0,
+        TEXT("an unknown piece beyond the hand's reach: no scan prompt, the held key scans nothing, and nothing is offered")); });
+    Hold(false);
+    Do([this,Below,Cu]{ Below(Cu); });
+    Aimed(Cu);
+    Do([this]
+    {
+        Check(D->Haul->bNear && D->Cues->Offer==EReturnOffer::Gather,TEXT("targeting: the fragment in the aim, within reach, is offered to the hand"));
+        Check(D->Cues->Readout==int32(EHaulSay::Hold) && D->Cues->bStrip && !D->Cues->bFlip && D->Pack->bFoot && D->Pack->FootTool==2 && !D->Pack->bFootWrist,TEXT("with the scanner held the screen says how to scan, and the controls along the bottom name the hold and no page"));
+        Shot(TEXT("Haul-01-aim"));
+    });
+    Wait(.3f);
+
+    // The held scan: it fills while held, drains quickly when let go or when the aim leaves, and names the kind only when it is whole.
+    Hold(true);
+    Wait(.9f);
+    Do([this]
+    {
+        SweepWas=D->Haul->Progress;
+        Check(SweepWas>.3f && SweepWas<.6f && D->Haul->Scanning==0 && D->Cues->Readout==int32(EHaulSay::Scanning) && D->Sound->Heard(TEXT("Scan_Loop"))==1 && D->Haul->Scans==0,
+            FString::Printf(TEXT("held for 0.9 s the sweep stands at %.0f%% of its two seconds, the loop sounds and nothing is named yet"),SweepWas*100));
+        Shot(TEXT("Haul-02-sweep"));
+    });
+    Wait(.3f);
+    Hold(false);
+    Wait(.2f);
+    Do([this]{ Check(D->Haul->Progress<SweepWas && D->Haul->Progress>0,FString::Printf(TEXT("let go, it drains: %.0f%% after 0.2 s"),D->Haul->Progress*100)); });
+    Wait(.7f);
+    Do([this]{ Check(D->Haul->Progress==0 && D->Haul->Scanning<0 && D->Haul->Scans==0 && !D->Stores.Known[0],TEXT("an early release ends with nothing scanned and nothing known")); });
+    Hold(true);
+    Wait(.8f);
+    Run(.9f,[this](float){ Face(70,40); });
+    Do([this]{ Check(D->Haul->Progress==0 && D->Haul->Scans==0 && D->Haul->Aimed<0,TEXT("lost focus: turned away with the key still down, the sweep drains and nothing is scanned")); });
+    Hold(false);
+    Aimed(Cu);
+    Hold(true);
+    Until(TEXT("the scan completes"),3,[this]{ FaceAt(D->Haul->Pieces[0].At); return D->Haul->Scans>0; });
+    Wait(.25f);
+    Do([this]
+    {
+        Check(D->Haul->Scans==1 && D->Stores.Known[0] && !D->Stores.Known[1] && D->Sound->Heard(TEXT("Scan_Complete"))==1 && D->Cues->Readout==int32(EHaulSay::Complete) && D->Cues->Sample==TEXT("COPPER ORE") && D->Cues->SampleIcon,
+            FString::Printf(TEXT("held to the end: one scan, copper known and nothing else, one cue, SCAN COMPLETE over %s"),*D->Cues->Sample));
+        Shot(TEXT("Haul-03-complete"));
+    });
+    Wait(1);
+    Do([this]{ Check(D->Haul->Scans==1 && D->Haul->Progress==0 && D->Sound->Heard(TEXT("Scan_Complete"))==1,TEXT("repeated input: the key held on after the scan starts no second one")); });
+    Hold(false);
+    Run(.6f,[this](float){ Face(70,40); });
+    Wait(2.5f);
+    Aimed(Cu);
+    Hold(true);
+    Wait(.8f);
+    Do([this]
+    {
+        Check(D->Haul->Notices==1 && D->Cues->Readout==int32(EHaulSay::Known) && D->Haul->Progress==0 && D->Haul->Scans==1 && D->Sound->Heard(TEXT("Scan_Complete"))==1 && D->Sound->Heard(TEXT("Scan_Loop"))==3,
+            FString::Printf(TEXT("looked at again: %s is named without a heading, one notice, no sweep, no cue and no second scan"),*D->Cues->Sample));
+        Shot(TEXT("Haul-04-known"));
+    });
+    Wait(.3f);
+    Hold(false);
+
+    // The hand. One press reserves a place and reaches. A second press meanwhile is nothing. The pocket stays behind, empty.
+    Do([this]{ ItemsWas=D->Stores.Items.Num(); LoadWas=D->Stores.Load(); Tap(EKeys::E); });
+    Wait(.12f);
+    Do([this]
+    {
+        Check(D->Haul->Reaching==0 && D->Stores.Items.Num()==ItemsWas+1 && D->Stores.Items.Last().bPending && D->Stores.Count(EOre::Copper)==0 && D->Grasp>=0,TEXT("a press reserves one place in suit cargo and the left hand reaches. Nothing is owned yet"));
+        Tap(EKeys::E);
+    });
+    Wait(.26f);
+    Do([this]{ Check(D->Body->Length(TEXT("Gather"))>0 && D->Grasp>.3f && D->Grasp<.5f,FString::Printf(TEXT("the raised pickup: the Gather clip plays on the left arm, %.2f s in as the fragment is taken"),D->Grasp)); Shot(TEXT("Haul-05-gather")); });
+    Wait(.54f);
+    Do([this,Piece,Cu]
+    {
+        FString Why;
+        Check(D->Haul->Taken==1 && D->Stores.Count(EOre::Copper)==1 && D->Stores.Items.Num()==ItemsWas+1 && !D->Stores.Items.Last().bPending && FMath::IsNearlyEqual(D->Stores.Load(),LoadWas+1) && D->Stores.Sound(Why)
+            && D->Sound->Heard(TEXT("Item_Pickup"))==1 && D->Haul->Refused==0,FString::Printf(TEXT("repeated input: two presses take one fragment of 1 kg, with one quiet cue. %.1f kg carried %s"),D->Stores.Load(),*Why));
+        Check(Piece(Cu).bTaken && !Piece(Cu).Loose->IsVisible() && Piece(Cu).Bed->IsVisible() && D->Haul->Left(EOre::Copper)==3 && D->Haul->Aimed!=Cu,TEXT("local depletion: the fragment is gone, its pocket stays, and the place offers nothing more"));
+        Shot(TEXT("Haul-05-depleted"));
+    });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::E); });
+    Wait(.6f);
+    Do([this]{ Check(D->Haul->Taken==1 && D->Stores.Count(EOre::Copper)==1,TEXT("a press at the empty pocket takes nothing")); });
+
+    // An interrupted reach changes nothing: turned away, and the equipment screen opened.
+    Do([this,Below,Fe]{ Below(Fe); });
+    Aimed(Fe);
+    Do([this]{ ItemsWas=D->Stores.Items.Num(); LoadWas=D->Stores.Load(); Tap(EKeys::E); });
+    Wait(.05f);
+    Run(.7f,[this](float){ Face(110,0); });
+    Do([this,Piece,Fe]{ Check(D->Haul->Broken==1 && D->Haul->Taken==1 && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(Fe).bTaken && Piece(Fe).Loose->IsVisible(),TEXT("interruption: a reach broken off by turning away leaves the fragment in the ice and the place free")); });
+    Aimed(Fe);
+    Do([this]{ Tap(EKeys::E); });
+    Wait(.08f);
+    Do([this]{ Tap(EKeys::Tab); });
+    Wait(.6f);
+    Do([this,Piece,Fe]{ Check(D->Pack->bOpen && D->Haul->Broken==2 && D->Stores.Items.Num()==ItemsWas && !Piece(Fe).bTaken,TEXT("interruption: opening the equipment screen breaks the reach off the same way")); Tap(EKeys::Tab); });
+    Wait(.4f);
+
+    // Collected before scanning: it is carried unnamed, and the scanner names it in the pack. What is known there is known in the ice.
+    Aimed(Fe);
+    Do([this]{ Tap(EKeys::E); });
+    Wait(.8f);
+    Do([this]
+    {
+        const FReturnItem& I=D->Stores.Items.Last();
+        Check(D->Haul->Taken==2 && D->Stores.Count(EOre::Iron)==1 && !D->Stores.Known[1] && FString(D->Stores.Label(I))==TEXT("Unknown") && FString(D->Stores.Full(I))==TEXT("Unidentified sample") && D->Haul->Scans==1,
+            TEXT("collect before scanning: the iron is carried as an unidentified sample and no scan was needed to take it"));
+        Tap(EKeys::Tab);
+    });
+    Wait(.4f);
+    Do([this]{ D->Pack->Cursor=UReturnPack::Of(D->Stores.Items.Last()).GetCenter(); });
+    Wait(.2f);
+    Do([this]{ Shot(TEXT("Haul-06-unknown")); });
+    Wait(.3f);
+    Do([this]{ Key(EKeys::LeftAlt,true); });
+    Wait(.08f);
+    Do([this]{ Key(EKeys::LeftMouseButton,true); });
+    Wait(.12f);
+    Do([this]{ Key(EKeys::LeftMouseButton,false); Key(EKeys::LeftAlt,false); });
+    Wait(.3f);
+    Do([this]
+    {
+        const FReturnItem& I=D->Stores.Items.Last();
+        Check(D->Stores.Known[1] && D->Pack->Scanned==1 && FString(D->Stores.Label(I))==TEXT("Iron") && FString(D->Stores.Full(I))==TEXT("Iron ore") && D->Sound->Heard(TEXT("Scan_Complete"))==2 && D->Haul->Scans==1,
+            TEXT("scanner on a carried item: the sample is named in the pack, with the scan's cue"));
+        Shot(TEXT("Haul-07-named"));
+    });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Tab); });
+    Wait(.4f);
+
+    // Away and back: what was taken stays taken. And the knowledge holds at another landmark.
+    // Test setup: first from beyond the hand's reach, about 2 m off.
+    Do([this,Piece,RidgeFe]{ Put(Piece(RidgeFe).At+FVector(-140,0,-140)-FVector(0,0,P02::SwimEye),0,40); });
+    Run(.9f,[this,Piece,RidgeFe](float){ FaceAt(Piece(RidgeFe).At); });
+    Do([this]{ Check(D->Haul->Aimed<0 && !D->Haul->bNear && D->Haul->Notices==1 && D->Cues->Readout==0 && D->Cues->Offer!=EReturnOffer::Gather,TEXT("a known piece beyond the hand's reach is looked at and is not named: the name comes with the offer to take it")); });
+    Do([this,Below,RidgeFe]{ Below(RidgeFe); });
+    Aimed(RidgeFe);
+    Do([this]
+    {
+        Check(D->Haul->Notices==2 && D->Cues->Readout==int32(EHaulSay::Known) && D->Cues->Sample==TEXT("IRON ORE") && D->Haul->Scans==1,TEXT("shared knowledge: iron named in the pack is named at once at the second group"));
+        // Test setup: the spare tank, the kit, the meals, the water and one more copper in the pack, 13.5 kg carried.
+        FReturnStores& S=D->Stores;
+        for (const TCHAR* Name:{TEXT("Tank"),TEXT("Kit"),TEXT("Meal_1"),TEXT("Meal_2"),TEXT("Meal_3"),TEXT("Water")}) S.Quick(S.Find(Name),true);
+        { int32 Item=-1; S.Reserve(EOre::Copper,Item); S.Keep(Item); }
+        ItemsWas=S.Items.Num(); LoadWas=S.Load(); BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+        Tap(EKeys::E);
+    });
+    Wait(.7f);
+    Do([this,Piece,RidgeFe]
+    {
+        Check(D->Haul->Refused==1 && D->Haul->Say==EHaulSay::TooHeavy && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("TOO HEAVY TO CARRY") && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(RidgeFe).bTaken && D->Haul->Reaching<0
+            && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Sound->Heard(TEXT("Item_Pickup"))==2,
+            FString::Printf(TEXT("a full pack by weight: with %.1f kg carried, 1.5 kg of iron is refused before the hand moves, and said so"),LoadWas));
+        Check(D->Haul->Left(EOre::Iron)==4,TEXT("the refused fragment is still in the ridge"));
+        Shot(TEXT("Haul-08-heavy"));
+    });
+    Wait(.3f);
+    Do([this,Below,Cu]
+    {
+        // Test setup: the tank and that copper to the locker and every free cell filled with carbon, half a kilogram to spare.
+        FReturnStores& S=D->Stores;
+        S.Quick(S.Find(TEXT("Tank")),true);
+        S.Quick(S.Items.Num()-1,true);
+        while (S.Free(EStore::Suit)>0) { int32 Item=-1; if (S.Reserve(EOre::Carbon,Item)!=EDeny::None) break; S.Keep(Item); }
+        ItemsWas=S.Items.Num(); LoadWas=S.Load();
+        Below(Cu);
+    });
+    Do([this,Piece,Cu]{ Check(Piece(Cu).bTaken && !Piece(Cu).Loose->IsVisible(),TEXT("revisited: the depleted pocket is still empty")); });
+    Do([this,Below,Ice]{ Below(Ice); });
+    Aimed(Ice);
+    Wait(2.6f);
+    Do([this]{ Tap(EKeys::E); });
+    Wait(.7f);
+    Do([this,Piece,Ice]
+    {
+        Check(D->Stores.Free(EStore::Suit)==0 && LoadWas<=13.5f+1e-3f && D->Haul->Refused==2 && D->Haul->Say==EHaulSay::NoRoom && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("NO ROOM IN SUIT CARGO") && D->Stores.Items.Num()==ItemsWas && !Piece(Ice).bTaken,
+            FString::Printf(TEXT("a full pack by room: with no cell free at %.1f kg, an ice sample of 0.5 kg is refused before the hand moves"),LoadWas));
+        Shot(TEXT("Haul-09-full"));
+    });
+    Wait(.3f);
+
+    // The wrist under the strip: each page names itself and the other, and the strip adds how to turn it.
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.9f);
+    Do([this]
+    {
+        Check(D->bWristUp && D->Cues->bFlip && D->Cues->bStrip && D->Pack->bFootWrist && D->Dials->bPaged && D->Dials->Leaf==0 && D->Haul->Aimed<0 && D->Cues->Readout!=int32(EHaulSay::Hold),TEXT("wrist raised: the strip adds the page hint, the vitals page is shown and the scanner rests"));
+        Shot(TEXT("Haul-10-vitals"));
+    });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::LeftMouseButton); });
+    Wait(.5f);
+    Do([this]{ Check(D->WristPage==1 && D->Haul->Progress==0,TEXT("the left button turns the page and does not scan while the wrist is up")); Shot(TEXT("Haul-11-log")); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.2f);
+    Do([this]{ Check(D->WristPage==0,TEXT("the right button turns it back")); Tap(EKeys::Q); });
+    Wait(.6f);
+
+    // The left button is the tool's (director, 18 December): it switches the lamp, and the raised wrist takes it for its pages.
+    Do([this]{ Check(D->Stores.Equip(0)==EDeny::None && D->Stores.Held()==D->Stores.Find(TEXT("Lamp")),TEXT("test setup: the lamp comes from the belt into the hand")); });
+    Until(TEXT("the lamp comes to hand"),3,[this]{ return D->Shown==1 && !D->HandClip; });
+    Wait(.3f);
+    Do([this]{ Check(D->Beam->IsVisible() && D->Pack->FootTool==1,TEXT("lamp in hand: it is lit and the controls name its switch")); Shot(TEXT("Haul-17-lamp")); Tap(EKeys::LeftMouseButton); });
+    Wait(.3f);
+    Do([this]{ Check(!D->Beam->IsVisible(),TEXT("the left button switches the lamp off")); Tap(EKeys::F); });
+    Wait(.3f);
+    Do([this]{ Check(!D->Beam->IsVisible(),TEXT("F no longer switches it")); Tap(EKeys::LeftMouseButton); });
+    Wait(.3f);
+    Do([this]{ Check(D->Beam->IsVisible(),TEXT("the left button switches it on again")); Tap(EKeys::Q); });
+    Wait(.9f);
+    Do([this]{ Tap(EKeys::LeftMouseButton); });
+    Wait(.4f);
+    Do([this]{ Check(D->bWristUp && D->WristPage==1 && D->Beam->IsVisible(),TEXT("wrist raised: the left button turns the page and leaves the lamp lit")); Tap(EKeys::RightMouseButton); });
+    Wait(.3f);
+    Do([this]{ Check(D->WristPage==0 && D->Beam->IsVisible(),TEXT("and the right button turns it back")); Tap(EKeys::Q); });
+    Wait(.6f);
+
+    // The pod states its repairs and offers none that does not work.
+    Do([this]
+    {
+        Waking();
+        D->Time=12;
+        Check(D->Haul->Taken==0 && D->Haul->Left(EOre::Copper)==4 && D->Haul->Left(EOre::Iron)==5 && D->Haul->Pieces[0].Loose->IsVisible() && !D->Stores.Known[0] && !D->Stores.Known[1] && D->Stores.Items.Num()==FReturnStores::Fixed,
+            TEXT("restart: every fragment is back in its pocket, nothing is known and nothing gathered is carried"));
+        Put(Spot(EPodPart::Fabricator),0,0);
+    });
+    Until(TEXT("look at the fabricator"),4,[this]{ return FaceAt(Sight(EPodPart::Fabricator)) && D->Aimed==EPodPart::Fabricator; });
+    Wait(.3f);
+    Do([this]
+    {
+        Check(D->Cues->Offer==EReturnOffer::Interact && D->Cues->Row==FVector2D(0,UReturnCues::OfferRow+13) && D->Pack->Said(D->Stores).IsEmpty() && D->Panels->Told[UReturnPanels::Fabricator]==0 && D->Scar && D->Scar->IsVisible(),
+            TEXT("fabricator: INTERACT under the aim and nothing said of what is carried, its own screen counts 0 of 2 and 0 of 1, and the casing shows its damage"));
+        BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+        Tap(EKeys::E);
+    });
+    Wait(.4f);
+    Do([this]
+    {
+        Check(D->Pack->Said(D->Stores)==TEXT("MISSING MATERIALS") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Cues->Offer==EReturnOffer::Interact && !D->Pod.bFabricating,
+            TEXT("pressed with nothing carried: MISSING MATERIALS in the refusal notice, one cue, and INTERACT stays"));
+        Shot(TEXT("Haul-12-service-short"));
+    });
+    Wait(2.6f);
+    Do([this]
+    {
+        // Test setup: two copper and one iron in the pack.
+        FReturnStores& S=D->Stores;
+        for (EOre Kind:{EOre::Copper,EOre::Copper,EOre::Iron}) { int32 Item=-1; S.Reserve(Kind,Item); S.Keep(Item); }
+        Before=D->Sound->Heard(TEXT("Fabricator_Stall"));
+    });
+    Wait(.3f);
+    Do([this]
+    {
+        Check(D->Pod.Copper==2 && D->Pod.Iron==1 && D->Panels->Told[UReturnPanels::Fabricator]==21 && !D->Pod.bFabricating && D->Cues->Offer==EReturnOffer::Interact && D->Pack->Said(D->Stores).IsEmpty(),
+            TEXT("with 2 copper and 1 iron carried the machine's own screen counts them, and the aim still offers INTERACT alone"));
+        Shot(TEXT("Haul-13-service-ready"));
+        Tap(EKeys::E);
+    });
+    Wait(.4f);
+    Do([this]{ Check(!D->Pod.bFabricating && D->Stores.Count(EOre::Copper)==2 && D->Stores.Count(EOre::Iron)==1 && D->Pack->Said(D->Stores).IsEmpty(),TEXT("pressed with everything carried: nothing is repaired, spent or said to be missing (the repair is Step 05)")); Tap(EKeys::Q); });
+    Wait(.8f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.5f);
+    Do([this]{ Check(D->Words.Contains(TEXT("ENOUGH")),FString::Printf(TEXT("the log: %s"),*D->Words.Replace(TEXT("\n"),TEXT(" / ")))); Shot(TEXT("Haul-14-log-enough")); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.2f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.6f);
+    Do([this]{ Put(Spot(EPodPart::Cells),0,0); BlockWas=D->Sound->Heard(TEXT("Item_Blocked")); });
+    Until(TEXT("look at the cell bank"),4,[this]{ return FaceAt(Sight(EPodPart::Cells)) && D->Aimed==EPodPart::Cells; });
+    Wait(.3f);
+    Do([this]{ Check(D->Cues->Offer==EReturnOffer::Interact && D->Cues->Row==FVector2D(0,UReturnCues::OfferRow+13) && D->Pack->Said(D->Stores).IsEmpty(),TEXT("cell bank: INTERACT under the aim, where the hatch has its prompt, and nothing said of cells")); Tap(EKeys::E); });
+    Wait(.4f);
+    Do([this]
+    {
+        Check(D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Pack->Said(D->Stores)==TEXT("MISSING POWER CELLS") && D->Cues->Offer==EReturnOffer::Interact && !D->Pod.Cell[0] && !D->Pod.Cell[1] && D->Pod.Failing(),
+            TEXT("the press is refused with MISSING POWER CELLS in the refusal notice, INTERACT stays and the bank is as it was"));
+        Shot(TEXT("Haul-15-cell-short"));
+        Put(FVector(-200,0,P02::StandHalf+2),0,0);
+    });
+    Until(TEXT("look at the clock"),4,[this]{ return FaceAt(P02::ClockAt); });
+    Wait(.3f);
+    Do([this]{ Shot(TEXT("Haul-16-clock")); });
+    Wait(.3f);
+}
+
 void AReturnDiver::Route(float Dt)
 {
     if (!Script)
@@ -5178,7 +5510,7 @@ void AReturnDiver::Route(float Dt)
         // equip is Step 03: the stores, the equipment screen, the belt, the tanks and a loaded swim. It alone starts with the lamp in the locker.
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:0;
+        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:From==TEXT("haul")?25:0;
         Script->bQuiet=FParse::Param(FCommandLine::Get(),TEXT("ReturnQuiet"));
         if (First==0) { Script->Cabin(); Script->Hatch(); }
         else if (First==5) Script->Wait(60);   // a minute standing in the cabin: the frame pacing baseline for this machine
@@ -5213,6 +5545,7 @@ void AReturnDiver::Route(float Dt)
         if (First==22) Script->Curve();   // a measurement for choosing the flash, with no checks of its own
         if (First==23) Script->Lens();
         if (First==24) Script->Equip();
+        if (First==25) Script->Haul();
         if (First==16) Script->Step3();   // for this step's changes only, not part of the whole trial
         UE_LOG(LogTemp,Display,TEXT("P02 route begins  %d steps"),Script->Steps.Num());
     }

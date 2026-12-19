@@ -22,7 +22,7 @@ Can a player manage five vitals, inventory and crafting while exploring the Barr
 
 Open `Builds/Prototype02-Step03/Windows/Play Prototype 02.cmd` for a 1280 × 720 window. Opening `EuropaP02.exe` beside it starts the same prototype. The frame rate is capped at 120. The package stays local and out of Git. Controls are shown on screen at the start, and F1 shows the live readout. `Builds/Prototype02-Baseline` holds the Step 01 package.
 
-**Equipment** · Tab or View opens equipment. E opens the locker with its contents. Drag with the mouse or use A to pick up and place. Right-click or Y for actions, Ctrl-click or controller X for quick transfer, Esc or B to cancel. Q or left shoulder toggles the wrist monitor. F switches the held flashlight. The scanner light is automatic.
+**Equipment** · Tab or View opens equipment. E opens the locker with its contents. Drag with the mouse or use A to pick up and place. Right-click or Y for actions, Ctrl-click or controller X for quick transfer, Esc or B to cancel. Q or left shoulder toggles the wrist monitor. Step 04 targets LMB to toggle the held flashlight or hold to scan. Earlier packages use F for the light. The scanner light is automatic.
 
 **Belt** · Hold keyboard X or the right stick button, select a position and release to draw or swap. The Step 03 revision adds holstering into an empty position. Check the package report for availability. Stow in the action menu sends the tool to suit cargo.
 

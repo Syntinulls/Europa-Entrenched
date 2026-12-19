@@ -13,6 +13,7 @@
 #include "Pod.h"
 #include "Stores.h"
 #include "Pack.h"
+#include "Haul.h"
 #include "Return.generated.h"
 
 class UBoxComponent;
@@ -277,6 +278,11 @@ private:
     FVector DoorHome=FVector::ZeroVector;                             // where that stands with the door shut
     UPROPERTY() TMap<FName,TObjectPtr<UStaticMeshComponent>> Stock;   // Step 03: what lies in its insert, by node. Shown while that thing is in the locker
     UPROPERTY() TObjectPtr<UReturnPack> Pack;                         // the equipment screen and the belt's wheel
+    UPROPERTY() TObjectPtr<UReturnHaul> Haul;                         // Step 04: the supply route under the ice, the scanner's work and the hand's
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Scar;            // Step 04: the damage on the fabricator's casing, around its screen
+    int32 Identified=0;                                                   // carried samples scanned in the equipment screen, as last heard
+    float Grasp=-1;                                                   // seconds into the left hand's reach for a fragment, negative when it rests
+    UPROPERTY(Config) bool bRepairs=false;                            // the manual repair can be made. Step 05 switches it on
     UPROPERTY() TObjectPtr<UBoxComponent> Console;
     UPROPERTY() TObjectPtr<UReturnVisor> Visor;                       // the arms' own camera, and the water on the glass
     UPROPERTY() TObjectPtr<USpotLightComponent> Beam;
@@ -333,6 +339,7 @@ private:
     FBox2D Glass(const FVector2D& Screen) const;
     void Route(float Dt);
     void Tend(AReturnController* PC,float Dt);    // Step 03: the equipment screen, the belt, the tanks and what the right hand shows
+    void Gather(AReturnController* PC,uint32 Hit,float Dt);   // Step 04: the scanner, the hand and what the visor says of them
     int32 Tool() const;                           // what the right hand owns: 0 nothing, 1 the lamp, 2 the scanner
     bool LockerNear() const;                      // it stands open within reach
 

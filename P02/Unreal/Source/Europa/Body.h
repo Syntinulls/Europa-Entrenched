@@ -46,6 +46,7 @@ public:
     void Hold(int32 Tool);                         // Step 03: what the right hand shows. 0 the open glove, 1 the lamp, 2 the scanner. Never two
     bool Glass(FVector (&Corners)[4]) const;       // the wrist screen in world space, from its top left around
     FVector Where(const TCHAR* Joint,bool bSuit=false) const;       // world place of a joint: of an arm in view, or of the suit's own
+    FVector Handle() const;                        // Step 04: the middle of the right hand as drawn in view, which closes on the tool's handle
     FVector Socket(const FReturnPose& Pose) const; // the neck socket of the torso as the helmet sees it: fixed while the two stay joined
     FVector Socket() const { return Socket(Shown); }
     double Ankle(const FReturnPose& Pose) const;   // height of the lower boot joint, cm from the eye

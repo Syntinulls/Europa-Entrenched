@@ -12,6 +12,7 @@ void FReturnStores::Reset(bool bHeld)
     Items.Reset();
     Changes=Refusals=Exchanges=0;
     Excess=0;
+    for (bool& K:Known) K=false;       // a new trial knows nothing (FIRST_HAUL.md, Blackout or manual restart)
     FReturnItem* Tank=Make(TEXT("Tank"),TEXT("TANK B"),TEXT("Spare oxygen tank"),TEXT("tank"),2,3,5,0,0);
     Tank->bTank=true; Tank->Litres=200;
     FReturnItem* Lamp=Make(TEXT("Lamp"),TEXT("Torch"),TEXT("Flashlight"),TEXT("lamp"),1,2,1,2,0);
@@ -222,9 +223,74 @@ bool FReturnStores::Sound(FString& Why) const
     }
     if (Worn!=1) { Why=FString::Printf(TEXT("%d tanks connected"),Worn); return false; }
     const float Parts=Mass(EStore::Locker)+Mass(EStore::Suit)+Mass(EStore::Hands)+Mass(EStore::Belt)+Mass(EStore::Worn);
-    if (FMath::Abs(Parts-Sum)>1e-3f || Items.Num()!=9) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
+    int32 Own=0;
+    for (const FReturnItem& I:Items) Own+=I.Ore<0;
+    if (FMath::Abs(Parts-Sum)>1e-3f || Own!=Fixed) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
     if (Load()>SuitKg+1e-3f) { Why=FString::Printf(TEXT("the diver carries %.1f kg"),Load()); return false; }
     return true;
+}
+
+// ---------------------------------------------------------------------------------------------- the haul
+
+float FReturnStores::OreKg(EOre Kind)
+{
+    static const float Kg[]={1,1.5f,.5f,.5f};   // copper ore, iron ore, carbon-rich rock, an ice sample
+    return Kg[FMath::Clamp(int32(Kind),0,3)];
+}
+
+const TCHAR* FReturnStores::OreName(EOre Kind)
+{
+    static const TCHAR* Names[]={TEXT("Copper ore"),TEXT("Iron ore"),TEXT("Carbon-rich rock"),TEXT("Ice sample")};
+    return Names[FMath::Clamp(int32(Kind),0,3)];
+}
+
+const TCHAR* FReturnStores::OreIcon(EOre Kind)
+{
+    static const TCHAR* Names[]={TEXT("Icon_Copper"),TEXT("Icon_Iron"),TEXT("Icon_Carbon"),TEXT("Icon_Ice")};
+    return Names[FMath::Clamp(int32(Kind),0,3)];
+}
+
+const TCHAR* FReturnStores::Label(const FReturnItem& I) const
+{
+    static const TCHAR* Short[]={TEXT("Copper"),TEXT("Iron"),TEXT("Carbon"),TEXT("Ice")};
+    return I.Ore<0 ? I.Label : Known[I.Ore] ? Short[I.Ore] : TEXT("Unknown");
+}
+
+const TCHAR* FReturnStores::Full(const FReturnItem& I) const
+{
+    return I.Ore<0 ? I.Full : Known[I.Ore] ? OreName(EOre(I.Ore)) : TEXT("Unidentified sample");
+}
+
+EDeny FReturnStores::Reserve(EOre Kind,int32& Item)
+{
+    // The place is found and the weight counted before the hand moves, so a fragment is never loosened for a pack that cannot hold it.
+    // The new thing is the last of the list, and stays so until it is kept or released.
+    Item=-1;
+    FReturnItem I;
+    I.Name=TEXT("Ore"); I.Ore=int32(Kind); I.Kg=OreKg(Kind); I.bPending=true; I.In=EStore::Suit;
+    if (Load()+I.Kg>SuitKg+1e-3f) { Excess=Load()+I.Kg-SuitKg; return Refuse(EDeny::Mass); }
+    for (int32 y=0;y<SuitH;y++)
+        for (int32 x=0;x<SuitW;x++)
+            if (At(EStore::Suit,x,y)<0)
+            {
+                I.X=x; I.Y=y;
+                Item=Items.Add(I);
+                Changes++;
+                return EDeny::None;
+            }
+    return Refuse(EDeny::NoFootprint);
+}
+
+void FReturnStores::Release(int32 Item)
+{
+    if (Items.IsValidIndex(Item) && Items[Item].bPending) Items.RemoveAt(Item);
+}
+
+int32 FReturnStores::Count(EOre Kind) const
+{
+    int32 Sum=0;
+    for (const FReturnItem& I:Items) Sum+=I.Ore==int32(Kind) && !I.bPending && Carried(I.In);
+    return Sum;
 }
 
 const TCHAR* FReturnStores::Say(EDeny Why)

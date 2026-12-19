@@ -59,8 +59,23 @@ public:
     int32 Menu=-1;                                           // the thing whose actions are listed
     TArray<int32> Acts;                                      // by EAct
     int32 Lit=0;                                             // the action under the pointer
+    int32 Scanned=0;                                         // Step 04: carried samples identified from this screen so far
+    float Foot=0;                                            // pixels kept free at the bottom of the screen. None since the controls stand in the frame itself
 
-    enum EAct { Equip, OnBelt, StowIt, Trade, Transfer };
+    // Step 04 (director, 18 December; EUROPA_ENTRENCHED.md, Choosing the UI style). What the player manages and what the game tells the player
+    // are in this screen's clean style, in play as well: the controls along the bottom, with nothing behind them, the one notice for
+    // every refused action, and what the scanner reports. Set by the diver every frame.
+    bool bFoot=false;                                        // the controls are shown in play
+    int32 FootTool=0;                                        // the left button's use: 0 none, 1 the lamp's switch, 2 the scanner's hold
+    bool bFootWrist=false;                                   // the wrist is raised: both buttons turn its pages instead
+    FString FootBelt=TEXT("X"), FootPack=TEXT("Tab");        // the keyboard's keys for the belt and this screen, as bound
+    void Tell(const FString& Text) { Note=Text; Why=EDeny::None; Told=ToldFor; Notes++; }   // a refusal from outside this screen, in the belt's notice
+    FString Said(const FReturnStores& Stores) const { return Told>0 ? (Note.IsEmpty() ? Reason(Stores) : Note) : FString(); }   // the notice now
+    int32 Notes=0;
+    // The scanner's report under the aim: Head alone with the sweep's bar while Bar is not negative, else over a picture and a name.
+    void Scan(UCanvas* To,const FString& Head,float Bar,UTexture2D* Picture,const FString& Name);
+
+    enum EAct { Equip, OnBelt, StowIt, Trade, Transfer, Identify };
     static const TCHAR* Act(int32 Which);
     // Where things are in the frame, for the drawing and for checks.
     static FBox2D Slot(EStore S,int32 X,int32 Y,int32 W=1,int32 H=1);
@@ -70,7 +85,10 @@ public:
 
 private:
     struct FSpot { EStore S=EStore::Suit; FIntPoint Cell=FIntPoint(0,0); };
-    void Refuse(EDeny Because) { Why=Because; Told=ToldFor; Blocked++; }
+    void Refuse(EDeny Because) { Why=Because; Note.Reset(); Told=ToldFor; Blocked++; }
+    FString Note;
+    void Cap(UCanvas* To,double& X,const FString& Key,bool bPad);   // one key of the bottom row, by its picture or drawn like one
+    void Hint(UCanvas* To,double& X,const FString& Key,const FString& Second,const TCHAR* Word,bool bPad);
     void Ask(EDeny Result) { if (Result==EDeny::None) Placed++; else Refuse(Result); }
     void Step(int32 DX,int32 DY,bool bLocker);
     void List(const FReturnStores& Stores,int32 Item,bool bLocker);
@@ -82,7 +100,7 @@ private:
     void Edge(UCanvas* To,const FBox2D& Box,const FLinearColor& Ink,float Wide=1) const;
     void Image(UCanvas* To,UTexture2D* Picture,const FBox2D& Box,const FBox2D& Part,const FLinearColor& Ink) const;
     float Words(UCanvas* To,const FString& Text,FVector2D At,float Size,const FLinearColor& Ink,float Align=0,bool bBold=false) const;   // At: upper left of the line. Returns its length
-    void Thing(UCanvas* To,const FReturnItem& I,const FBox2D& Box,float Strength,bool bLitres) const;
+    void Thing(UCanvas* To,const FReturnStores& Stores,const FReturnItem& I,const FBox2D& Box,float Strength,bool bLitres) const;
     FVector2D Px(const FVector2D& At) const;
 
     FSpot Focus;                                             // the controller's place

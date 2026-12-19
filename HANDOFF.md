@@ -1,4 +1,10 @@
+Step 04 complete by director decision at 00:53. Earlier status below is historical.
+
 # Europa: Entrenched · Current handoff
+
+P02 Step 04 · [Raised pickup swipe and Fable integration notes](P02/HANDOFF.md#gather-pickup) · [Motion study](http://127.0.0.1:49204/Reports/Step-04/index.html#gather).
+
+**P02 · [Step 04 in progress](P02/HANDOFF.md#step-04-expedition)** · Director started both leads at 19:06. [Register](P02/STATUS.md) supersedes earlier step status below. [GPT R8 approved · Fable resume notes](P02/HANDOFF.md#step-04-creative-review-08).
 
 **18 December 2026 · P02 Step 03 [R5 creative delivery](P02/HANDOFF.md#step-03--revision-5) approved by the director. Step 02 approved. [Step 03 packaged at 15:08](P02/Verification/Step-03/Equipment-report.md) with 304 scripted checks passed. Manual review, open issues and final approval pending.** The director approved [The First Hour](P02/PROTOTYPE_02.md) and the trial ending at shutdown. Read the [current assignment](P02/HANDOFF.md). Both leads resumed Step 03 at 15:54.
 

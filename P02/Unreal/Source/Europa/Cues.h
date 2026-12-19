@@ -8,8 +8,9 @@
 class UCanvas;
 class UMaterialInstanceDynamic;
 class UTextureRenderTarget2D;
+class UTexture2D;
 
-enum class EReturnOffer : uint8 { None, Inspect, Enter, Exit, Open, Close };
+enum class EReturnOffer : uint8 { None, Inspect, Enter, Exit, Open, Close, Gather, Interact };
 
 // What the glass says about the world outside: where the pod calls from (WORLD-04, D48) and what can be done with the thing aimed at (D46).
 // Drawn on the visor itself, so water never softens them, and they leave with it. In the pod, with the helmet open, the prompt alone
@@ -32,6 +33,16 @@ public:
     bool bPadShown=false;
     FVector2D Row=FVector2D(0,OfferRow+13);                        // set before Read: the middle of the key and its word, from the aim. Elsewhere than under it only for a lit screen
     bool bLit=false;                                               // set before Read: the aim rests on a lit screen of the pod, whose own words run behind the prompt
+
+    // Step 04, set every frame by the diver. Nothing of it is in the visor's lettering: the equipment screen draws it in its own clean
+    // style (director, 18 December: what the game tells the player is no instrument). Only the key and its verb stay here, at the aim.
+    int32 Readout=0;                                               // of the scanner, by EHaulSay: 0 nothing, 1 hold, 2 scanning, 3 complete, 4 known
+    float Filled=0;                                                // of the sweep, 0 to 1
+    FString Sample;                                                // the name of what was scanned
+    UPROPERTY() TObjectPtr<UTexture2D> SampleIcon;
+    bool bStrip=false, bFlip=false;                                // the controls along the bottom are shown, and the wrist's pages have the buttons
+    FString KeyScan;                                               // as bound on the device in use
+    static constexpr float StripHigh=58;                           // of 720 lines at the bottom, which the visor's instruments stand clear of
 
     static constexpr float TraceTop=4.8f, TraceWide=320, TraceHigh=48;   // of the 1280 x 720 reference frame, centred at 4%
     static constexpr float OfferWide=200, OfferHigh=92, OfferAim=22, OfferRow=32, OfferSplit=44;     // the aim's place in the second picture, and how far below it the words begin

@@ -1,7 +1,7 @@
 """Run by the UE Python commandlet before cooking. Imports GPT's approved sounds from Art/Carryover/Audio/P01,
 the eleven supplemental cues from Art/Carryover/P01-Final/Audio, the hatch cues from Art/Carryover/P01-Impact/Audio, the three
 helmet warnings from Art/Carryover/P01-Step3/Audio, six cabin cues of Step 02 from Art/Cabin/Audio/Cues, the clock's one warning from
-Art/Cabin/Revision3/Audio and the five equipment cues of Step 03 from Art/Equipment/Audio. The folders P01-Final and P01-Impact also hold retired takes, so only what their Import.csv lists comes in, checked against its SHA-256.
+Art/Cabin/Revision3/Audio, the five equipment cues of Step 03 from Art/Equipment/Audio and the three expedition cues of Step 04 from Art/Expedition/Audio. The folders P01-Final and P01-Impact also hold retired takes, so only what their Import.csv lists comes in, checked against its SHA-256.
 
 The WAV files stay the source of truth. The imported copies are generated, so they are not tracked.
 Unreal stores 16-bit samples. Sample rate and channels are kept, and nothing is compressed, so the
@@ -89,6 +89,24 @@ for asset, (size, said) in pinned.items():
     station.append(GEAR[asset[6:-4]])
     listed[station[-1]] = path
     u.log('P02 sound equipment {} {} as {}'.format(found, asset, station[-1]))
+# The expedition's cues (Step 04): the scanner at work, a discovery and a piece taken. One list, with lengths, whose first column is
+# File. They take the names the game asks for. The scanner's tone repeats for as long as the game holds it, and is short enough to
+# stay in memory like any cue. It is no bed: it stops when it is silent and starts again from its beginning.
+FIND = {'ScanLoop': 'Scan_Loop', 'ScanComplete': 'Scan_Complete', 'Pickup': 'Item_Pickup'}
+REPEATED = ['Scan_Loop']
+step = os.path.normpath(os.path.join(root, '..', '..', '..', 'Expedition'))
+pinned = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(step, 'Import.csv'))) if row['File'].startswith('Audio/')}
+if sorted(pinned) != sorted('Audio/{}.wav'.format(name) for name in FIND):
+    raise RuntimeError('The expedition lists other sounds than expected: Import.csv {}'.format(sorted(pinned)))
+for asset, (size, said) in pinned.items():
+    path = os.path.join(step, *asset.split('/'))
+    data = open(path, 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Expedition/{} does not match its list: the file is {} bytes {}, Import.csv says {} bytes {}'.format(asset, len(data), found[:8], size, said[:8]))
+    station.append(FIND[asset[6:-4]])
+    listed[station[-1]] = path
+    u.log('P02 sound expedition {} {} as {}'.format(found, asset, station[-1]))
 folder = '/Game/P02/Sound'
 loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']
@@ -117,7 +135,7 @@ for name, _ in tasks:
     wave = u.EditorAssetLibrary.load_asset(asset)
     if not isinstance(wave, u.SoundWave):
         raise RuntimeError('Import failed ' + asset)
-    wave.set_editor_property('looping', name in loops)
+    wave.set_editor_property('looping', name in loops or name in REPEATED)
     if name in loops:
         # A silent bed keeps running. Otherwise each one restarts on its own and the approved alignment is lost.
         wave.set_editor_property('virtualization_mode', u.VirtualizationMode.PLAY_WHEN_SILENT)
@@ -126,7 +144,7 @@ for name, _ in tasks:
     wave.set_editor_property('loading_behavior', u.SoundWaveLoadingBehavior.FORCE_INLINE if name in shorts else u.SoundWaveLoadingBehavior.RETAIN_ON_LOAD)
     if not u.EditorAssetLibrary.save_loaded_asset(wave, False):
         raise RuntimeError('Save failed ' + asset)
-    u.log('P02 sound {}  {:.3f} s  {} ch'.format(asset, wave.get_editor_property('duration'), wave.get_editor_property('num_channels')))
+    u.log('P02 sound {}  {:.3f} s  {} ch{}'.format(asset, wave.get_editor_property('duration'), wave.get_editor_property('num_channels'), '  looping' if wave.get_editor_property('looping') else ''))
 # The folder is generated. A cue that is no longer asked for must not reach a build.
 wanted = {name.replace('-', '_') for name, _ in tasks}
 made = os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()), 'P02', 'Sound')

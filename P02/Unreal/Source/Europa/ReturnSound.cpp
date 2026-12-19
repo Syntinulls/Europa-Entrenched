@@ -99,6 +99,9 @@ void UReturnSound::Restart()
         if (Playing.Value.IsValid()) Playing.Value->FadeOut(.1f,0);
     Last.Reset();
     Speech.Reset();
+    SweepLevel=0;
+    bSweeping=false;
+    if (Sweep) Sweep->SetVolumeMultiplier(0);
     Drips.Reset();
     bSucked=bSoaked=false;
     Under=1e6f;
@@ -153,6 +156,20 @@ void UReturnSound::Page(bool bOpen)
 {
     Drop(bOpen?TEXT("Log_Close"):TEXT("Log_Open"));
     Strike(bOpen?TEXT("Log_Open"):TEXT("Log_Close"),1);
+}
+
+void UReturnSound::Hum(bool bOn,float Dt)
+{
+    if (!Sweep)
+    {
+        if (!bOn || !Wave(TEXT("Scan_Loop"))) return;
+        Sweep=Bed(TEXT("Scan_Loop"));
+    }
+    if (bOn && !bSweeping) Count.FindOrAdd(TEXT("Scan_Loop"))++;
+    bSweeping=bOn;
+    SweepLevel=FMath::FInterpConstantTo(SweepLevel,bOn?1.f:0.f,Dt,1/FMath::Max(ScanFade,.005f));
+    if (bOn && !Sweep->IsPlaying()) Sweep->Play();
+    Sweep->SetVolumeMultiplier(SweepLevel*ScanGain*Level*(Warning()?ScanDuck:1.f));
 }
 
 void UReturnSound::Machine(const TCHAR* Name,const FVector& At,bool bFades)

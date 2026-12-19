@@ -1,5 +1,6 @@
 """Run by the UE Python commandlet before cooking. Imports GPT's approved art, carried over from Prototype 01 into Art/Carryover, and the cabin
-of Step 02 from Art/Cabin and its Revision3, and the equipment of Step 03 from Art/Equipment. Nothing is read from outside this prototype's folder.
+of Step 02 from Art/Cabin and its Revision3, the equipment of Step 03 from Art/Equipment and the expedition of Step 04 from Art/Expedition.
+Nothing is read from outside this prototype's folder.
 
 The delivered GLB and PNG files stay the source of truth and are never written to. Every file listed in
 Import.csv is checked against its SHA-256 first. Output under Content/P02/Art and Content/P02Motion is generated.
@@ -156,6 +157,46 @@ for name, data in checked.items():                                   # the whole
             f.write(data)
 del checked
 
+# The expedition of Step 04, from one delivery with one list, whose first column is File: three ores loose and as the bed they leave,
+# a loose piece of ice, four seams of the ceiling route, the plates of the pod's screens and of the wrist, the damage around the
+# fabricator and four pictures for the inventory. The whole list is checked, also the three sounds sound.py brings in and the three
+# Source models, which hold a bed and its piece together and are not imported: the game sets the two separate meshes on each other.
+trip = os.path.join(project, '..', 'Art', 'Expedition')
+ORES = ('Copper', 'Iron', 'Carbon')
+SEAMS = {'Practice': .48, 'Ridge': 1.51, 'Band': 1.06, 'Spur': .74}    # half of the gap a swimmer passes through, in metres (its README, Ceiling route)
+SCREENS = ('Clock', 'Reserve', 'Trip', 'Zero', 'Stable', 'Cells', 'Cells-A', 'Cells-B', 'Cells-Stable', 'Filter', 'Filter-Inspect', 'Filter-Online',
+           'Fabricator', 'Fabricator-Ready', 'Fabricator-Online', 'Vitals', 'Log')
+stencils = {'Plate_' + n.replace('-', '_'): 'Displays/Sharp/{}.png'.format(n) for n in SCREENS}
+cutouts = {'Plate_Damage': 'Displays/Damage.png', 'Icon_Ice': 'Ice/ice.png'}
+cutouts.update(('Icon_' + n, 'Geology/Icons/{}.png'.format(n.lower())) for n in ORES)
+MODELS_4 = ['Geology/{}{}.glb'.format(n, state) for n in ORES for state in ('Loose', 'Depleted', 'Source')] + ['Ice/IceLoose.glb'] + ['Route/{}.glb'.format(n) for n in SEAMS]
+found_4 = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(trip, 'Import.csv')))}
+expected = set(MODELS_4) | set(stencils.values()) | set(cutouts.values()) | {'Audio/{}.wav'.format(n) for n in ('ScanLoop', 'ScanComplete', 'Pickup')}
+if set(found_4) != expected:
+    raise RuntimeError('Art/Expedition/Import.csv lists other files than expected: {}'.format(sorted(set(found_4) ^ expected)))
+checked = {}
+for name, (size, said) in found_4.items():
+    data = open(os.path.join(trip, *name.split('/')), 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Expedition/{} is not the version listed in the Import.csv of its delivery: the file is {} bytes {}, the list says {} bytes {}. Nothing was imported'.format(
+            name, len(data), found[:8], size, said[:8]))
+    if name.endswith('.png') and data[24:29] != bytes((8, 6, 0, 0, 0)):
+        raise RuntimeError('Art/Expedition/{} is not an 8-bit RGBA picture, so its alpha would not come in as delivered'.format(name))
+    checked[name] = data
+    u.log('P02 art expedition {} {}'.format(found, name))
+shutil.rmtree(os.path.join(kept, 'Expedition'), ignore_errors=True)
+for name, data in checked.items():                                   # the whole list before the first copy
+    if name.endswith(('.glb', '.png')):
+        path = os.path.join(kept, 'Expedition', *name.split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(data)
+del checked
+# The raised pickup clip came after the list and is not in it (Art/Expedition/Gather, 18 December). It is copied as it is.
+os.makedirs(os.path.join(kept, 'Expedition', 'Gather'), exist_ok=True)
+shutil.copyfile(os.path.join(trip, 'Gather', 'Gather.glb'), os.path.join(kept, 'Expedition', 'Gather', 'Gather.glb'))
+
 
 # ------------------------------------------------------------------------------------------------ reading
 
@@ -234,10 +275,10 @@ def texture(glb, index, kind, name):
     data = glb.image(index)
     key = hashlib.sha256(data).hexdigest() + kind
     if key not in textures:
-        taken = {t[0] for t in textures.values()}
+        taken = {t[0].lower() for t in textures.values()}             # Unreal tells no capitals apart in the name of an asset
         base, n = 'T_{}_{}'.format(name, kind), 2
         label = base
-        while label in taken:
+        while label.lower() in taken:
             label, n = '{}_{}'.format(base, n), n + 1
         textures[key] = (label, data, kind)
     return textures[key][0]
@@ -263,8 +304,9 @@ def paint(glb, index):
     # Separate states stay separate even when they look alike today.
     key = (name if name.startswith(('Charge_', 'Wrist_Status', 'Recovery_pulse')) else name.split('-')[0], json.dumps(look, sort_keys=True))
     if key not in paints:
-        label, n = name, 2
-        while label in looks:
+        # Unreal tells no capitals apart in the name of an asset: the iron's Ochre would replace the pod's ochre (Step 04).
+        label, n, taken = name, 2, {known.lower() for known in looks}
+        while label.lower() in taken:
             label, n = '{}_v{}'.format(name, n), n + 1
         paints[key] = label
         looks[label] = look
@@ -547,6 +589,34 @@ def first(glb, clip):
         out[glb.nodes[c['target']['node']]['name'], c['target']['path']] = values[:len(values) // len(glb.flat(s['input']))]
     return out
 
+mended = []    # clip, joint and frames of every rotation put right by mend, for the log
+
+def mend(values, count):
+    """Puts right the frames a baked rotation track spends between a key and the next key of the opposite sign.
+    Both keys mean nearly the same rotation, but the exporter blended their numbers one by one, so the frames between pass through
+    rotations that belong to neither: the arm turns right round and snaps back (director, 18 December, the left arm on the walk).
+    Those frames are laid on the short way between the two keys. Returns the track and the frames changed."""
+    q = [list(values[i * 4:i * 4 + 4]) for i in range(count)]
+    dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+    def unit(a):
+        d = math.sqrt(dot(a, a)) or 1
+        return [x / d for x in a]
+    fixed, a = [], 0
+    while a < count - 2:
+        for b in range(a + 2, min(a + 9, count)):
+            if dot(unit(q[a]), unit(q[b])) < -.92:    # the far key is the near one negated, within 45 degrees of turn
+                while b - a > 2 and dot(q[a + 1], q[b]) < 0:
+                    a += 1                            # no more frames than lie between the two
+                way = [unit([x - (y + x) * (i - a) / (b - a) for x, y in zip(q[a], q[b])]) for i in range(a + 1, b)]
+                if max(1 - abs(dot(unit(q[i]), w)) for i, w in zip(range(a + 1, b), way)) > .015:    # some frame is 20 degrees or more astray
+                    for i, w in zip(range(a + 1, b), way):
+                        q[i] = w
+                        fixed.append(i)
+                    a = b - 1
+                break
+        a += 1
+    return [x for one in q for x in one], fixed
+
 def clips(glb, under=None):
     """Every clip as frames of joints: place, rotation and stretch in Unreal's eye space, cm.
     A clip that moves only some joints leaves the others where under holds them, or else where the file rests them."""
@@ -560,6 +630,10 @@ def clips(glb, under=None):
             times, values = glb.flat(s['input']), glb.flat(s['output'])
             for i, t in enumerate(times):
                 assert len(times) < 3 or abs(t * 60 - i) < .01, clip['name']
+            if c['target']['path'] == 'rotation':
+                values, fixed = mend(values, len(times))
+                if fixed:
+                    mended.append('{} {} {}'.format(clip['name'], glb.nodes[c['target']['node']].get('name'), fixed))
             tracks[c['target']['node'], c['target']['path']] = (len(times), values)
             frames = max(frames, round(times[-1] * 60) + 1)
         def value(i, path, f, start):
@@ -722,11 +796,74 @@ for (name, frames, data), (_, _, base) in zip(free, based):
                 moved = max(moved, sum((a - b) ** 2 for a, b in zip(data[at:at + 3], base[at:at + 3])) ** .5)
     u.log('P02 art free clip {}  {} frames  the right hand up to {:.1f} cm from where it holds the lamp'.format(name, frames, moved))
 
+# The raised pickup (Art/Expedition/Gather, director, 18 December, 23:35): the left hand sweeps across the middle of the view and covers
+# the piece as it is taken, 24 frames in. The game lays it over the left arm alone, in place of Inspect, for gathering only. The file
+# is not in the delivery's Import.csv, so it is checked by its joints and its length and not by a hash.
+again, rest_again, reach = clips(Glb('Expedition/Gather/Gather.glb'))
+if again != names or list(rest_again) != list(rest) or [(c[0], c[1]) for c in reach] != [('Gather', 57)]:
+    raise RuntimeError('Art/Expedition/Gather/Gather.glb is not the one Gather clip of 57 frames on the diver\'s joints: {}'.format([(c[0], c[1]) for c in reach]))
+u.log('P02 art gather clip  57 frames')
+
+# ------------------------------------------------------------------------------------------------ expedition
+
+# What the diver finds under the ice (Step 04). Each ore comes loose, with its origin at its centre, and as the bed it leaves in the
+# ice, whose origin lies on the surface of the ice with Z out into the water. The loose ice has no bed. All of them keep their own
+# origin and none collides: the game places them and finds them by its own traces.
+def whole(path):
+    """The one mesh of a file, which has to stand at the file's origin."""
+    glb = Glb('Expedition/' + path)
+    (_, node), = glb.meshes()
+    if any(key in node for key in ('translation', 'rotation', 'scale')):
+        raise RuntimeError('Art/Expedition/{} is not at its origin'.format(path))
+    return glb, node
+
+shapes = {}
+for ore in ORES:
+    for state in ('Loose', 'Depleted'):
+        glb, node = whole('Geology/{}{}.glb'.format(ore, state))
+        for look, v, n, uv, index in glb.pieces(node):
+            shapes.setdefault('Ore_{}_{}'.format(ore, state), Shape()).add(look, v, n, uv, index)
+    # Where the piece lies on its bed, which only the Source file says: the game needs it to set one on the other.
+    both = {name: node.get('translation', (0, 0, 0)) for name, node in Glb('Expedition/Geology/{}Source.glb'.format(ore)).meshes()}
+    if sorted(both) != [ore + 'Depleted', ore + 'Loose'] or max(abs(c) for c in both[ore + 'Depleted']) > 1e-6:
+        raise RuntimeError('Art/Expedition/Geology/{}Source.glb is not a bed at its origin with its piece: {}'.format(ore, both))
+    at = both[ore + 'Loose']
+    u.log('P02 art ore {}: the loose piece lies ({:.2f} {:.2f} {:.2f}) cm from the origin of its bed'.format(ore, -100 * at[2], 100 * at[0], 100 * at[1]))
+glb, node = whole('Ice/IceLoose.glb')
+for look, v, n, uv, index in glb.pieces(node):
+    shapes.setdefault('Ore_Ice_Loose', Shape()).add(look, v, n, uv, index)
+files['Geology'] = shapes
+
+# The four seams of the ceiling route. Each hangs from the underside of the ice, where its origin lies, as teeth to either side of
+# a gap the swimmer follows. A tooth is delivered as layers of several materials that meet edge to edge, so the layers are joined
+# back into teeth before any is measured. The solid twin holds each tooth of half a metre or more as its own triangles and nothing
+# around them, and the gap down the middle is checked: no solid triangle may reach into it or across it.
+shapes = {}
+for name, gap in SEAMS.items():
+    glb, node = whole('Route/{}.glb'.format(name))
+    every, corners = [], []
+    for look, v, n, uv, index in glb.pieces(node):
+        shapes.setdefault('Seam_' + name, Shape()).add(look, v, n, uv, index)
+        base = len(every)
+        every.extend(v)
+        corners.extend(i + base for i in index)
+    twin = shapes['Seam_{}_Solid'.format(name)] = Shape()
+    teeth = solid(twin, every, corners, .5)
+    across = twin.parts['Solid'][0][2::3]                             # metres to the right of the origin, for every corner in turn
+    order = twin.parts['Solid'][3]
+    crossing = sum(1 for t in range(0, len(order), 3) if min(across[order[t + k]] for k in range(3)) < 0 < max(across[order[t + k]] for k in range(3)))
+    nearest = min(abs(c) for c in across)
+    if crossing or nearest < gap - .01:
+        raise RuntimeError('Seam_{}_Solid closes the gap: {} triangles cross the middle and the nearest comes within {:.2f} m of it, where {:.2f} m has to stay open'.format(name, crossing, nearest, gap))
+    u.log('P02 art seam {}: {} of {} teeth are solid, each on its own. Open to {:.1f} cm either side of the middle'.format(name, *teeth, 100 * nearest))
+files['Seams'] = shapes
+
+u.log('P02 art mended rotations, frames baked between keys of opposite sign: {}'.format('; '.join(mended) or 'none'))
 with open(os.path.join(motion, 'Diver.clips'), 'wb') as f:
-    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]) + len(tool) + len(free), *screen))
+    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]) + len(tool) + len(free) + len(reach), *screen))
     for name in names:
         f.write(name.encode().ljust(32, b'\0'))
-    for prefix, group in (('', full), ('Empty_', other[2]), ('', tool), ('', free)):
+    for prefix, group in (('', full), ('Empty_', other[2]), ('', tool), ('', free), ('', reach)):
         for name, frames, data in group:
             f.write((prefix + name).encode().ljust(32, b'\0') + struct.pack('<i', frames) + data.tobytes())
             u.log('P02 art clip {}{}  {:.2f} s'.format(prefix, name, (frames - 1) / 60))
@@ -846,6 +983,16 @@ for name, path in plates.items():                                    # the inven
     t = picture(os.path.join(source, 'Equipment', *path.split('/')), name, 'Plate')
     u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
         *(str(t.get_editor_property(key)).split('.')[-1].split(':')[0] for key in ('compression_settings', 'srgb', 'mip_gen_settings')), t.get_editor_property('never_stream')))
+def told(t, *keys):
+    return [str(t.get_editor_property(key)).split('.')[-1].split(':')[0] for key in keys]
+for name, path in stencils.items():                                  # the plates of the screens (Step 04): white, the ink in the alpha, like the masks
+    t = picture(os.path.join(source, 'Expedition', *path.split('/')), name, 'Stencil')
+    u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
+        *told(t, 'compression_settings', 'srgb', 'mip_gen_settings', 'filter', 'address_x'), t.get_editor_property('never_stream')))
+for name, path in cutouts.items():                                   # the damage and the four pictures of what is found: colour with its own alpha
+    t = loaded[name] = picture(os.path.join(source, 'Expedition', *path.split('/')), name, 'Plate')
+    u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
+        *told(t, 'compression_settings', 'srgb', 'mip_gen_settings'), t.get_editor_property('never_stream')))
 for name in ('Seal', 'Scuffs'):
     picture(os.path.join(source, 'Glass', name + '.png'), 'Glass_' + name, 'Glass')
 
@@ -1418,6 +1565,64 @@ return Tint * Lit * disc * disc * saturate((Behind - Depth) / 12);
 
 silt()
 
+def scan():
+    """The scanner's light on what it is held at (Step 04), laid over the thing's own materials, so its shading stays. A line sweeps
+    along Axis, and what it has passed keeps a rim of light and fine lines across its facets.
+
+    From: a place in the world, cm. Axis: a direction in the world, one long. With h the cm from From along Axis:
+    Sweep.r the line's place in h, .g how far h is revealed, .b half the line's width in cm, .a the line's brightness.
+    Levels.r the brightness of the revealed part, .g of a flash over the whole thing. Tint colours all of it."""
+    m, node, join, finish, code = graph('M_Scan', blend_mode=u.BlendMode.BLEND_ADDITIVE, shading_model=u.MaterialShadingModel.MSM_UNLIT, use_translucency_vertex_fog=False)
+    vec = lambda name, value, y: node('VectorParameter', -900, y, parameter_name=name, default_value=u.LinearColor(*value))
+    sweep = vec('Sweep', (0, 0, 1, 1), 200)
+    finish(code("""
+float h = dot(Pos - From, Axis);
+float foot = max(fwidth(h), 1e-4);                                    // cm of h in one pixel, so every edge is one pixel soft
+float shown = saturate((Sweep.y - h) / foot + .5);
+float fine = smoothstep(.7, .9, abs(frac(h / .6) - .5) * 2);          // a line every 0.6 cm, a fifth of it lit
+fine = lerp(fine, .2, smoothstep(.25, .6, foot / .6));                // from afar their mean, before they can shimmer
+float line_ = saturate((Sweep.z - abs(h - Sweep.x)) / foot + .5);
+return Tint * (Levels.x * shown * (Rim + fine) + Sweep.w * line_ + Levels.y);
+""", 'CMOT_FLOAT3', -400, 0, [('Pos', node('WorldPosition', -900, -400), ''), ('From', vec('From', (0, 0, 0, 0), -200), ''), ('Axis', vec('Axis', (0, 0, 1, 0), 0), ''),
+                               ('Sweep', sweep, 'RGBA'), ('Levels', vec('Levels', (1, 0, 0, 0), 400), ''), ('Tint', vec('Tint', (.117, .905, 1, 1), 600), ''),
+                               ('Rim', node('Fresnel', -900, 800, exponent=3.0), '')]), '', 'MP_EMISSIVE_COLOR')
+    if not assets.save_loaded_asset(m, False):
+        raise RuntimeError('Save failed M_Scan')
+
+def ray():
+    """The thin fan of light from the scanner to what it reads: one triangle the game draws, v 0 at the emitter and 1 along the line
+    of contact, u from 0 to 1 across. Faint where it leaves the tool and stronger toward the contact. Both sides fade to nothing with no
+    edge (director, 18 December, R2). Toward the contact it shows only just before a surface, so no end of it hangs in open water beside
+    the piece or between its blades. The piece itself hides what would pass into it."""
+    m, node, join, finish, code = graph('M_Ray', blend_mode=u.BlendMode.BLEND_ADDITIVE, shading_model=u.MaterialShadingModel.MSM_UNLIT, two_sided=True, use_translucency_vertex_fog=False)
+    finish(code("""
+float u = (UV.x - .5) / max(UV.y, .001) + .5;                         // across the fan at this distance: on a triangle UV.x itself narrows to .5 at the emitter
+float s = saturate(4 * u * (1 - u));
+float side = s * s * (3 - 2 * s);                                     // level at the middle, zero and flat at both sides, along its whole length
+float met = saturate(1 - (Behind - Here - 3) / 8);                    // 1 within 3 cm before a surface, gone 11 cm before it
+return Tint * side * lerp(.12, 1, UV.y * UV.y) * lerp(1, met, smoothstep(.55, .95, UV.y));
+""", 'CMOT_FLOAT3', -400, 0,
+                [('UV', node('TextureCoordinate', -900, 0), ''), ('Tint', node('VectorParameter', -900, 200, parameter_name='Tint', default_value=u.LinearColor(.117, .905, 1, 1)), ''),
+                 ('Behind', node('SceneDepth', -900, 400), ''), ('Here', node('PixelDepth', -900, 600), '')]), '', 'MP_EMISSIVE_COLOR')
+    if not assets.save_loaded_asset(m, False):
+        raise RuntimeError('Save failed M_Ray')
+
+def damage():
+    """The broken casing around the fabricator's screen: a picture with its own alpha on a quad the game lays there, lit by the cabin."""
+    m, node, join, finish, code = graph('M_Damage', blend_mode=u.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+                                        translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    still = node('TextureSampleParameter2D', -600, 0, parameter_name='Still', texture=loaded['Plate_Damage'], sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    finish(still, 'RGB', 'MP_BASE_COLOR')
+    finish(node('Constant', -600, 300, r=0), '', 'MP_METALLIC')
+    finish(node('Constant', -600, 400, r=.8), '', 'MP_ROUGHNESS')
+    finish(still, 'A', 'MP_OPACITY')
+    if not assets.save_loaded_asset(m, False):
+        raise RuntimeError('Save failed M_Damage')
+
+scan()
+ray()
+damage()
+
 def master(name, kind):
     path = folder + '/' + name
     if assets.does_asset_exist(path):
@@ -1777,8 +1982,10 @@ for label, shapes in files.items():
             raise RuntimeError('{}: bounds {} {} expected {} {}'.format(name, low, high, lo, hi))
         u.log('P02 art {}  {} triangles  {} materials  ({:.0f} {:.0f} {:.0f}) to ({:.0f} {:.0f} {:.0f}) cm'.format(
             name, sum(len(p[3]) for p in shape.parts.values()) // 3, len(slots), *low, *high))
+        if label in ('Geology', 'Seams'):                             # the game places these by their size, so to the millimetre
+            u.log('P02 art bounds {}  ({:.1f} {:.1f} {:.1f}) to ({:.1f} {:.1f} {:.1f}) cm'.format(name, *low, *high))
 # Anything an earlier delivery had and this one does not would still be cooked.
-wanted = {n for shapes in files.values() for n in shapes} | {m.get_name() for m in made.values()} | {m.get_name() for m in masters.values()} | {'M_Visor', 'M_Pane', 'M_Phosphor', 'M_Water', 'M_Wet', 'M_Silt'} | pictures
+wanted = {n for shapes in files.values() for n in shapes} | {m.get_name() for m in made.values()} | {m.get_name() for m in masters.values()} | {'M_Visor', 'M_Pane', 'M_Phosphor', 'M_Water', 'M_Wet', 'M_Silt', 'M_Scan', 'M_Ray', 'M_Damage'} | pictures
 for path in assets.list_assets(folder, recursive=False):
     name = path.rsplit('.', 1)[1]
     if name not in wanted:
@@ -1787,5 +1994,5 @@ for path in assets.list_assets(folder, recursive=False):
 if os.path.exists(os.path.join(motion, 'Runoff.edge')):
     os.remove(os.path.join(motion, 'Runoff.edge'))
 with open(os.path.join(work, 'Imported.txt'), 'w') as f:
-    f.write('Art/Carryover, Art/Cabin, Art/Equipment\n')     # no full path: the folder may move
+    f.write('Art/Carryover, Art/Cabin, Art/Equipment, Art/Expedition\n')     # no full path: the folder may move
 u.log('P02 art import complete: {} materials, {} textures'.format(len(made), len(pictures)))

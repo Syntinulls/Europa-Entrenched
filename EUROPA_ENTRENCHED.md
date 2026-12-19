@@ -787,6 +787,25 @@ Target roughly one focused gathering expedition per significant early item. Shar
 
 ### Interface and accessibility
 
+#### Choosing the UI style
+
+**Keybinds** · Show only the keycaps and action labels over the scene, with full transparency behind them in every context. The separate player error notification retains its dark backing.
+
+**Director decision · 18 December 2026.** Ask who could see the information and what produced it. Keep the distinction consistent across prototypes.
+
+| Source | Presentation | Examples |
+| --- | --- | --- |
+| A device or instrument in the story | Use its own physical surface and established typography. Keep it self-contained. Show faults, readings and consequences without input keys or menu graphics. | The bank says REPLACE POWER CELL. The clock warns of shutdown. The wrist displays the diver’s log. |
+| A reachable object under the player’s aim | Use the existing sulfur-green reticle, key glyph and short interaction verb. Keep availability counts and error messages out of the prompt. | A damaged socket offers [E] INTERACT in the same position as the hatch and locker offers. |
+| The player managing information or controls | Use the clean inventory layout, plain sans text and outlined keycaps. Inventory represents the diver mentally taking stock of carried objects. It has no physical computer screen. | Inventory, options, other menus and the contextual bottom controls share this style. |
+| The game explaining a refused player action | Use the same temporary clean notification as Belt empty. Give the reason once, after the attempt. Keep the underlying interaction available when appropriate. | MISSING POWER CELLS when the diver tries installing a cell without carrying one. |
+
+The same situation can involve several surfaces. A failing cell is a condition the bank can report. The diver’s lack of a spare is a reason the player cannot complete an action. The bank never reports the contents of the inventory. Keep alarms produced by equipment in the fiction, even when urgent.
+
+**Universal error presentation.** Reuse the belt refusal notification for player errors. On the 1600 × 900 reference frame, center a 300 × 32 dark translucent strip at (800, 536) under the aim. Use the existing bold 18 px sans error color and 2.5 second refusal lifetime. No key, instrument glow or duplicate device message. Use active input mappings in prompts and controls. See the [comparison](P02/Reports/Step-04/index.html#alerts).
+
+**Director rule · 18 December 2026.** Reserve instrument lettering, glow and scan lines for physical screens. Match the current inventory footer with white outlined keycaps, paired caps for chords and bold gray action labels. Keep the same bottom row inside and outside inventory, changing its actions with context. Preserve the sulfur-green hatch reticle and its key and verb layout. The interaction key stays beside the reticle. Use LMB for a held tool’s primary action, including flashlight toggle and hold to scan. The raised wrist and open inventory take input priority.
+
 #### D44 · Visor instruments
 
 **Confirmed.** Anchor the interface in physical equipment. Use the lettering, dials and signal traces of 1980s computer consoles. The starting helmet displays only vital dials, the directional pod signal, warning symbols and contextual interaction prompts. Keep the center clear. Place charge indicators on the held device where possible. Advanced helmets can add instrumentation.

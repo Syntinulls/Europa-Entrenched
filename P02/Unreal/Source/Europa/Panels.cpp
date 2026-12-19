@@ -33,9 +33,17 @@ void UReturnPanels::Fit(int32 Face,UStaticMeshComponent* To,const TCHAR* Slot)
     }
 }
 
-void UReturnPanels::Begin(UStaticMeshComponent* const (&Glass)[Faces])
+void UReturnPanels::Begin(UStaticMeshComponent* const (&Glass)[Faces],bool bStep04)
 {
     Nib.Ready();
+    bPlates=bStep04;
+    if (bPlates)
+    {
+        static const TCHAR* Names[]={TEXT("Plate_Clock"),TEXT("Plate_Reserve"),TEXT("Plate_Trip"),TEXT("Plate_Zero"),TEXT("Plate_Stable"),TEXT("Plate_Filter"),TEXT("Plate_Filter_Inspect"),TEXT("Plate_Filter_Online"),
+            TEXT("Plate_Fabricator"),TEXT("Plate_Fabricator_Online"),TEXT("Plate_Cells"),TEXT("Plate_Cells_A"),TEXT("Plate_Cells_B"),TEXT("Plate_Cells_Stable")};
+        TObjectPtr<UTexture2D>* Into[]={&Hours[0],&Hours[1],&Hours[2],&Hours[3],&Hours[4],&Seats[0],&Seats[1],&Seats[2],&Works[0],&Works[1],&Sockets[0],&Sockets[1],&Sockets[2],&Sockets[3]};
+        for (int32 i=0;i<UE_ARRAY_COUNT(Names);i++) *Into[i]=FReturnPen::Picture(Names[i]);
+    }
     Nib.Scale=Panel::Fine;
     Deck=FReturnPen::Picture(TEXT("Face_Hatch"));
     Filtering[0]=FReturnPen::Picture(TEXT("Face_Filter"));
@@ -53,6 +61,29 @@ void UReturnPanels::Begin(UStaticMeshComponent* const (&Glass)[Faces])
 void UReturnPanels::Show(const FReturnPod& Pod,EPodPart Answered)
 {
     Draw(Hatch,0,[&](UCanvas* To){ Nib.Plate(To,Deck); });
+    if (bPlates)
+    {
+        // Step 04. Each face is one plate chosen by the state of its machine. The countdown keeps its digits where they were, from y 130 down,
+        // and gives the whole face to POWER STABLE once both cells are in. Nothing here is asked or offered: that stands at the aim.
+        const int32 Asked=Pod.bFiltering ? 2 : Answered==EPodPart::Filter ? 1 : 0;
+        Draw(Filter,Asked,[&](UCanvas* To){ Nib.Plate(To,Seats[Asked]); });
+        const int32 Hour=Pod.Failing() ? Pod.Stage() : 4;
+        Draw(Clock,Hour==4 ? -2 : Pod.Shown(),[&](UCanvas* To)
+        {
+            Nib.Plate(To,Hours[Hour]);
+            if (Hour<4) Nib.Digits(To,Pod.Clock(),{40,136});
+        });
+        Draw(Fabricator,Pod.bFabricating ? -2 : FMath::Min(Pod.Copper,9)*10+FMath::Min(Pod.Iron,9),[&](UCanvas* To)
+        {
+            Nib.Plate(To,Works[Pod.bFabricating?1:0]);
+            if (Pod.bFabricating) return;
+            Nib.Meter(To,FString::Printf(TEXT("%d/2"),FMath::Min(Pod.Copper,9)),{221,384},79,74.26f,.5f);
+            Nib.Meter(To,FString::Printf(TEXT("%d/1"),FMath::Min(Pod.Iron,9)),{674,384},79,74.26f,.5f);
+        });
+        const int32 Fitted=(Pod.Cell[0]?1:0)|(Pod.Cell[1]?2:0);
+        Draw(Cells,Fitted,[&](UCanvas* To){ Nib.Plate(To,Sockets[Fitted]); });
+        return;
+    }
     // The fault is the tank's refill. The cabin's own air is fine, and the panel says so by not mentioning it.
     // Asked, the valve tries its seat and the panel names what is missing for as long as that takes.
     const int32 Valve=Answered==EPodPart::Filter && !Pod.bFiltering ? 1 : 0;

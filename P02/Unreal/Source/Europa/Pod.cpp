@@ -20,7 +20,16 @@ void FReturnPod::Thought(FString& Title,FString& Words) const
     // The title is the day of the entry, not the fault: month and day in digits, the year with its first two digits struck out (director, desk task
     // of 18 December). 14 March 2147 stands in until the story's date is set.
     Title=TEXT("03.14.XX47");
-    if (bKnowsFabricator && !bFabricating)
+    // Step 04 (FIRST_HAUL.md, What the player knows): what is carried comes first once it is enough for the manual repair, then what the ice showed.
+    if (!bFabricating && Copper>=2 && Iron>=1)
+    {
+        Words=TEXT("THAT SHOULD BE ENOUGH TO GET\nTHE MACHINE RUNNING.");
+    }
+    else if (!bFabricating && bSeam)
+    {
+        Words=TEXT("THE BROKEN SEAM CARRIES MORE\nTHAN ONE KIND OF ROCK.");
+    }
+    else if (bKnowsFabricator && !bFabricating)
     {
         Words=TEXT("I NEED RAW STOCK. CHECK THE ICE\nOUTSIDE THE POD.");
         if (bScannerStored) Words+=TEXT(" THERE SHOULD BE\nA SCANNER IN THE LOCKER.");

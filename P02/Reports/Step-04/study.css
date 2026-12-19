@@ -1,0 +1,14 @@
+@font-face{font-family:Plex;src:url(../../Art/Carryover/Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf)}
+iframe{width:100%;height:min(82vh,920px);border:1px solid #31454b;background:#08171e}
+#scope{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;border-radius:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.actions button{margin:0}
+button[aria-pressed=true]{background:#ffca88}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+.samples audio{width:100%}
+#rock img{max-height:240px;object-fit:contain}
+#sound img{width:100%}
+#route img,main>a>img{width:100%}
+nav{position:sticky;top:0;background:#0d1315;padding:12px 0;z-index:1}
+article{scroll-margin-top:90px}
+@media(max-width:650px){nav{position:static}}

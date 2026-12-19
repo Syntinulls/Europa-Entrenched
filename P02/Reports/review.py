@@ -32,6 +32,15 @@ class Contents(html.parser.HTMLParser):
         self.features = {}
         self.active = None
         self.feed(PAGE.read_text(encoding="utf-8"))
+        # Step 04 embeds two standalone, locally authored interactive studies.
+        if args.step == 4:
+            for group in ('Geology','Displays'):
+                folder = PROJECT / 'Art' / 'Expedition' / group
+                for file in folder.rglob('*'):
+                    if (file.is_file() and file.resolve().is_relative_to(folder)
+                        and (file.name == 'gallery.html' or file.suffix.lower() in
+                             {'.js','.css','.png','.jpg','.webp','.ttf','.woff2'})):
+                        self.files['/'+file.relative_to(PROJECT).as_posix()] = file
     def handle_starttag(self,tag,attrs):
         attrs = dict(attrs)
         if tag == "article" and attrs.get("id"):
@@ -45,7 +54,8 @@ class Contents(html.parser.HTMLParser):
             file = (PROJECT / url.lstrip("/")).resolve()
             if (file.is_relative_to(PROJECT) and file.is_file()
                 and (file.suffix.lower() in {".webp",".png",".jpg",".jpeg",".wav",".mp4",".ogg",".webm"}
-                     or file in (ROOT/"report.css",ROOT/"feedback.js",STEP/"study.js"))):
+                     or file in (ROOT/"report.css",ROOT/"feedback.js",STEP/"study.js",STEP/"study.css",
+                                 PROJECT/"Art/Carryover/Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf"))):
                 self.files[url] = file
     def handle_endtag(self,tag):
         if tag=="article":self.active=None
@@ -107,7 +117,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type",mime)
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
-        self.send_header("Content-Security-Policy","default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
+        ancestors = "'self'" if args.step == 4 and self.path.endswith('/gallery.html') else "'none'"
+        self.send_header("Content-Security-Policy",f"default-src 'self'; frame-ancestors {ancestors}; base-uri 'none'; form-action 'none'; object-src 'none'")
         self.send_header("Content-Length",str(len(data)))
         self.end_headers()
         self.wfile.write(data)

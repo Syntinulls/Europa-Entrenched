@@ -29,8 +29,8 @@ namespace
 
 const TCHAR* UReturnPack::Act(int32 Which)
 {
-    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Put on belt"),TEXT("Stow"),TEXT("Exchange"),TEXT("Transfer")};
-    return Names[FMath::Clamp(Which,0,4)];
+    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Put on belt"),TEXT("Stow"),TEXT("Exchange"),TEXT("Transfer"),TEXT("Scan")};
+    return Names[FMath::Clamp(Which,0,5)];
 }
 
 void UReturnPack::Begin()
@@ -45,6 +45,9 @@ void UReturnPack::Begin()
         if (!T) UE_LOG(LogTemp,Error,TEXT("P02 art  missing inventory picture Inv_%s. Run Build-Unreal.ps1 -Step Art"),Name);
         Pictures.Add(Name,T);
     }
+    // Step 04: the gathered samples, by their own pictures. An earlier step's package has none, and none is asked for there.
+    for (int32 i=0;i<int32(EOre::Kinds);i++)
+        Pictures.Add(FReturnStores::OreIcon(EOre(i)),LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/P02/Art/%s.%s"),FReturnStores::OreIcon(EOre(i)),FReturnStores::OreIcon(EOre(i)))));
     Blank=NewObject<UFont>(this);
     Blank->FontCacheType=EFontCacheType::Runtime;
 }
@@ -153,6 +156,9 @@ void UReturnPack::List(const FReturnStores& Stores,int32 Item,bool bLocker)
         if (I.In!=EStore::Belt) Acts.Add(OnBelt);
         if (I.In!=EStore::Suit) Acts.Add(StowIt);
     }
+    // Step 04: the scanner in the hand tells what a carried sample is, as it does in the ice. What is known of one is known of all its kind.
+    const int32 Hand=Stores.Held();
+    if (I.Ore>=0 && !Stores.Known[I.Ore] && Hand>=0 && !FCString::Strcmp(Stores.Items[Hand].Name,TEXT("Scanner"))) Acts.Add(Identify);
     if (bLocker && I.In!=EStore::Worn) Acts.Add(Transfer);
 }
 
@@ -167,6 +173,7 @@ void UReturnPack::Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackSce
     case OnBelt: Wheel=2; WheelItem=Item; Chosen=bPadNow?0:-1; break;
     case StowIt: Ask(Stores.Stow(Item)); break;
     case Trade: Ask(Stores.Exchange(Scene.bDry,Scene.bLocker)); break;
+    case Identify: if (I.Ore>=0 && !Stores.Known[I.Ore]) { Stores.Known[I.Ore]=true; Scanned++; } break;
     default: Ask(Stores.Quick(Item,Scene.bLocker));
     }
 }
@@ -190,7 +197,7 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
     const uint32 Hit=Now&~Was, Let=Was&~Now;
     Was=Now;
     bPadNow=K.bPad;
-    if ((Told=FMath::Max(0.f,Told-Dt))<=0) Why=EDeny::None;
+    if ((Told=FMath::Max(0.f,Told-Dt))<=0) { Why=EDeny::None; Note.Reset(); }
     if (!Scene.bAwake)
     {
         Hide();
@@ -360,8 +367,14 @@ float UReturnPack::Words(UCanvas* To,const FString& Text,FVector2D At,float Size
     return float(Long/Scale);
 }
 
-void UReturnPack::Thing(UCanvas* To,const FReturnItem& I,const FBox2D& Box,float Strength,bool bLitres) const
+void UReturnPack::Thing(UCanvas* To,const FReturnStores& Stores,const FReturnItem& I,const FBox2D& Box,float Strength,bool bLitres) const
 {
+    if (I.bPending)
+    {
+        // A place kept for the fragment the hand is reaching for. Nothing lies in it yet.
+        Image(To,Icon(TEXT("Cell_Reserved")),Box,FBox2D(FVector2D(0,0),FVector2D(1,1)),FLinearColor(1,1,1,.5f*Strength));
+        return;
+    }
     // One uninterrupted backdrop for the whole footprint, the picture between the label and the tank's live litres.
     Tile(To,Box,FLinearColor(Bed.R,Bed.G,Bed.B,Bed.A*Strength));
     Edge(To,Box,FLinearColor(Rim.R,Rim.G,Rim.B,Strength));
@@ -373,13 +386,73 @@ void UReturnPack::Thing(UCanvas* To,const FReturnItem& I,const FBox2D& Box,float
         Image(To,Icon(I.Picture),FBox2D(Room.GetCenter()-Half,Room.GetCenter()+Half),
             FBox2D(FVector2D(P->X/P->W,P->Y/P->H),FVector2D((P->X+P->CW)/P->W,(P->Y+P->CH)/P->H)),FLinearColor(1,1,1,Strength));
     }
-    Words(To,I.Label,Box.Min+FVector2D(6,2),15,FLinearColor(White.R,White.G,White.B,Strength),0,true);
+    if (I.Ore>=0)
+    {
+        // Its own picture once its kind is known. Until then its outline alone, dark on a lit cell (Art/Expedition/README.md, Identification).
+        const bool bKnown=Stores.Known[I.Ore];
+        const FBox2D Room(Box.Min+FVector2D(9,20),Box.Max-FVector2D(9,4));
+        const double Side=FMath::Min(Room.GetSize().X,Room.GetSize().Y);
+        const FBox2D Seen(Room.GetCenter()-FVector2D(Side/2),Room.GetCenter()+FVector2D(Side/2));
+        if (!bKnown) Tile(To,FBox2D(Box.Min+FVector2D(4,19),Box.Max-FVector2D(4,3)),FLinearColor(Rim.R,Rim.G,Rim.B,.55f*Strength));
+        Image(To,Icon(FReturnStores::OreIcon(EOre(I.Ore))),Seen,FBox2D(FVector2D(0,0),FVector2D(1,1)),bKnown?FLinearColor(1,1,1,Strength):FLinearColor(0,0,0,Strength));
+    }
+    Words(To,Stores.Label(I),Box.Min+FVector2D(6,2),15,FLinearColor(White.R,White.G,White.B,Strength),0,true);
     if (bLitres) Words(To,FString::Printf(TEXT("%d L"),FMath::CeilToInt32(I.Litres)),Box.Max-FVector2D(6,21),15,FLinearColor(1,1,1,Strength),1,true);
+}
+
+void UReturnPack::Cap(UCanvas* To,double& X,const FString& Key,bool bPad)
+{
+    // The delivered pictures are the keys of the approved screen. The pad's X is round, so the keyboard's X, and any other key that has
+    // no picture, is drawn the way they are: a rounded white outline 30 high around the key's name in Plex Mono.
+    static const TCHAR* Board[]={TEXT("Tab"),TEXT("Q"),TEXT("LMB"),TEXT("RMB"),TEXT("Esc"),TEXT("Ctrl"),TEXT("Alt"),TEXT("Enter")};
+    static const TCHAR* Stick[]={TEXT("A"),TEXT("B"),TEXT("X"),TEXT("Y"),TEXT("LB"),TEXT("RB"),TEXT("RS"),TEXT("D_pad")};
+    bool bPictured=false;
+    if (bPad) { for (const TCHAR* K:Stick) bPictured|=Key==K; } else { for (const TCHAR* K:Board) bPictured|=Key==K; }
+    if (UTexture2D* Mark=bPictured ? Icon(*(TEXT("Key_")+Key)) : nullptr)
+    {
+        const double Wide=30.*Mark->GetSizeX()/FMath::Max(Mark->GetSizeY(),1);
+        Image(To,Mark,FBox2D(FVector2D(X,834),FVector2D(X+Wide,864)),FBox2D(FVector2D(0,0),FVector2D(1,1)),FLinearColor::White);
+        X+=Wide+6;
+        return;
+    }
+    const double Wide=FMath::Max(40.,16+Key.Len()*8.6), L=X+1, R=X+Wide-1, T=835, B=863, C=3.5;
+    Path({{L+C,T},{R-C,T},{R,T+C},{R,B-C},{R-C,B},{L+C,B},{L,B-C},{L,T+C},{L+C,T}},1.3f,FLinearColor::White);
+    Flush(To);
+    Type(To,Key,FVector2D(X+Wide/2,855),16,FLinearColor::White,.5f);
+    X+=Wide+6;
+}
+
+void UReturnPack::Hint(UCanvas* To,double& X,const FString& Key,const FString& Second,const TCHAR* Word,bool bPad)
+{
+    Cap(To,X,Key,bPad);
+    if (!Second.IsEmpty()) Cap(To,X,Second,bPad);
+    X+=4+Words(To,Word,FVector2D(X,838),19,Dim,0,true)+34;
+}
+
+void UReturnPack::Scan(UCanvas* To,const FString& Head,float Bar,UTexture2D* Picture,const FString& Name)
+{
+    // Bold sans, centred at 62% of the height and clear of the aim and of the notice above it (Art/Expedition/README.md, Identification):
+    // 20 and 28 px at 1080 lines are 17 and 23 in this frame.
+    const FLinearColor Cyan(FColor(0x60,0xF4,0xFF));
+    const auto Box=[](double L,double T,double R,double B){ return FBox2D(FVector2D(L,T),FVector2D(R,B)); };
+    if (Bar>=0)
+    {
+        Tile(To,Box(650,554,950,604),FLinearColor(0,.006f,.01f,.6f));
+        Words(To,Head,FVector2D(800,560),17,Cyan,.5f,true);
+        Tile(To,Box(690,590,910,594),FLinearColor(Cyan.R*.22f,Cyan.G*.22f,Cyan.B*.22f,1));
+        Tile(To,Box(690,590,690+220*FMath::Clamp(Bar,0.f,1.f),594),Cyan);
+        return;
+    }
+    // Without a heading the strip begins at the picture, which stays where it is.
+    Tile(To,Box(650,Head.IsEmpty()?580:554,950,688),FLinearColor(0,.006f,.01f,.6f));
+    if (!Head.IsEmpty()) Words(To,Head,FVector2D(800,560),17,Cyan,.5f,true);
+    Image(To,Picture,Box(770,588,830,648),Box(0,0,1,1),FLinearColor::White);
+    Words(To,Name,FVector2D(800,652),23,Cyan,.5f,true);
 }
 
 void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene)
 {
-    Scale=To->SizeY/900.f;
+    Scale=(To->SizeY-Foot)/900.f;
     Origin=FVector2D((To->SizeX/Scale-1600)/2,0);
     Zoom=1;
     const auto Box=[](double L,double T,double R,double B){ return FBox2D(FVector2D(L,T),FVector2D(R,B)); };
@@ -456,7 +529,7 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
             const FReturnItem& I=Stores.Items[i];
             if (I.In==EStore::Locker && !Scene.bLocker) continue;
             // A carried thing still lies where it was, held back until a drop is granted.
-            Thing(To,I,Of(I),i==Carry?.35f:1,I.bTank);
+            Thing(To,Stores,I,Of(I),i==Carry?.35f:1,I.bTank);
             if (i==Carry) Image(To,Icon(TEXT("Cell_Reserved")),Of(I),FBox2D(FVector2D(0,0),FVector2D(1,1)),FLinearColor(1,1,1,.5f));
             else if ((bOn && Carry<0 && Stores.At(Here,C.X,C.Y)==i) || i==Menu) Edge(To,Of(I),Accent,2);
         }
@@ -477,7 +550,7 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         if (Told1>=0)
         {
             const FReturnItem& I=Stores.Items[Told1];
-            Words(To,I.Full,FVector2D(848,626),24,White,0,true);
+            Words(To,Stores.Full(I),FVector2D(848,626),24,White,0,true);
             Words(To,FString::Printf(TEXT("%d \u00D7 %d    /    %.1f kg"),I.W,I.H,I.Kg),FVector2D(1507,630),20,White,1,true);
             Words(To,I.bTank ? FString::Printf(TEXT("%s    /    %d L"),FReturnStores::Named(I.In),FMath::CeilToInt32(I.Litres)) : FString(FReturnStores::Named(I.In)),FVector2D(848,668),17,Dim);
         }
@@ -513,41 +586,28 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         {
             const FReturnItem& I=Stores.Items[Carry];
             const FVector2D At=Cursor-FVector2D((Grab.X+.5)*Pitch,(Grab.Y+.5)*Pitch);
-            Thing(To,I,FBox2D(At,At+FVector2D(I.W*Pitch,I.H*Pitch)),.88f,I.bTank);
+            Thing(To,Stores,I,FBox2D(At,At+FVector2D(I.W*Pitch,I.H*Pitch)),.88f,I.bTank);
         }
 
-        // The controls of the device in use, each with its mark.
-        const auto Hint=[this,To](double& X,const TCHAR* Key,const TCHAR* Second,const TCHAR* Word)
-        {
-            for (const TCHAR* K:{Key,Second})
-            {
-                if (!K) continue;
-                if (UTexture2D* Mark=Icon(K))
-                {
-                    const double Wide=30.*Mark->GetSizeX()/FMath::Max(Mark->GetSizeY(),1);
-                    Image(To,Mark,FBox2D(FVector2D(X,834),FVector2D(X+Wide,864)),FBox2D(FVector2D(0,0),FVector2D(1,1)),FLinearColor::White);
-                    X+=Wide+6;
-                }
-            }
-            X+=4+Words(To,Word,FVector2D(X,838),19,Dim,0,true)+34;
-        };
+        // The controls of the device in use, each with its mark. The same row, in the same place, as in play.
+        const FString None;
         double X=38;
         if (bPadNow)
         {
-            Hint(X,TEXT("Key_A"),nullptr,Carry>=0?TEXT("Place"):TEXT("Pick up"));
-            Hint(X,TEXT("Key_D_pad"),nullptr,TEXT("Move"));
-            Hint(X,TEXT("Key_LB"),TEXT("Key_RB"),TEXT("Region"));
-            Hint(X,TEXT("Key_X"),nullptr,TEXT("Transfer"));
-            Hint(X,TEXT("Key_Y"),nullptr,TEXT("Actions"));
-            Hint(X,TEXT("Key_B"),nullptr,TEXT("Cancel"));
+            Hint(To,X,TEXT("A"),None,Carry>=0?TEXT("Place"):TEXT("Pick up"),true);
+            Hint(To,X,TEXT("D_pad"),None,TEXT("Move"),true);
+            Hint(To,X,TEXT("LB"),TEXT("RB"),TEXT("Region"),true);
+            Hint(To,X,TEXT("X"),None,TEXT("Transfer"),true);
+            Hint(To,X,TEXT("Y"),None,TEXT("Actions"),true);
+            Hint(To,X,TEXT("B"),None,TEXT("Cancel"),true);
         }
         else
         {
-            Hint(X,TEXT("Key_LMB"),nullptr,TEXT("Drag"));
-            Hint(X,TEXT("Key_Ctrl"),TEXT("Key_LMB"),TEXT("Transfer"));
-            Hint(X,TEXT("Key_Alt"),TEXT("Key_LMB"),TEXT("Equip"));
-            Hint(X,TEXT("Key_RMB"),nullptr,TEXT("Actions"));
-            Hint(X,TEXT("Key_Esc"),nullptr,TEXT("Cancel"));
+            Hint(To,X,TEXT("LMB"),None,TEXT("Drag"),false);
+            Hint(To,X,TEXT("Ctrl"),TEXT("LMB"),TEXT("Transfer"),false);
+            Hint(To,X,TEXT("Alt"),TEXT("LMB"),TEXT("Equip"),false);
+            Hint(To,X,TEXT("RMB"),None,TEXT("Actions"),false);
+            Hint(To,X,TEXT("Esc"),None,TEXT("Cancel"),false);
         }
         Words(To,bPadNow?TEXT("CONTROLLER"):TEXT("KEYBOARD   /   MOUSE"),FVector2D(1560,840),16,Accent,1,true);
 
@@ -603,10 +663,23 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         }
         else Words(To,bPadNow?TEXT("A places    /    B cancels"):TEXT("Click places    /    Esc cancels"),Hub+FVector2D(0,222),19,White,.5f,true);
     }
+    if (!bOpen && bFoot)
+    {
+        // The controls that always work, in the inventory's own row and style with nothing behind them (director, 18 December). The left
+        // button belongs to the tool in the hand, and to the wrist's pages, with the right one, while the wrist is raised.
+        const FString None;
+        double X=38;
+        Hint(To,X,bPadNow?FString(TEXT("RS")):FootBelt,None,TEXT("Hold for belt"),bPadNow);
+        Hint(To,X,bPadNow?FString(TEXT("View")):FootPack,None,TEXT("Inventory"),bPadNow);
+        Hint(To,X,bPadNow?TEXT("LB"):TEXT("Q"),None,TEXT("Wrist monitor"),bPadNow);
+        if (bFootWrist) Hint(To,X,bPadNow?TEXT("LT"):TEXT("LMB"),bPadNow?TEXT("RT"):TEXT("RMB"),TEXT("Flip page"),bPadNow);
+        else if (FootTool) Hint(To,X,bPadNow?TEXT("RT"):TEXT("LMB"),None,FootTool==2?TEXT("Hold to scan"):TEXT("Toggle flashlight"),bPadNow);
+    }
     if (!bOpen && Told>0)
     {
-        // A refused swap in play says why, once, under the aim.
-        const FString Text=Reason(Stores);
+        // The one notice for every action the game refuses the player, once, under the aim: a swap at the belt, a fragment the pack
+        // cannot take, a repair without its parts (EUROPA_ENTRENCHED.md, Universal error presentation).
+        const FString Text=Said(Stores);
         Tile(To,Box(800-150,520,800+150,552),FLinearColor(.02f,.02f,.02f,.7f));
         Words(To,Text,FVector2D(800,525),18,Bad,.5f,true);
     }

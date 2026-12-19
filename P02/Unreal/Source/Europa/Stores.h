@@ -19,7 +19,12 @@ struct FReturnItem
     EStore In=EStore::Locker;
     int32 X=0, Y=0;                    // upper left cell of its footprint. In Hands 0, on the belt its position
     float Litres=0;                    // of a tank: its own, wherever it is
+    int32 Ore=-1;                      // Step 04: a fragment gathered from the ice, by EOre. Its name is told by what is known of its kind
+    bool bPending=false;               // its place is reserved while the hand reaches for it. It is not yet owned
 };
+
+// Step 04. The three families of the first haul and the loose ice beside the practice seam (FIRST_HAUL.md, Locker and handling; Art/Expedition): each 1 x 1.
+enum class EOre : uint8 { Copper, Iron, Carbon, Ice, Kinds };
 
 // Step 03. Everything the diver can carry or leave behind in this trial: the eight loose things of the locker and the connected tank
 // (FIRST_HAUL.md, Locker and handling). Each has one owner and one place. Every change is one transaction: it happens whole or not at all,
@@ -56,6 +61,19 @@ struct FReturnStores
     EDeny Take(int32 Item,bool bLocker);                      // into Hands, whatever is there going where it came from
     EDeny Exchange(bool bDry,bool bLocker);                   // the connected tank and the spare change places. Each keeps its litres
     bool Sound(FString& Why) const;                           // every thing in one place, none overlapping, masses adding up
+
+    // Step 04. What is known of each kind is shared by every piece of it, in the ice or carried, for the whole trial (D34a).
+    bool Known[int32(EOre::Kinds)]={false,false,false,false};
+    static constexpr int32 Fixed=9;                           // the things of Step 03. Whatever follows them was gathered
+    static float OreKg(EOre Kind);
+    static const TCHAR* OreName(EOre Kind);                   // once identified
+    static const TCHAR* OreIcon(EOre Kind);                   // its picture, Icon_<Family> (Art/Expedition/Geology/Icons)
+    const TCHAR* Label(const FReturnItem& I) const;           // on its cell: its own, or of its kind as far as that is known
+    const TCHAR* Full(const FReturnItem& I) const;
+    EDeny Reserve(EOre Kind,int32& Item);                     // a place in suit cargo for a fragment about to be taken. Refused: nothing is added
+    void Keep(int32 Item) { Items[Item].bPending=false; }     // the hand has it
+    void Release(int32 Item);                                 // the reach was broken off: the place is free again
+    int32 Count(EOre Kind) const;                             // carried, not counting a reserved place
 
     static const TCHAR* Say(EDeny Why);
     static const TCHAR* Named(EStore S);

@@ -7,7 +7,7 @@
 | 01 · Baseline | [Carryover and views delivered](Art/Baseline/README.md) | [Package and comparison delivered](Verification/Step-01/Baseline-report.md), reviewed | Launch from isolated folder, baseline checks and four matched views | Complete |
 | 02 · Direction | [R3 artwork and sound ready](Art/Cabin/Revision3/README.md) after eight director comments | [R3, approved wrist and visor instruments, the log on the wrist and the visor lens as a thin glass rim (variant B) in the 12:13 package](Verification/Step-02/Direction-report.md), director approved | [Step report](Reports/Step-02/index.html) · 197/197 on the main route, 107/107 on the dial route, clock heading 11.1 px at wake. Director approved the 12:13 package | Complete |
 | 03 · Equipment | [R5 creative delivery approved](Art/Equipment/README.md) · [Creative review](Reports/Step-03/index.html) | [15:08 package](Verification/Step-03/Equipment-report.md) · [Belt verification pending](HANDOFF.md#step-03--radial-belt-holstering) | 59 GPT study checks. 80/80 equipment, 197/197 direction, 27/27 lens before this request. Verify holster, draw, swap and both empty. Manual play and open issues remain | Complete |
-| 04 · Expedition | Ice, scanner and fragments | Discovery and collection | First haul and muted return | Planned |
+| 04 · Expedition | [R8 approved](Reports/Step-04/index.html) · [39 assets](Art/Expedition/Import.csv) · [Gather supplement](HANDOFF.md#gather-pickup) | [00:47 haul 68/68](Verification/Step-04/Haul-report.md) · Gather integrated | Equipment 110/110, direction 197/197. Director approved 00:53 | Complete |
 | 05 · Fabrication | Station states and parts | Repair, recipes and transactions | Exact and insufficient inputs | Planned |
 | 06 · Filtration | Housing, flow and sound | Charging and tank exchange | Measured reserve changes | Planned |
 | 07 · Vitals | Five readings, supplies and symptoms | Metabolism and recovery | Two meals and drinks, deprivation trials | Planned |
@@ -16,5 +16,5 @@
 | 10 · Refinement | Creative review and corrections | Edge cases and performance | Targeted retests | Planned |
 | 11 · Closeout | Player ratings and archive | Verified candidate | Director acceptance and checksum | Planned |
 
-Step 02 approved. Step 03 is in progress pending revised package evidence and playtesting. Update each row in place when evidence arrives. Keep detailed test reports with verification.
+Director started Step 04 on 18 December. Keep detailed test reports with verification.
 

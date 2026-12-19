@@ -47,6 +47,8 @@ public:
     void Advance(float Dt,const FReturnHeard& Now);
     void Page(bool bOpen);                            // the log, dry and close, as it was delivered
     void Cue(const TCHAR* Name) { Strike(Name,1); }   // Step 03: a hand or equipment cue, close and at its delivered level. A repeat replaces itself
+    void Soft(const TCHAR* Name,float Gain) { Strike(Name,Gain); }   // Step 04: the same, quieter
+    void Hum(bool bOn,float Dt);                      // Step 04: the scanner's loop, up and down over ScanFade while the sweep fills
     void Machine(const TCHAR* Name,const FVector& At,bool bFades);   // something in the cabin answers, from where it stands
     bool Warning() const { return (Speech.IsValid() && Speech->IsPlaying()) || Live(TEXT("Wrist_Alert")); }
     int32 Heard(const TCHAR* Name) const { return Count.FindRef(Name); }
@@ -99,6 +101,11 @@ public:
     UPROPERTY(Config) float BeaconWidth=.6f;          // 1 sends a pulse at the side to one ear only. At .6 the far ear is 12 dB down
     UPROPERTY(Config) float BeaconBehind=1600;        // Hz kept directly behind, so front and back differ
 
+    UPROPERTY(Config) float ScanGain=.8f;             // Step 04 (Art/Expedition/README.md, Audio). The loop ducks under a safety alert
+    UPROPERTY(Config) float ScanFade=.035f;
+    UPROPERTY(Config) float ScanDuck=.35f;
+    UPROPERTY(Config) float PickupGain=.6f;           // quiet
+
     UPROPERTY(Config) float MachineNear=150;          // cm at which a station is at its delivered level. It loses a little across the cabin
 
     UPROPERTY(Config) float EventGain=.9f;
@@ -141,6 +148,9 @@ private:
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Beds;   // cabin, depth, current, drift, hull
     TMap<FName,TWeakObjectPtr<UAudioComponent>> Last;
     TWeakObjectPtr<UAudioComponent> Breath, Pulse, Speech;
+    UPROPERTY() TObjectPtr<UAudioComponent> Sweep;    // the scanner's loop, silent until asked for
+    float SweepLevel=0;
+    bool bSweeping=false;
     int32 Said=0;                                     // the worst state of the tank announced, or already so when the trial began
     TMap<FString,int32> Count;
     FReturnHeard Was;

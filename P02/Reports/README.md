@@ -1,5 +1,7 @@
 # Step reports
 
+[Step 04 expedition](http://127.0.0.1:49204/Reports/Step-04/index.html) · [Open Step 04](Step-04/Open%20Report.cmd)
+
 [Step 03 interactive study](http://127.0.0.1:49203/Reports/Step-03/index.html) · [Open Step 03](Step-03/Open%20Report.cmd)
 
 [Step 02 playtest](http://127.0.0.1:49202/Reports/Step-02/index.html) · [Open Report.cmd](Step-02/Open%20Report.cmd) · [Static preview](Step-02/index.html)

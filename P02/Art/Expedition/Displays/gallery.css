@@ -1,0 +1,26 @@
+
+*{box-sizing:border-box}
+body{background:#0c1518;color:#e2f1e8;font:15px/1.5 system-ui;margin:0;padding:16px;max-width:1200px;margin-inline:auto}
+h2{margin:0;font-size:20px}p{color:#b8c9c6;margin:6px 0 14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+button,summary{cursor:pointer;color:inherit;background:#18292d;border:1px solid #375052;border-radius:4px;padding:8px 12px;font:inherit}
+button[aria-pressed=true],button:hover,summary:hover{background:#a1e5c4;color:#0a1915}
+img{width:100%;display:block}a{color:#9ae4ca;text-decoration:none}
+#rig{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+#rig>div{min-width:0;display:grid;align-content:start;gap:10px}
+#housing{position:relative;aspect-ratio:1444/816;background:linear-gradient(150deg,#a6aba0,#666c67 34%,#454e4b 50%,#878e86);box-shadow:inset 0 0 0 4px #252f2f,inset 0 0 0 7px #8a8c82,inset 0 0 24px #101b19}
+#housing img:first-child{position:absolute;inset:10.294% 10.11%;width:79.78%;box-shadow:0 0 0 6px #10191b,0 0 0 10px #303632,0 4px 15px 12px #1b2122}
+#damage{position:absolute;inset:0}
+#scene{position:relative;aspect-ratio:16/9;background:radial-gradient(ellipse at 60% -10%,#458188,#102d3a 36%,#020e19 80%);overflow:hidden;container-type:inline-size}
+#scene #bg{height:100%;object-fit:contain}
+#scene.inventory{background:url(Cabin.webp) center/cover} #scene.inventory #bg{clip-path:inset(0 0 11.25% 0)} #aim{position:absolute;left:50%;top:50%;width:31.25%;transform:translate(-50%,-26.25%)} #cell,#service{width:65%;margin:auto}
+#strip{position:absolute;bottom:0;width:100%}
+#warning{position:absolute;bottom:10%;right:4%;font:bold 2cqw monospace;background:#ffd3a1;color:#211704;padding:.25em .6em}
+#wristTarget{position:absolute;inset:0;border:0;background:none;width:100%}
+[hidden]{display:none!important}
+#catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin-top:16px}
+figure{margin:0;background:#19282b;padding:10px}figcaption{display:flex;justify-content:space-between;gap:4px;margin-top:8px;font:14px monospace}
+details{margin-top:16px}small{color:#a6c3ba}
+@media(max-width:650px){#rig{grid-template-columns:1fr}body{padding:8px}button{font-size:14px;padding:7px}}
+
+#filterFace{max-width:560px}
