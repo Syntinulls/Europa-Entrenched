@@ -1,5 +1,7 @@
 # Step 04 · Expedition 01
 
+**Step 04 archive.** The [Step 05 route](../../FIRST_HAUL.md#authored-supply-route) and [Deposits 10](../Deposits/README.md) supersede the placements and geology below.
+
 For Fable · [Import list](Import.csv) relative to this directory. Regenerate with manifest.py. Reuse [the scanner](../Equipment/Stores/Scanner.glb) with its grip, teal inspection light and left-hand reach. Keep the reticle, scan ray and pickup ray at optical center before and after visor projection. Test flat and curved modes, FOV and resize in play.
 
 ## Ceiling route

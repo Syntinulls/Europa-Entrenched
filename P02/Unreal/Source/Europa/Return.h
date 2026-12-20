@@ -282,7 +282,12 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Scar;            // Step 04: the damage on the fabricator's casing, around its screen
     int32 Identified=0;                                                   // carried samples scanned in the equipment screen, as last heard
     float Grasp=-1;                                                   // seconds into the left hand's reach for a fragment, negative when it rests
-    UPROPERTY(Config) bool bRepairs=false;                            // the manual repair can be made. Step 05 switches it on
+    // Step 05: the fabricator. Mended by hand from what is carried, it then takes one job at a time and lays what it made in its tray.
+    void Fabricate(float Dt);                                         // the repair under the hand, and the job in the machine
+    EDeny Make(EMade What);                                           // asks the machine for a part. Refused, nothing is spent and the reason is told
+    EDeny Take();                                                     // collects what lies in the tray, if the pack can hold it
+    int32 Mends=0, Breaks=0;                                          // repairs begun and broken off, for the checks
+    bool bService=false;                                              // what the repair takes is shown: the damaged machine is aimed at, or being mended
     UPROPERTY() TObjectPtr<UBoxComponent> Console;
     UPROPERTY() TObjectPtr<UReturnVisor> Visor;                       // the arms' own camera, and the water on the glass
     UPROPERTY() TObjectPtr<USpotLightComponent> Beam;
@@ -393,6 +398,7 @@ private:
     const TCHAR* HandClip=nullptr;                // Tool_Take, Tool_Swap or Tool_Stow while one plays
     float HandAt=0;                               // seconds into it
     int32 HandNext=0;                             // what it ends with
+    bool bBenchWas=false;                         // Step 05: the fabricator's screen as it was, for the log
     bool bLampOn=true, bPackKey=false;            // the lamp's own switch, and the screen's key as it was
     FBox Parts[5];                                // what the aim must meet, by EPodPart
     EPodPart Aimed=EPodPart::None, Answered=EPodPart::None;   // the station in the aim, and the one that has told its fault while it is looked at

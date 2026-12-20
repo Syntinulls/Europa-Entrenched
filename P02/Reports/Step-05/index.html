@@ -1,0 +1,150 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="build" content="P02 Step 05 / Deposits 10"><meta name="review-token" content="LOCAL_REVIEW_TOKEN">
+<style>
+.deposit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.deposit-grid:has(a:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.deposit-grid a{background:#1f2c34;color:#cee6ee;padding:8px;text-align:center}
+.deposit-grid img{display:block;width:100%;height:auto}
+@media(max-width:720px){#deposits .deposit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<title>Europa · First production</title><link rel="stylesheet" href="../report.css"><link rel="stylesheet" href="study.css">
+<link rel="preload" as="font" crossorigin href="../../Art/Carryover/Fonts/IBM-Plex-Mono/IBMPlexMono-Medium.ttf">
+<script defer src="../feedback.js"></script><script defer src="study.js"></script></head>
+<body><header><small>EUROPA / ENTRENCHED · P02 / 05</small><span id="connection">Connecting…</span></header>
+<main><h1>First production</h1><p>Fabrication 04 · Repair audio 07 · Approved · 19 December 2026</p>
+<p><a href="#voices">Compare fabricator sound drafts 08</a></p>
+<article id="deposits"><h2>05 / Rock beds and samples · 10</h2>
+<p>Director approved revision 10 · Pick a view for full resolution. The first two rows show three mineral deposits and a loose ice sample for scale. Each sample sits 12 mm into the floor of the divot.</p>
+<div class="deposit-grid"><a href="../../Art/Deposits/CopperAFull.png"><img src="../../Art/Deposits/CopperAFull.png" alt="CopperAFull">Copper A Full</a>
+<a href="../../Art/Deposits/IronBFull.png"><img src="../../Art/Deposits/IronBFull.png" alt="IronBFull">Iron B Full</a>
+<a href="../../Art/Deposits/CarbonCFull.png"><img src="../../Art/Deposits/CarbonCFull.png" alt="CarbonCFull">Carbon C Full</a>
+<a href="../../Art/Deposits/IceAFull.png"><img src="../../Art/Deposits/IceAFull.png" alt="IceAFull">Ice A Full</a></div>
+<div class="deposit-grid"><a href="../../Art/Deposits/CopperASeat.png"><img src="../../Art/Deposits/CopperASeat.png" alt="CopperASeat">Copper A Seat</a>
+<a href="../../Art/Deposits/IronBSeat.png"><img src="../../Art/Deposits/IronBSeat.png" alt="IronBSeat">Iron B Seat</a>
+<a href="../../Art/Deposits/CarbonCSeat.png"><img src="../../Art/Deposits/CarbonCSeat.png" alt="CarbonCSeat">Carbon C Seat</a>
+<a href="../../Art/Deposits/IceASeat.png"><img src="../../Art/Deposits/IceASeat.png" alt="IceASeat">Ice A Seat</a></div>
+<h3>After pickup · 2.58 / 2.72 / 2.49 m</h3>
+<p>One solid rock remains. Each has a different bend and a common 30 cm seat. The lower portion extends into the ice.</p>
+<div class="deposit-grid"><a href="../../Art/Deposits/BedA.png"><img src="../../Art/Deposits/BedA.png" alt="BedA">Bed A </a>
+<a href="../../Art/Deposits/BedB.png"><img src="../../Art/Deposits/BedB.png" alt="BedB">Bed B </a>
+<a href="../../Art/Deposits/BedC.png"><img src="../../Art/Deposits/BedC.png" alt="BedC">Bed C </a></div>
+<h3>Loose samples · Revision 10</h3>
+<p>Copper, iron and carbon now span about 48.5 cm. Each mineral fills the 42 cm opening and comes away in one piece. Loose ice stays at 24 cm, 50% larger than the original.</p>
+<div class="deposit-grid"><a href="../../Art/Deposits/CopperA.png"><img src="../../Art/Deposits/CopperA.png" alt="CopperA">Copper A </a>
+<a href="../../Art/Deposits/CopperB.png"><img src="../../Art/Deposits/CopperB.png" alt="CopperB">Copper B </a>
+<a href="../../Art/Deposits/CopperC.png"><img src="../../Art/Deposits/CopperC.png" alt="CopperC">Copper C </a></div>
+<div class="deposit-grid"><a href="../../Art/Deposits/IronA.png"><img src="../../Art/Deposits/IronA.png" alt="IronA">Iron A </a>
+<a href="../../Art/Deposits/IronB.png"><img src="../../Art/Deposits/IronB.png" alt="IronB">Iron B </a>
+<a href="../../Art/Deposits/IronC.png"><img src="../../Art/Deposits/IronC.png" alt="IronC">Iron C </a></div>
+<div class="deposit-grid"><a href="../../Art/Deposits/CarbonA.png"><img src="../../Art/Deposits/CarbonA.png" alt="CarbonA">Carbon A </a>
+<a href="../../Art/Deposits/CarbonB.png"><img src="../../Art/Deposits/CarbonB.png" alt="CarbonB">Carbon B </a>
+<a href="../../Art/Deposits/CarbonC.png"><img src="../../Art/Deposits/CarbonC.png" alt="CarbonC">Carbon C </a></div>
+<div class="deposit-grid"><a href="../../Art/Deposits/IceA.png"><img src="../../Art/Deposits/IceA.png" alt="IceA">Ice A </a>
+<a href="../../Art/Deposits/IceB.png"><img src="../../Art/Deposits/IceB.png" alt="IceB">Ice B </a>
+<a href="../../Art/Deposits/IceC.png"><img src="../../Art/Deposits/IceC.png" alt="IceC">Ice C </a></div>
+</article>
+<article id="station"><h2>01 / Fabricator</h2>
+<p>Select a recipe and press Craft. Collect the medium before assembling the cassette. To test repair, load a haul and hold Repair for three seconds.</p>
+<div id="preview">
+<div class="controls"><button id="expand">Fullscreen</button><button id="online">Reset recipes</button><button id="cassetteStart">Cassette preset</button><button id="reset">Exact haul</button><button id="short">One copper short</button><button id="add">Add copper</button><label><input type="checkbox" id="full"> Pack full on collection</label></div>
+<section id="machine">
+<div class="bar"><strong>FABRICATOR</strong> FAB / 02 <b id="status" aria-live="polite"></b></div>
+<div class="panels">
+<div id="recipes"><h3>Recipes</h3><button id="refine"></button><button id="assemble"></button></div>
+<div id="service"><h3>Manual repair</h3></div>
+<div><h3>Materials</h3><div class="bar">Suit cargo <span>Held / Required</span></div><div id="cost"></div></div>
+<div class="work"><h3 id="title">Output</h3><div id="tray"></div>
+<button id="collect">Collect</button>
+<div id="hint" aria-live="polite"></div>
+<progress max="1" value="0" aria-label="Work progress"></progress>
+<button id="handle">Hold to repair · 3 s</button><button id="craft">Craft</button></div>
+</div></section>
+<div class="controls"><button id="away">Look away</button><div id="cargo" aria-live="polite"></div></div>
+</div>
+<a href="Assembly.png">View timed assembly ↗</a>
+<div class="gallery"><a href="../../Art/Expedition/Geology/Icons/copper.png"><img id="copper" src="../../Art/Expedition/Geology/Icons/copper.png" alt="copper">copper · reused</a><a href="../../Art/Expedition/Geology/Icons/iron.png"><img id="iron" src="../../Art/Expedition/Geology/Icons/iron.png" alt="iron">iron · reused</a><a href="../../Art/Expedition/Geology/Icons/carbon.png"><img id="carbon" src="../../Art/Expedition/Geology/Icons/carbon.png" alt="carbon">carbon · reused</a></div></article>
+<article id="parts"><h2>02 / Parts and socket</h2><p>Both item images are transparent renders of Blender models. The pleated medium stays visible inside the finished frame. The cut corner and three contacts match the empty filter socket. Filtration stays offline.</p>
+<div class="gallery"><a href="../../Art/Fabrication/Medium.png"><img id="Medium" src="../../Art/Fabrication/Medium.png" alt="Medium">Medium ↗</a><a href="../../Art/Fabrication/Cassette.png"><img id="Cassette" src="../../Art/Fabrication/Cassette.png" alt="Cassette">Cassette ↗</a><a href="../../Art/Fabrication/Socket.png"><img id="Socket" src="../../Art/Fabrication/Socket.png" alt="Socket">Socket ↗</a></div></article>
+<article id="sound"><h2>03 / Repair audio 07</h2>
+<p>Listen for a firm hammer strike, a lighter tap and the wrench taking up slack before the last catch. The previous and current versions share the same average level.</p>
+<div class="gallery">
+<label>07 · Repair<audio controls preload="auto" id="Lock" src="../../Art/Fabrication/Lock.wav"></audio></label>
+<label>06 · Previous<audio controls preload="auto" src="Previous.wav"></audio></label>
+<label>07 · Three turns<audio controls preload="auto" src="Repeat.wav"></audio></label>
+<label>Missing materials · unchanged<audio controls preload="auto" id="Denied" src="../../Art/Interaction/Denied.wav"></audio></label>
+</div>
+<details open><summary>Repair study · solo layers</summary>
+<div class="gallery">
+<label>Housing<audio controls preload="auto" src="Housing.wav"></audio></label>
+<label>Hammer face<audio controls preload="auto" src="Metal.wav"></audio></label>
+<label>Ratchet<audio controls preload="auto" src="Ratchet.wav"></audio></label>
+</div>
+<p>In <a href="https://www.youtube.com/watch?v=MjXc89plFl0&amp;t=66s">Horizon Gaming’s Palworld repair</a>, strong attacks at 67.04 and 68.28 seconds lose most of their energy within 60 ms. The first has peaks near 892 and 1129 Hz, the second near 512 and 815 Hz. A sustained 1798 Hz tone coincides with the gold flash. It stays out of the loop.</p>
+<p>In the <a href="https://www.youtube.com/watch?v=8MB9vcEkFgc&amp;t=9s">hot spring repair</a>, several midrange peaks fall roughly 0.4 seconds apart. Speech overlaps the action. These are measurements of mixed gameplay. Individual instruments and mastering settings are estimates.</p>
+<p>Europa uses three unequal contacts per 1.24 seconds. The housing gives the hammer weight around 400–1140 Hz. The steel face adds a short 1.4–5.3 kHz edge. Two wrench pulls slow under load. The first opens from 12 to 83 ms between teeth, then rests for 205 ms before a shorter pull. Each ends with a low socket knock and a small rebound. The second contact is pitched up and the catch down. Short reflections and soft compression keep the hits distinct at −22.2 dBFS RMS and −5.06 dBFS peak. All layers are original.</p></details>
+<h3>Against the ambience</h3><p>Keep your volume fixed. Each pair plays refusal, repair, draw and pickup over the same background. The second pass raises interaction levels by 6 dB. These are studio comparisons with a fixed ambience level.</p>
+<div class="gallery"><label>Cabin · Reference<audio controls preload="auto" id="Cabin-Air-v01Low" src="../../Art/Interaction/Cabin-Air-v01Low.wav"></audio></label><label>Cabin · +6 dB<audio controls preload="auto" id="Cabin-Air-v01High" src="../../Art/Interaction/Cabin-Air-v01High.wav"></audio></label><label>Ocean · Reference<audio controls preload="auto" id="CurrentLow" src="../../Art/Interaction/CurrentLow.wav"></audio></label><label>Ocean · +6 dB<audio controls preload="auto" id="CurrentHigh" src="../../Art/Interaction/CurrentHigh.wav"></audio></label></div>
+<details><summary>Equipment, cabin and gathering · 17 individual cues</summary><div class="gallery">
+<label>Blocked<audio controls preload="auto" id="Blocked" src="../../Art/Interaction/Blocked.wav"></audio></label>
+<label>Draw<audio controls preload="auto" id="Draw" src="../../Art/Interaction/Draw.wav"></audio></label>
+<label>Swap<audio controls preload="auto" id="Swap" src="../../Art/Interaction/Swap.wav"></audio></label>
+<label>Stow<audio controls preload="auto" id="Stow" src="../../Art/Interaction/Stow.wav"></audio></label>
+<label>Place<audio controls preload="auto" id="Place" src="../../Art/Interaction/Place.wav"></audio></label>
+<label>Pickup<audio controls preload="auto" id="Pickup" src="../../Art/Interaction/Pickup.wav"></audio></label>
+<label>ScanComplete<audio controls preload="auto" id="ScanComplete" src="../../Art/Interaction/ScanComplete.wav"></audio></label>
+<label>ScanLoop<audio controls preload="auto" id="ScanLoop" src="../../Art/Interaction/ScanLoop.wav"></audio></label>
+<label>Locker Open<audio controls preload="auto" id="Locker-Open" src="../../Art/Interaction/Locker-Open.wav"></audio></label>
+<label>Locker Close<audio controls preload="auto" id="Locker-Close" src="../../Art/Interaction/Locker-Close.wav"></audio></label>
+<label>Filter Seat<audio controls preload="auto" id="Filter-Seat" src="../../Art/Interaction/Filter-Seat.wav"></audio></label>
+<label>Log Open<audio controls preload="auto" id="Log-Open" src="../../Art/Interaction/Log-Open.wav"></audio></label>
+<label>Log Close<audio controls preload="auto" id="Log-Close" src="../../Art/Interaction/Log-Close.wav"></audio></label>
+<label>Lamp Switch<audio controls preload="auto" id="Lamp-Switch-v01" src="../../Art/Interaction/Lamp-Switch-v01.wav"></audio></label>
+<label>Wrist Raise<audio controls preload="auto" id="Wrist-Raise-v01" src="../../Art/Interaction/Wrist-Raise-v01.wav"></audio></label>
+<label>Helmet Seal<audio controls preload="auto" id="Helmet-Seal-v01" src="../../Art/Interaction/Helmet-Seal-v01.wav"></audio></label>
+<label>Helmet Release<audio controls preload="auto" id="Helmet-Release-v01" src="../../Art/Interaction/Helmet-Release-v01.wav"></audio></label>
+</div></details><h3>At the bench</h3>
+<p>Try the cassette preset, then Craft. Listen for the short button press, the motor turning under load and the gap before the completion chime.</p>
+<div class="gallery"><label>Recipe selection<audio controls preload="auto" id="Select" src="../../Art/Fabrication/Select.wav"></audio></label>
+<label>Craft or collect<audio controls preload="auto" id="Press" src="../../Art/Fabrication/Press.wav"></audio></label>
+<label>Repair latch<audio controls preload="auto" id="Engage" src="../../Art/Fabrication/Engage.wav"></audio></label>
+<label>Assembly drive<audio controls preload="auto" id="Cycle" src="../../Art/Fabrication/Cycle.wav"></audio></label>
+<label>Output ready<audio controls preload="auto" id="Ready" src="../../Art/Fabrication/Ready.wav"></audio></label>
+</div>
+<details><summary>Sound layers and references</summary>
+<p><a href="https://rust.facepunch.com/news/devblog-99-1">Rust inventory sound design</a> ties handling sounds to the physical item. Here a light contact marks selection. A lower impact and a tiny rebound give the Craft switch more weight. A ratchet and a heavier catch distinguish repair from a button press.</p>
+<p><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1933076955">Subnautica's fabricator flow</a> separates browsing from making an item. That informed when the sounds play. These layers are our own design. The machine stays silent during browsing.</p>
+<p><a href="https://www.thesoundarchitect.co.uk/interview-with-sound-designer-recordist-michael-leaning-aka-shotgun-mike/">Michael Leaning on timing layers and variation</a> informed the drive. A low spindle and gear mesh slow under load. Small chain contacts and two ratchet strokes follow each two-second turn. Three turns fill the six-second job. The drive eases out before the softer completion chime. No static layer is used.</p>
+</details></article>
+<article id="voices"><h2>04 / Fabricator sound study · 08c</h2>
+<p>Choose the ambience setting before selecting a sound. Each selection loads a single WAV. Use the native player to replay or the direct link to open the file.</p>
+<p><strong>Study approved · 24 drafts</strong> Director favorites are B for the cassette sequence and assembly drive, A for every other row. Ref plays the current game cue. Rapid browsing repeats a single tick six times to expose fatigue.</p>
+<p><strong>A / Precision</strong> Fast, light steel contacts and a prominent servo.<br>
+<strong>B / Forge</strong> A heavier shell, longer rebounds and extra ratchet pulls.<br>
+<strong>C / Index</strong> A second actuator cuts across the feed with short clamp stops. My pick for a compact, fast machine.</p>
+<div id="deck"><label><input id="bed" type="checkbox" checked> Pod + ocean</label> <button id="silence">Stop</button> <output id="playing">Idle</output></div>
+<audio controls id="listen" preload="none" style="width:100%"></audio><a id="direct" hidden>Open WAV directly</a>
+<div id="bank">
+<div data-row="Run"><span>Cassette sequence</span><a href="Ref-Run.wav" data-mix="Mix-Ref-Run.wav" aria-label="Cassette sequence Ref">Ref</a><a href="A-Run.wav" data-mix="Mix-A-Run.wav" aria-label="Cassette sequence A">A</a><a href="B-Run.wav" data-mix="Mix-B-Run.wav" aria-label="Cassette sequence B">B</a><a href="C-Run.wav" data-mix="Mix-C-Run.wav" aria-label="Cassette sequence C">C</a></div>
+<div data-row="Select"><span>Recipe change</span><a href="../../Art/Fabrication/Select.wav" data-mix="Mix-Ref-Select.wav" aria-label="Recipe change Ref">Ref</a><a href="A-Select.wav" data-mix="Mix-A-Select.wav" aria-label="Recipe change A">A</a><a href="B-Select.wav" data-mix="Mix-B-Select.wav" aria-label="Recipe change B">B</a><a href="C-Select.wav" data-mix="Mix-C-Select.wav" aria-label="Recipe change C">C</a></div>
+<div data-row="Press"><span>Craft / collect</span><a href="../../Art/Fabrication/Press.wav" data-mix="Mix-Ref-Press.wav" aria-label="Craft / collect Ref">Ref</a><a href="A-Press.wav" data-mix="Mix-A-Press.wav" aria-label="Craft / collect A">A</a><a href="B-Press.wav" data-mix="Mix-B-Press.wav" aria-label="Craft / collect B">B</a><a href="C-Press.wav" data-mix="Mix-C-Press.wav" aria-label="Craft / collect C">C</a></div>
+<div data-row="Engage"><span>Repair start</span><a href="../../Art/Fabrication/Engage.wav" data-mix="Mix-Ref-Engage.wav" aria-label="Repair start Ref">Ref</a><a href="A-Engage.wav" data-mix="Mix-A-Engage.wav" aria-label="Repair start A">A</a><a href="B-Engage.wav" data-mix="Mix-B-Engage.wav" aria-label="Repair start B">B</a><a href="C-Engage.wav" data-mix="Mix-C-Engage.wav" aria-label="Repair start C">C</a></div>
+<div data-row="Lock"><span>Repair finish</span><a href="../../Art/Fabrication/Lock.wav" data-mix="Mix-Ref-Lock.wav" aria-label="Repair finish Ref">Ref</a><a href="A-Lock.wav" data-mix="Mix-A-Lock.wav" aria-label="Repair finish A">A</a><a href="B-Lock.wav" data-mix="Mix-B-Lock.wav" aria-label="Repair finish B">B</a><a href="C-Lock.wav" data-mix="Mix-C-Lock.wav" aria-label="Repair finish C">C</a></div>
+<div data-row="Cycle"><span>Assembly · 6 s</span><a href="../../Art/Fabrication/Cycle.wav" data-mix="Mix-Ref-Cycle.wav" aria-label="Assembly · 6 s Ref">Ref</a><a href="A-Cycle.wav" data-mix="Mix-A-Cycle.wav" aria-label="Assembly · 6 s A">A</a><a href="B-Cycle.wav" data-mix="Mix-B-Cycle.wav" aria-label="Assembly · 6 s B">B</a><a href="C-Cycle.wav" data-mix="Mix-C-Cycle.wav" aria-label="Assembly · 6 s C">C</a></div>
+<div data-row="Ready"><span>Output ready</span><a href="../../Art/Fabrication/Ready.wav" data-mix="Mix-Ref-Ready.wav" aria-label="Output ready Ref">Ref</a><a href="A-Ready.wav" data-mix="Mix-A-Ready.wav" aria-label="Output ready A">A</a><a href="B-Ready.wav" data-mix="Mix-B-Ready.wav" aria-label="Output ready B">B</a><a href="C-Ready.wav" data-mix="Mix-C-Ready.wav" aria-label="Output ready C">C</a></div>
+<div data-row="Denied"><span>Materials missing</span><a href="../../Art/Interaction/Denied.wav" data-mix="Mix-Ref-Denied.wav" aria-label="Materials missing Ref">Ref</a><a href="A-Denied.wav" data-mix="Mix-A-Denied.wav" aria-label="Materials missing A">A</a><a href="B-Denied.wav" data-mix="Mix-B-Denied.wav" aria-label="Materials missing B">B</a><a href="C-Denied.wav" data-mix="Mix-C-Denied.wav" aria-label="Materials missing C">C</a></div>
+<div data-row="Blocked"><span>Busy / full</span><a href="../../Art/Interaction/Blocked.wav" data-mix="Mix-Ref-Blocked.wav" aria-label="Busy / full Ref">Ref</a><a href="A-Blocked.wav" data-mix="Mix-A-Blocked.wav" aria-label="Busy / full A">A</a><a href="B-Blocked.wav" data-mix="Mix-B-Blocked.wav" aria-label="Busy / full B">B</a><a href="C-Blocked.wav" data-mix="Mix-C-Blocked.wav" aria-label="Busy / full C">C</a></div>
+<div data-row="Repeat"><span>Rapid browsing</span><a href="Ref-Repeat.wav" data-mix="Mix-Ref-Repeat.wav" aria-label="Rapid browsing Ref">Ref</a><a href="A-Repeat.wav" data-mix="Mix-A-Repeat.wav" aria-label="Rapid browsing A">A</a><a href="B-Repeat.wav" data-mix="Mix-B-Repeat.wav" aria-label="Rapid browsing B">B</a><a href="C-Repeat.wav" data-mix="Mix-C-Repeat.wav" aria-label="Rapid browsing C">C</a></div>
+</div>
+<div hidden><a href="Mix-Ref-Run.wav">Cassette sequence Ref</a><a href="Mix-A-Run.wav">Cassette sequence A</a><a href="Mix-B-Run.wav">Cassette sequence B</a><a href="Mix-C-Run.wav">Cassette sequence C</a><a href="Mix-Ref-Select.wav">Recipe change Ref</a><a href="Mix-A-Select.wav">Recipe change A</a><a href="Mix-B-Select.wav">Recipe change B</a><a href="Mix-C-Select.wav">Recipe change C</a><a href="Mix-Ref-Press.wav">Craft / collect Ref</a><a href="Mix-A-Press.wav">Craft / collect A</a><a href="Mix-B-Press.wav">Craft / collect B</a><a href="Mix-C-Press.wav">Craft / collect C</a><a href="Mix-Ref-Engage.wav">Repair start Ref</a><a href="Mix-A-Engage.wav">Repair start A</a><a href="Mix-B-Engage.wav">Repair start B</a><a href="Mix-C-Engage.wav">Repair start C</a><a href="Mix-Ref-Lock.wav">Repair finish Ref</a><a href="Mix-A-Lock.wav">Repair finish A</a><a href="Mix-B-Lock.wav">Repair finish B</a><a href="Mix-C-Lock.wav">Repair finish C</a><a href="Mix-Ref-Cycle.wav">Assembly · 6 s Ref</a><a href="Mix-A-Cycle.wav">Assembly · 6 s A</a><a href="Mix-B-Cycle.wav">Assembly · 6 s B</a><a href="Mix-C-Cycle.wav">Assembly · 6 s C</a><a href="Mix-Ref-Ready.wav">Output ready Ref</a><a href="Mix-A-Ready.wav">Output ready A</a><a href="Mix-B-Ready.wav">Output ready B</a><a href="Mix-C-Ready.wav">Output ready C</a><a href="Mix-Ref-Denied.wav">Materials missing Ref</a><a href="Mix-A-Denied.wav">Materials missing A</a><a href="Mix-B-Denied.wav">Materials missing B</a><a href="Mix-C-Denied.wav">Materials missing C</a><a href="Mix-Ref-Blocked.wav">Busy / full Ref</a><a href="Mix-A-Blocked.wav">Busy / full A</a><a href="Mix-B-Blocked.wav">Busy / full B</a><a href="Mix-C-Blocked.wav">Busy / full C</a><a href="Mix-Ref-Repeat.wav">Rapid browsing Ref</a><a href="Mix-A-Repeat.wav">Rapid browsing A</a><a href="Mix-B-Repeat.wav">Rapid browsing B</a><a href="Mix-C-Repeat.wav">Rapid browsing C</a></div>
+<p><small>48 kHz mono · Peak ceiling measured at −4.49 dBFS · <a href="PodOcean.wav">Comparison bed</a></small></p>
+<details open><summary>How four games informed the effects</summary>
+<p>These are design inferences from published descriptions and event documentation. All draft sounds use original synthesis. No game samples or isolated source tracks were used.</p>
+<p><a href="https://subnauticamodding.github.io/Nautilus/api/Nautilus.Handlers.PDAHandler.html">Subnautica · PDA unlock</a> — Nautilus documents a short scanner reward for ordinary discoveries and a separate voiced event for important data. Reserve the bright two-note fifth for a finished item. The tray seats first, then the alert enters 86 ms later so the metal attack stays distinct.</p>
+<p><a href="https://rust.facepunch.com/news/devblog-99-1">Rust · inventory pickup and drop</a> — Facepunch used material families to give handling physical identity. A light hard contact marks selection. The same casing returns under a deeper stop and spring rebound for Craft and Collect. A refused action gets a single damped stop when busy or a double relay buzz for missing inputs.</p>
+<p><a href="https://factorio.com/blog/post/fff-396">Factorio · foundry</a> — The developers describe twelve timed accents over a main machine sound. Our six seconds have four unequal passes. A motor carries speed through the gaps, teeth mark travel and a clamp lands under load. Motion ends before the alert. The draft timing is internal to the WAV.</p>
+<p><a href="https://www.pcgamer.com/minecraft-sound-effects-c418-twenty-thousand-hertz/">Minecraft · dirt break</a> — C418’s rejected footstep worked as the crunch of a block giving way. Frequency of use changes what feels satisfying. Here the forceful paired wrench pulls and hammer ring belong at repair completion. The frequent select lasts only 65 ms.</p>
+</details>
+<details><summary>Mix check and limits</summary><p>The listening bed combines six seconds of clean cabin and ocean audio at equal RMS, together −28 dBFS RMS. The player leaves headroom on both sources. Compared with Ref, Select rises 5.1 dB, Press and Engage 3 dB, Cycle 4 dB and Blocked 6 dB. The other three retain their full-clip RMS. Soft saturation controls peaks. No broadband noise generator. Brightness comes from short metal resonances.</p>
+<p>At this stress level the strongest 50 ms of A’s drive and some small controls still fall up to 1.1 dB below the loudest 50 ms of the bed. Compare with the box off, then on. This is a browser test. In-pod audibility still needs listening in the game. Both refusal sounds are shared in the current package. These alternatives are for the fabricator only.</p></details>
+</article>
+</main></body></html>

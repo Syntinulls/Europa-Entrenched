@@ -1,5 +1,7 @@
 # Step 04 · Geology
 
+**Step 04 archive.** [Deposits 10](../../Deposits/README.md) replaces these models in Step 05. Gathering leaves an empty divot in one rock bed. Loose ice sits directly on ice.
+
 [Gallery](gallery.html) · [Trial inventory and route](../../../FIRST_HAUL.md)
 
 These three families use distinct profiles in silhouette. Copper spreads into a fan, iron forms a compact cluster and carbon splits into thin plates. The dark central patch and small residual inclusions stay in the ice after pickup.

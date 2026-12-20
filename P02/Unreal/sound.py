@@ -107,6 +107,69 @@ for asset, (size, said) in pinned.items():
     station.append(FIND[asset[6:-4]])
     listed[station[-1]] = path
     u.log('P02 sound expedition {} {} as {}'.format(found, asset, station[-1]))
+# The fabricator's cues (Step 05, Art/Fabrication): the service handle catching and its lock seating, the six seconds of an assembly
+# and a part arriving in the tray, and from interactive review 03 the tick of a recipe chosen and the press of Craft or Collect. One list, with lengths, shared with the pictures art.py brings in. Cycle plays once and is no loop.
+MAKE = {'Engage': 'Fab_Engage', 'Lock': 'Fab_Lock', 'Cycle': 'Fab_Cycle', 'Ready': 'Fab_Ready', 'Select': 'Fab_Select', 'Press': 'Fab_Press'}
+step = os.path.normpath(os.path.join(root, '..', '..', '..', 'Fabrication'))
+pinned = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(step, 'Import.csv'))) if row['File'].endswith('.wav')}
+if sorted(pinned) != sorted('{}.wav'.format(name) for name in MAKE):
+    raise RuntimeError('The fabrication lists other sounds than expected: Import.csv {}'.format(sorted(pinned)))
+for asset, (size, said) in pinned.items():
+    path = os.path.join(step, asset)
+    data = open(path, 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Fabrication/{} does not match its list: the file is {} bytes {}, Import.csv says {} bytes {}'.format(asset, len(data), found[:8], size, said[:8]))
+    station.append(MAKE[asset[:-4]])
+    listed[station[-1]] = path
+    u.log('P02 sound fabrication {} {} as {}'.format(found, asset, station[-1]))
+# The interaction masters (Step 05, Art/Interaction, Interaction audio 04 and 05, approved by the director on 19 December): one new cue,
+# Denied, for a press refused for want of what it takes, and seventeen louder masters that replace the files of the same names from
+# Equipment, Expedition, Cabin and Carryover. Each of those is its original at twice the amplitude, so the gains in the game stay as
+# they were. One list, with lengths. The four Low and High mixes beside them are for listening, are not listed and stay out.
+TOUCH = {'Denied': 'Item_Denied', 'Pickup': 'Item_Pickup', 'ScanComplete': 'Scan_Complete', 'ScanLoop': 'Scan_Loop'}
+TOUCH.update({name: made for name, made in GEAR.items()})
+SAME = ['Locker-Open', 'Locker-Close', 'Filter-Seat', 'Log-Open', 'Log-Close', 'Lamp-Switch-v01', 'Wrist-Raise-v01', 'Helmet-Seal-v01', 'Helmet-Release-v01']
+step = os.path.normpath(os.path.join(root, '..', '..', '..', 'Interaction'))
+pinned = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(step, 'Import.csv')))}
+if sorted(pinned) != sorted('{}.wav'.format(name) for name in list(TOUCH) + SAME):
+    raise RuntimeError('The interaction lists other sounds than expected: Import.csv {}'.format(sorted(pinned)))
+for asset, (size, said) in pinned.items():
+    path = os.path.join(step, asset)
+    data = open(path, 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Interaction/{} does not match its list: the file is {} bytes {}, Import.csv says {} bytes {}'.format(asset, len(data), found[:8], size, said[:8]))
+    name = TOUCH.get(asset[:-4], asset[:-4])
+    if name == 'Item_Denied':
+        station.append(name)
+    elif name not in listed and not os.path.exists(os.path.join(root, name + '.wav')):
+        raise RuntimeError('Art/Interaction/{} replaces {}, which nothing delivered before'.format(asset, name))
+    listed[name] = path
+    u.log('P02 sound interaction {} {} as {}'.format(found, asset, name))
+# The director's picks from fabricator sound study 08c (Step 05, Reports/Step-05, approved on 19 December at 15:56): B, Forge, for the
+# assembly, and A, Precision, for every other cue. Each takes the place of the master of the same cue above, at the same length, so the
+# triggers and the gains in the game stay as they were. The study has no list of its own and GPT left the masters in Art as they were,
+# so the lengths and checksums are pinned here. Voices.py renders the same files again. The other drafts and the mixes stay out.
+PICKED = {'B-Cycle': ('Fab_Cycle', 576044, 'F217E196CC16D94579BE5E34AC0DE5BAA81511534C43355626B3A59E595CBB91'),
+          'A-Select': ('Fab_Select', 6284, 'A6278C217A433DA48E72AA4A66AF373CE9C4B9D67D02B0ABBCE9C3A81A6ACBD1'),
+          'A-Press': ('Fab_Press', 12044, '96982A797FD70252C026F3872EA755EF3A9F2FDEDDAFB32878B618761B14518D'),
+          'A-Engage': ('Fab_Engage', 49964, '415564B0162DA9DB1D524B2DEF44A304BB5B8768D7C19464198CAA672BDFF42B'),
+          'A-Lock': ('Fab_Lock', 119084, '98E1E4FC1C01F39BDB00984A8834A1A7A956DF85DC2AB585ED1A19526CCD5EA4'),
+          'A-Ready': ('Fab_Ready', 87404, '47EEDD76444241A1612C4F3F505B049121F0FDFA145F38060A6B3C2010CB3E4D'),
+          'A-Denied': ('Item_Denied', 57644, 'AE768D641F6BDFB6964431C73ED84CEB64C727FF679B5C6D83ECA51C519E1DFE'),
+          'A-Blocked': ('Item_Blocked', 15884, '0842377B64F5695ADD6DB6E287E37D0793D5BE7C5C75B8BF7CBF53627BA5E9FA')}
+step = os.path.normpath(os.path.join(root, '..', '..', '..', '..', 'Reports', 'Step-05'))
+for draft, (name, size, said) in PICKED.items():
+    path = os.path.join(step, draft + '.wav')
+    data = open(path, 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Reports/Step-05/{}.wav is not the file the director chose: it is {} bytes {}, the choice was {} bytes {}'.format(draft, len(data), found[:8], size, said[:8]))
+    if name not in listed:
+        raise RuntimeError('Reports/Step-05/{}.wav replaces {}, which nothing delivered before'.format(draft, name))
+    listed[name] = path
+    u.log('P02 sound study {} {}.wav as {}'.format(found, draft, name))
 folder = '/Game/P02/Sound'
 loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']

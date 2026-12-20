@@ -787,6 +787,8 @@ Target roughly one focused gathering expedition per significant early item. Shar
 
 ### Interface and accessibility
 
+**Director rule for all future UI · 19 December 2026.** Let visuals communicate state and progress. Limit visible text to section labels, essential control and item names, warnings and important narrative or gameplay details. Avoid narrating individual steps or repeating what a button, item, highlight or progress bar already shows. Keep accessible names and announcements available to assistive technology.
+
 #### Choosing the UI style
 
 **Keybinds** · Show only the keycaps and action labels over the scene, with full transparency behind them in every context. The separate player error notification retains its dark backing.

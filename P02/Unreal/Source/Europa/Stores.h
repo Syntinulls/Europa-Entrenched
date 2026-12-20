@@ -2,10 +2,11 @@
 #include "CoreMinimal.h"
 
 // Where a thing can be. Worn holds the connected tank alone: it leaves only by a direct exchange with the spare.
-enum class EStore : uint8 { Locker, Suit, Hands, Belt, Worn };
+// Tray, Step 05: the fabricator's one output tray. Only the machine puts anything there, and only collection takes it out.
+enum class EStore : uint8 { Locker, Suit, Hands, Belt, Worn, Tray };
 
 // Why a transfer was refused, in GPT's words (Art/Equipment/README.md, Proposed interactions).
-enum class EDeny : uint8 { None, Occupied, Outside, NoFootprint, Mass, ToolsOnly, TankOnly, Dry, Sprint, BeltEmpty };
+enum class EDeny : uint8 { None, Occupied, Outside, NoFootprint, Mass, ToolsOnly, TankOnly, Dry, Sprint, BeltEmpty, Short, TrayFull, TrayEmpty };
 
 struct FReturnItem
 {
@@ -21,10 +22,23 @@ struct FReturnItem
     float Litres=0;                    // of a tank: its own, wherever it is
     int32 Ore=-1;                      // Step 04: a fragment gathered from the ice, by EOre. Its name is told by what is known of its kind
     bool bPending=false;               // its place is reserved while the hand reaches for it. It is not yet owned
+    int32 Made=-1;                     // Step 05: a part the fabricator made, by EMade
 };
 
 // Step 04. The three families of the first haul and the loose ice beside the practice seam (FIRST_HAUL.md, Locker and handling; Art/Expedition): each 1 x 1.
 enum class EOre : uint8 { Copper, Iron, Carbon, Ice, Kinds };
+
+// Step 05. What the fabricator makes in the first haul (FIRST_HAUL.md, Locker and handling; Transactions and expected result).
+enum class EMade : uint8 { Medium, Cassette, Kinds };
+
+// What a transaction takes from the diver's own cargo, and for a recipe what it gives and how long the machine works on it.
+struct FReturnRecipe
+{
+    const TCHAR* Name=TEXT("");
+    int32 Ore[int32(EOre::Kinds)]={0,0,0,0};
+    int32 Part[int32(EMade::Kinds)]={0,0};
+    float Seconds=0;                   // 0: at once
+};
 
 // Step 03. Everything the diver can carry or leave behind in this trial: the eight loose things of the locker and the connected tank
 // (FIRST_HAUL.md, Locker and handling). Each has one owner and one place. Every change is one transaction: it happens whole or not at all,
@@ -74,6 +88,19 @@ struct FReturnStores
     void Keep(int32 Item) { Items[Item].bPending=false; }     // the hand has it
     void Release(int32 Item);                                 // the reach was broken off: the place is free again
     int32 Count(EOre Kind) const;                             // carried, not counting a reserved place
+
+    // Step 05. The manual repair and the two recipes take only what the diver carries (FIRST_HAUL.md: for this trial only consume carried
+    // materials). Each is one transaction: everything it needs is there and is taken, or nothing is touched. A recipe's output has its
+    // place in the tray from the moment its inputs are taken, so nothing made can be lost, and an occupied tray refuses the next job.
+    static const FReturnRecipe& Repair();                     // 2 copper and 1 iron
+    static const FReturnRecipe& Recipe(EMade What);
+    int32 Has(EMade What) const;                              // carried
+    bool Enough(const FReturnRecipe& R) const;
+    EDeny Pay(const FReturnRecipe& R);                        // takes the inputs, all or none
+    EDeny Order(EMade What);                                  // pays for it and reserves the tray for it
+    void Finish();                                            // the job is done: what the tray was kept for lies in it
+    int32 Output() const { return At(EStore::Tray,0,0); }     // the thing in the tray or on its way there. None: -1
+    EDeny Collect();                                          // from the tray into suit cargo. Refused, it stays in the tray
 
     static const TCHAR* Say(EDeny Why);
     static const TCHAR* Named(EStore S);

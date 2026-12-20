@@ -73,8 +73,20 @@ void UReturnPanels::Show(const FReturnPod& Pod,EPodPart Answered)
             Nib.Plate(To,Hours[Hour]);
             if (Hour<4) Nib.Digits(To,Pod.Clock(),{40,136});
         });
-        Draw(Fabricator,Pod.bFabricating ? -2 : FMath::Min(Pod.Copper,9)*10+FMath::Min(Pod.Iron,9),[&](UCanvas* To)
+        // Step 05: running, the machine says what it is doing. Idle it shows its delivered ONLINE plate. At work and with a part in its
+        // tray it sets its own lines in the plate's lettering and places, until GPT's operating and output plates are delivered.
+        const int32 Busy=!Pod.bFabricating ? FMath::Min(Pod.Copper,9)*10+FMath::Min(Pod.Iron,9) : Pod.Job>=0 ? -1000-Pod.Job*100-Pod.Working() : Pod.Tray>=0 ? -10-Pod.Tray : -2;
+        Draw(Fabricator,Busy,[&](UCanvas* To)
         {
+            if (Pod.bFabricating && (Pod.Job>=0 || Pod.Tray>=0))
+            {
+                static const TCHAR* Parts[]={TEXT("FILTER MEDIUM"),TEXT("FILTER CASSETTE")};
+                const bool bWorks=Pod.Job>=0;
+                Nib.Meter(To,TEXT("FABRICATOR"),{448,62},72,67.68f,.5f);
+                Nib.Meter(To,bWorks?TEXT("WORKING"):TEXT("OUTPUT READY"),{448,bWorks?206.:218.},bWorks?88:64,bWorks?82.72f:60.16f,.5f,248,true);
+                Nib.Meter(To,bWorks ? FString::Printf(TEXT("%s  %02d S"),Parts[FMath::Clamp(Pod.Job,0,1)],Pod.Working()) : FString(Parts[FMath::Clamp(Pod.Tray,0,1)]),{448,379},42,39.48f,.5f,201);
+                return;
+            }
             Nib.Plate(To,Works[Pod.bFabricating?1:0]);
             if (Pod.bFabricating) return;
             Nib.Meter(To,FString::Printf(TEXT("%d/2"),FMath::Min(Pod.Copper,9)),{221,384},79,74.26f,.5f);

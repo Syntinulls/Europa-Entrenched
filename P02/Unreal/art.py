@@ -163,6 +163,7 @@ del checked
 # Source models, which hold a bed and its piece together and are not imported: the game sets the two separate meshes on each other.
 trip = os.path.join(project, '..', 'Art', 'Expedition')
 ORES = ('Copper', 'Iron', 'Carbon')
+ROCK = ('Gneiss', 'Mica', 'Dike')                                      # the country rock of every bed, by the names of its materials
 SEAMS = {'Practice': .48, 'Ridge': 1.51, 'Band': 1.06, 'Spur': .74}    # half of the gap a swimmer passes through, in metres (its README, Ceiling route)
 SCREENS = ('Clock', 'Reserve', 'Trip', 'Zero', 'Stable', 'Cells', 'Cells-A', 'Cells-B', 'Cells-Stable', 'Filter', 'Filter-Inspect', 'Filter-Online',
            'Fabricator', 'Fabricator-Ready', 'Fabricator-Online', 'Vitals', 'Log')
@@ -196,6 +197,51 @@ del checked
 # The raised pickup clip came after the list and is not in it (Art/Expedition/Gather, 18 December). It is copied as it is.
 os.makedirs(os.path.join(kept, 'Expedition', 'Gather'), exist_ok=True)
 shutil.copyfile(os.path.join(trip, 'Gather', 'Gather.glb'), os.path.join(kept, 'Expedition', 'Gather', 'Gather.glb'))
+
+# The fabrication of Step 05 (Art/Fabrication, Fabrication 01), one delivery with one list of eleven: the service tray and its lever, the
+# two parts the machine makes and the filter's empty socket, colour pictures with their own alpha, and six cues sound.py brings in.
+# The whole list is checked before the first copy.
+bench = os.path.join(project, '..', 'Art', 'Fabrication')
+MADE = {'Fab_' + n: n + '.png' for n in ('Tray', 'Lever', 'Medium', 'Cassette', 'Socket')}
+found_5 = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(open(os.path.join(bench, 'Import.csv')))}
+expected = set(MADE.values()) | {n + '.wav' for n in ('Engage', 'Lock', 'Cycle', 'Ready', 'Select', 'Press')}
+if set(found_5) != expected:
+    raise RuntimeError('Art/Fabrication/Import.csv lists other files than expected: {}'.format(sorted(set(found_5) ^ expected)))
+checked = {}
+for name, (size, said) in found_5.items():
+    data = open(os.path.join(bench, name), 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Fabrication/{} is not the version listed in the Import.csv of its delivery: the file is {} bytes {}, the list says {} bytes {}. Nothing was imported'.format(
+            name, len(data), found[:8], size, said[:8]))
+    if name.endswith('.png') and data[24:29] != bytes((8, 6, 0, 0, 0)):
+        raise RuntimeError('Art/Fabrication/{} is not an 8-bit RGBA picture, so its alpha would not come in as delivered'.format(name))
+    checked[name] = data
+    u.log('P02 art fabrication {} {}'.format(found, name))
+shutil.rmtree(os.path.join(kept, 'Fabrication'), ignore_errors=True)
+os.makedirs(os.path.join(kept, 'Fabrication'), exist_ok=True)
+for name, data in checked.items():
+    if name.endswith('.png'):
+        with open(os.path.join(kept, 'Fabrication', name), 'wb') as f:
+            f.write(data)
+del checked
+
+# The deposits of Step 05 (Art/Deposits, Deposits 10, approved by the director on 19 December at 19:55): three rock beds and three
+# variants each of copper, iron, carbon and loose ice. They replace the Step 04 ores, beds and loose ice in the game. The delivery
+# has no list of sums: its Dimensions.csv names the fifteen files and their sizes, and each model is held to that further down.
+beds = os.path.join(project, '..', 'Art', 'Deposits')
+VARIANTS = 'ABC'
+DEPOSITS = {'{}{}.glb'.format(kind, v): ('Bed_' + v if kind == 'Bed' else 'Ore_{}_{}'.format(kind, v)) for kind in ('Bed',) + ORES + ('Ice',) for v in VARIANTS}
+sizes = {row['File']: row for row in csv.DictReader(open(os.path.join(beds, 'Dimensions.csv')))}
+if set(sizes) != set(DEPOSITS):
+    raise RuntimeError('Art/Deposits/Dimensions.csv lists other files than expected: {}'.format(sorted(set(sizes) ^ set(DEPOSITS))))
+shutil.rmtree(os.path.join(kept, 'Deposits'), ignore_errors=True)
+os.makedirs(os.path.join(kept, 'Deposits'))
+for name in DEPOSITS:
+    data = open(os.path.join(beds, name), 'rb').read()
+    with open(os.path.join(kept, 'Deposits', name), 'wb') as f:
+        f.write(data)
+    u.log('P02 art deposits {} {}'.format(hashlib.sha256(data).hexdigest().upper(), name))
 
 
 # ------------------------------------------------------------------------------------------------ reading
@@ -817,21 +863,27 @@ def whole(path):
         raise RuntimeError('Art/Expedition/{} is not at its origin'.format(path))
     return glb, node
 
+# Step 05, Deposits 10: the Step 04 ores, their beds and the loose ice are no longer brought in. The delivery's list above still holds
+# them to their sums. In their place come three beds of rock and three variants of each ore and of the loose ice, at the delivered
+# size. A bed's origin lies on the surface of the ice with Z out into the water. A sample's origin is at its middle, and the game
+# stands it on the floor of the bed's divot by the lowest point of its shape. Each is held to the delivery's Dimensions.csv.
 shapes = {}
-for ore in ORES:
-    for state in ('Loose', 'Depleted'):
-        glb, node = whole('Geology/{}{}.glb'.format(ore, state))
-        for look, v, n, uv, index in glb.pieces(node):
-            shapes.setdefault('Ore_{}_{}'.format(ore, state), Shape()).add(look, v, n, uv, index)
-    # Where the piece lies on its bed, which only the Source file says: the game needs it to set one on the other.
-    both = {name: node.get('translation', (0, 0, 0)) for name, node in Glb('Expedition/Geology/{}Source.glb'.format(ore)).meshes()}
-    if sorted(both) != [ore + 'Depleted', ore + 'Loose'] or max(abs(c) for c in both[ore + 'Depleted']) > 1e-6:
-        raise RuntimeError('Art/Expedition/Geology/{}Source.glb is not a bed at its origin with its piece: {}'.format(ore, both))
-    at = both[ore + 'Loose']
-    u.log('P02 art ore {}: the loose piece lies ({:.2f} {:.2f} {:.2f}) cm from the origin of its bed'.format(ore, -100 * at[2], 100 * at[0], 100 * at[1]))
-glb, node = whole('Ice/IceLoose.glb')
-for look, v, n, uv, index in glb.pieces(node):
-    shapes.setdefault('Ore_Ice_Loose', Shape()).add(look, v, n, uv, index)
+for name, label in DEPOSITS.items():
+    glb = Glb('Deposits/' + name)
+    (_, node), = glb.meshes()
+    if any(key in node for key in ('translation', 'rotation', 'scale')):
+        raise RuntimeError('Art/Deposits/{} is not at its origin'.format(name))
+    every = []
+    for look, v, n, uv, index in glb.pieces(node):
+        shapes.setdefault(label, Shape()).add(look, v, n, uv, index)
+        every += v
+    row = sizes[name]
+    span = [max(p[i] for p in every) - min(p[i] for p in every) for i in range(3)]
+    said = [float(row[key]) for key in ('Y_m', 'X_m', 'Z_m')]            # the file's X is the game's Y
+    count = sum(len(p[3]) for p in shapes[label].parts.values()) // 3
+    if max(abs(a - b) for a, b in zip(span, said)) > 1e-4 or abs(min(p[2] for p in every) + float(row['OriginAboveBase_m'])) > 1e-4 or count != int(row['Triangles']):
+        raise RuntimeError('Art/Deposits/{} is not as its Dimensions.csv says: {} m, {} triangles, lowest at {:.4f}'.format(name, span, count, min(p[2] for p in every)))
+    u.log('P02 art deposit {}: {:.1f} x {:.1f} x {:.1f} cm, its origin {:.1f} cm above its lowest point'.format(label, *(100 * c for c in span), -100 * min(p[2] for p in every)))
 files['Geology'] = shapes
 
 # The four seams of the ceiling route. Each hangs from the underside of the ice, where its origin lies, as teeth to either side of
@@ -991,6 +1043,10 @@ for name, path in stencils.items():                                  # the plate
         *told(t, 'compression_settings', 'srgb', 'mip_gen_settings', 'filter', 'address_x'), t.get_editor_property('never_stream')))
 for name, path in cutouts.items():                                   # the damage and the four pictures of what is found: colour with its own alpha
     t = loaded[name] = picture(os.path.join(source, 'Expedition', *path.split('/')), name, 'Plate')
+    u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
+        *told(t, 'compression_settings', 'srgb', 'mip_gen_settings'), t.get_editor_property('never_stream')))
+for name, path in MADE.items():                                      # the fabricator's service tray, lever and parts (Step 05): colour with its own alpha
+    t = loaded[name] = picture(os.path.join(source, 'Fabrication', path), name, 'Plate')
     u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
         *told(t, 'compression_settings', 'srgb', 'mip_gen_settings'), t.get_editor_property('never_stream')))
 for name in ('Seal', 'Scuffs'):
@@ -1994,5 +2050,5 @@ for path in assets.list_assets(folder, recursive=False):
 if os.path.exists(os.path.join(motion, 'Runoff.edge')):
     os.remove(os.path.join(motion, 'Runoff.edge'))
 with open(os.path.join(work, 'Imported.txt'), 'w') as f:
-    f.write('Art/Carryover, Art/Cabin, Art/Equipment, Art/Expedition\n')     # no full path: the folder may move
+    f.write('Art/Carryover, Art/Cabin, Art/Equipment, Art/Expedition, Art/Fabrication\n')     # no full path: the folder may move
 u.log('P02 art import complete: {} materials, {} textures'.format(len(made), len(pictures)))

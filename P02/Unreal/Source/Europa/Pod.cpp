@@ -21,7 +21,18 @@ void FReturnPod::Thought(FString& Title,FString& Words) const
     // of 18 December). 14 March 2147 stands in until the story's date is set.
     Title=TEXT("03.14.XX47");
     // Step 04 (FIRST_HAUL.md, What the player knows): what is carried comes first once it is enough for the manual repair, then what the ice showed.
-    if (!bFabricating && Copper>=2 && Iron>=1)
+    // Step 05 (the same table): with the machine running the cassette is the next thing, and once it exists the housing it fits.
+    // The dark band is only mentioned by a diver who has seen it and still needs it.
+    if (bFabricating && (Cassette>0 || Tray==1 || Job==1))
+    {
+        Words=TEXT("THE CASSETTE FITS THE HOUSING\nBY THE TANK LINE.");
+    }
+    else if (bFabricating)
+    {
+        Words=TEXT("I CAN USE CARBON FOR\nTHE FILTER.");
+        if (bBand && Carbon<2 && Medium<1 && Tray!=0) Words+=TEXT(" I SAW A DARK BAND\nIN THE ICE.");
+    }
+    else if (!bFabricating && Copper>=2 && Iron>=1)
     {
         Words=TEXT("THAT SHOULD BE ENOUGH TO GET\nTHE MACHINE RUNNING.");
     }

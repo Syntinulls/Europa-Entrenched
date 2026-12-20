@@ -31,7 +31,7 @@ The desk shows live status for each lead, so scheduled status updates are no lon
 Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final-approval) across all prototypes, using the desk tools.
 
 - **Questions:** when how to complete a task is the director's decision, ask with `ReviewDesk/ask.py` and wait for the answer before continuing that work. Decide routine technical details yourself.
-- **Approval:** when a task is finished and verified, ask the final approval question with `ReviewDesk/ask.py --final` and the task name. A task is done only when the director answers Approved. On Changes requested, make the changes and ask again.
+- **Approval:** for a confirmed Git tab commit request, follow the desk completion instructions after verifying the push and ZIP. Report in chat without a final question. For every other task, ask the final approval question with `ReviewDesk/ask.py --final` and the task name. These tasks are done only when the director answers Approved. On Changes requested, make the changes and ask again.
 - **Steps:** name the step with `--step` on step work and add `--last-in-step` on its last task so the director can approve the whole step.
 - **Queue tasks:** pass `--task-id` on every question for a task from the desk queue.
 

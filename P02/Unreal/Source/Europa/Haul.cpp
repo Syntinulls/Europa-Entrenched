@@ -8,24 +8,18 @@
 
 namespace
 {
-    // The four landmarks, where each stands and what it holds, in cm from the hatch. X outbound, Y right (Art/Expedition/README.md, Ceiling
-    // route: 10, 28, 68 and 74 m out, the band 9 m to the left and the spur 18 m to the right). The spur is drawn in to 9 m: the swimmer's
-    // water ends 11 m to either side. The first three give 3 copper, 4 iron and 3 carbon. The practice seam is in sight of home, the band
-    // and the spur lie beyond the recovery lamps.
-    struct FHaulMark { const TCHAR* Mesh; double X,Y; };
-    const FHaulMark Marks[]={{TEXT("Seam_Practice"),1000,0},{TEXT("Seam_Ridge"),2800,0},{TEXT("Seam_Band"),6800,-900},{TEXT("Seam_Spur"),7400,900}};
-    // Each source sits on the ice crust around its landmark's place, at least 55 cm from the next. The formations themselves are not
-    // placed any more (see Begin). The four ice samples lie loose beside the first group.
+    // The deposits, re-placed (director, 19 December, 19:25): more of them, each cluster of one kind only, and no cluster within the lamp's
+    // sight of another. The lamp reaches 21 m (AReturnDiver's Beam) and the swimmer's water is 22 m wide, so the clusters follow one
+    // another outbound, 31 m apart from middle to middle and to either side by turns. In cm from the hatch, X outbound, Y right. The
+    // first is the copper in sight of home, and what the first repairs need comes first: copper, iron, carbon. Wide is how far its
+    // pieces lie from its middle, Count how many. The earlier four landmarks of mixed kinds are gone.
+    struct FHaulMark { EOre Kind; double X,Y; int32 Count; double Wide; };
+    const FHaulMark Marks[]={
+        {EOre::Copper,1000,0,5,190},{EOre::Iron,4050,-600,5,190},{EOre::Carbon,6900,600,5,190},{EOre::Copper,9750,-600,5,190},
+        {EOre::Ice,12600,600,4,110},{EOre::Iron,15450,-600,5,190},{EOre::Carbon,18300,600,5,190}};
     struct FHaulSpot { int32 Mark; EOre Kind; double X,Y; };
-    const FHaulSpot Spots[]={
-        {0,EOre::Copper,-45,-10},{0,EOre::Iron,45,12},
-        {0,EOre::Ice,-125,22},{0,EOre::Ice,-95,-26},{0,EOre::Ice,105,-24},{0,EOre::Ice,135,20},
-        {1,EOre::Copper,-330,-40},{1,EOre::Iron,-120,45},{1,EOre::Copper,90,-35},{1,EOre::Iron,300,50},
-        {2,EOre::Carbon,-300,-30},{2,EOre::Carbon,-100,35},{2,EOre::Carbon,100,-30},{2,EOre::Iron,300,30},
-        {3,EOre::Copper,-40,-20},{3,EOre::Iron,70,22},{3,EOre::Carbon,180,-20},{3,EOre::Carbon,290,20}};   // the spur's slabs begin at its own place and run 3.8 m on
     const TCHAR* Families[]={TEXT("Copper"),TEXT("Iron"),TEXT("Carbon"),TEXT("Ice")};
-    // Art/Expedition/Geology/README.md: the middle of each loose piece above the ice it sits on, cm. The ice samples rest on their own lowest point.
-    const double Proud[]={7.42,8.59,6.03,0};
+    const TCHAR Variants[]=TEXT("ABC");   // Art/Deposits, Deposits 10: three of every bed and of every sample
 }
 FString UReturnHaul::Named(const FReturnStores& Stores,EOre Kind)
 {
@@ -69,28 +63,106 @@ void UReturnHaul::Begin(UWorld* World)
 {
     Sea=World;
     // The four ice formations of the route are no longer placed (director, 18 December, 23:33): they read as smaller and finer than the
-    // ice around them. The deposits keep their places and lie in their beds on the crust itself, which is the ground here.
-    FRandomStream Dice(404);
-    for (const FHaulSpot& S:Spots)
+    // ice around them. The deposits lie on the crust itself, which is the ground here. Each cluster's pieces stand about its middle, turned
+    // and unevenly spaced by chance, the same in every trial: 1.2 m or more from one to the next for the ores, whose rocks then run
+    // together into one outcrop, and about as much for the loose ice.
+    FRandomStream Lay(405);
+    TArray<FHaulSpot> Spots;
+    for (int32 m=0;m<UE_ARRAY_COUNT(Marks);m++)
     {
+        // An ore cluster has one piece near its middle and the rest around it, so its rocks close into one outcrop and leave no ring
+        // of rock about bare ice. The loose ice has no rock and stands in the ring alone.
+        const int32 Middle=Marks[m].Kind!=EOre::Ice, Around=Marks[m].Count-Middle;
+        const double First=Lay.FRandRange(0.f,float(2*PI));
+        if (Middle) Spots.Add({m,Marks[m].Kind,Marks[m].Wide*Lay.FRandRange(-.15f,.15f),Marks[m].Wide*Lay.FRandRange(-.15f,.15f)});
+        for (int32 k=0;k<Around;k++)
+        {
+            const double Turned=First+k*2*PI/Around+Lay.FRandRange(-.12f,.12f), R=Marks[m].Wide*Lay.FRandRange(.85f,1.1f);
+            Spots.Add({m,Marks[m].Kind,R*FMath::Cos(Turned),R*FMath::Sin(Turned)});
+        }
+    }
+    Clusters=UE_ARRAY_COUNT(Marks);
+    FRandomStream Dice(404);
+    int32 Nth=0, Start=0;
+    for (int32 i=0;i<Spots.Num();i++)
+    {
+        const FHaulSpot& S=Spots[i];
         FHaulPiece& P=Pieces.AddDefaulted_GetRef();
         P.Kind=S.Kind;
         P.Landmark=S.Mark;
+        const bool bIce=S.Kind==EOre::Ice;
+        const FString Family=Families[int32(S.Kind)];
         const double X=Marks[S.Mark].X+S.X, Y=Marks[S.Mark].Y+S.Y;
         FVector On(X,Y,0), Out(0,0,-1);
-        if (!Ceiling(World,X,Y,On,Out)) UE_LOG(LogTemp,Error,TEXT("P02 haul  no ice over the %s at %.0f %.0f"),Families[int32(S.Kind)],X,Y);
-        // The pocket is modelled lying open upward. Here it opens the way out of the ice, turned about that by chance.
-        const FVector Side=FVector::CrossProduct(Out,FRotator(0,Dice.FRandRange(0,360),0).Vector()).GetSafeNormal();
-        const FQuat Turn=FRotationMatrix::MakeFromZX(Out,Side).ToQuat();
-        const FString Family=Families[int32(S.Kind)];
-        const bool bIce=S.Kind==EOre::Ice;
-        if (!bIce) P.Bed=Put(World,*(TEXT("Ore_")+Family+TEXT("_Depleted")),FTransform(Turn,On),Plain);
-        UStaticMesh* Mesh=Art::Mesh(*(TEXT("Ore_")+Family+TEXT("_Loose")));
-        const FBox Size=Mesh->GetBoundingBox();
-        P.At=On+Out*(bIce ? -Size.Min.Z : Proud[int32(S.Kind)]);
+        if (!Ceiling(World,X,Y,On,Out)) UE_LOG(LogTemp,Error,TEXT("P02 haul  no ice over the %s at %.0f %.0f"),*Family,X,Y);
+        // Which of the three samples: by chance for the first of a cluster and in turn after it, so that every cluster shows all three.
+        // Which of the three beds: by chance for each, whatever lies in it. The same in every trial, and so the same after gathering.
+        Nth=i>0 && Spots[i-1].Mark==S.Mark ? Nth+1 : 0;
+        if (!Nth) Start=Dice.RandRange(0,2);
+        const FString Sample=FString::Printf(TEXT("Ore_%s_%c"),*Family,Variants[(Start+Nth)%3]);
+        const FBox Size=Art::Mesh(*Sample)->GetBoundingBox();
+        // Every piece is turned by chance about the way out of what it lies on, and the mineral again in its bed.
+        const auto Turned=[&Dice](const FVector& Way){ return FRotationMatrix::MakeFromZX(Way,FVector::CrossProduct(Way,FRotator(0,Dice.FRandRange(0,360),0).Vector()).GetSafeNormal()).ToQuat(); };
+        if (bIce)
+        {
+            // Loose ice lies on the ice itself, with no rock under it (director, 19 December, 19:56).
+            P.Out=Out;
+            P.At=On+Out*(-Size.Min.Z-IceSunk);
+        }
+        else
+        {
+            // The bed lies as the ice lies over its whole width, not as the one place over its middle does: two rings of the ceiling
+            // are measured and a plane laid through them and the middle. The bed's origin lies on that plane, its root in the ice and
+            // its face out in the water, at the size it was modelled. Where ice near the middle stands farther out than the divot
+            // allows, the bed is moved out by the difference, so the mineral is never under ice.
+            FVector Lie=Out;
+            double Slope[2]={0,0}, Wide=0, Mean=0, Hollow=0, Bulge=0, Near=0;
+            TArray<FVector,TInlineAllocator<16>> Found;
+            for (int32 k=0;k<16;k++)
+            {
+                const double Angle=k*PI/4, R=k<8 ? BedReach : BedReach/2;
+                FVector Ice, Way;
+                if (!Ceiling(World,X+R*FMath::Cos(Angle),Y+R*FMath::Sin(Angle),Ice,Way)) break;
+                Found.Add(Ice);
+                Slope[0]+=(Ice.X-X)*(Ice.Z-On.Z);
+                Slope[1]+=(Ice.Y-Y)*(Ice.Z-On.Z);
+                Wide+=FMath::Square(Ice.X-X);
+                Mean+=(Ice.Z-On.Z)/17;
+            }
+            FVector Base=On;
+            if (Found.Num()==16)
+            {
+                Lie=FVector(Slope[0]/Wide,Slope[1]/Wide,-1).GetSafeNormal();
+                Base.Z+=Mean;
+            }
+            Near=(On-Base)|Lie;
+            for (int32 k=0;k<Found.Num();k++)
+            {
+                const double Stands=(Found[k]-Base)|Lie;
+                Hollow=FMath::Max(Hollow,-Stands);
+                Bulge=FMath::Max(Bulge,Stands);
+                if (k>=8) Near=FMath::Max(Near,Stands);
+            }
+            const double Lift=FMath::Clamp(Near-BedClear,0.,double(BedLift));
+            Base+=Lie*Lift;
+            const FString Bed=FString::Printf(TEXT("Bed_%c"),Variants[Dice.RandRange(0,2)]);
+            const FQuat Lain=Turned(Lie);
+            P.Rock=Put(World,*Bed,FTransform(Lain,Base),Plain);
+            // Nothing in the game meets the bed: not the swimmer, the aim or the lamp's measure. One channel of its own lets the checks
+            // ask whether rock stands before a piece.
+            P.Rock->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            P.Rock->SetCollisionResponseToAllChannels(ECR_Ignore);
+            P.Rock->SetCollisionResponseToChannel(ECC_Destructible,ECR_Block);
+            const FBox Rock=Art::Mesh(*Bed)->GetBoundingBox();
+            P.Out=Lie;
+            P.At=Base+Lie*(BedSeat-Size.Min.Z);
+            UE_LOG(LogTemp,Display,TEXT("P02 haul  %s under the %s at landmark %d: %.0f x %.0f cm, %.0f cm in the ice and %.0f out, tipped %.0f degrees, ice drawn back %.0f and bulging %.0f cm at most, %.0f near the middle, moved out %.0f cm"),
+                *Bed,*Family,S.Mark,Rock.GetSize().Y,Rock.GetSize().X,-Rock.Min.Z,Rock.Max.Z,FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Lie|Out,-1.,1.))),Hollow,Bulge,Near,Lift);
+        }
         P.Radius=FMath::Max(Size.GetExtent().Size2D()*.75,8.);
-        P.Loose=Put(World,*(TEXT("Ore_")+Family+TEXT("_Loose")),FTransform(Turn,P.At),Plain);
-        UE_LOG(LogTemp,Display,TEXT("P02 haul  %s at landmark %d: %.0f %.0f %.0f, %.1f m from the hatch"),*Family,S.Mark,P.At.X,P.At.Y,P.At.Z,FVector::Dist(P.At,FVector(0,0,-117))/100);
+        P.Loose=Put(World,*Sample,FTransform(Turned(P.Out),P.At),Plain);
+        UE_LOG(LogTemp,Display,TEXT("P02 haul  %s at landmark %d: %.0f %.0f %.0f, its middle %.0f cm out from the ice over its place%s, %.1f m from the hatch"),*Sample,P.Landmark,P.At.X,P.At.Y,P.At.Z,
+            (P.At-On)|P.Out,bIce?TEXT(""):TEXT(", in its bed"),FVector::Dist(P.At,FVector(0,0,-117))/100);
     }
     auto* Holo=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/P02/Art/M_Scan.M_Scan"));
     auto* Beam=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/P02/Art/M_Ray.M_Ray"));
@@ -124,6 +196,7 @@ void UReturnHaul::Restart()
     Scans=Notices=Taken=Refused=Broken=0;
     Say=EHaulSay::None;
     bNear=bSeen=bBegan=bTook=bDone=bDenied=bNoticed=bActive=false;
+    for (bool& B:bSaw) B=false;
     if (Fan) Fan->SetVisibility(false);
 }
 
@@ -170,6 +243,7 @@ void UReturnHaul::Advance(float Dt,const FHaulSight& S,FReturnStores& Stores)
             Query.bTraceComplex=true;
             if (World->LineTraceSingleByChannel(Met,S.Eye,P.At,ECC_Visibility,Query) && Met.Distance<To.Size()-P.Radius-12) continue;
             bSeen=true;
+            bSaw[int32(P.Kind)]=true;
             if (Along>Best) continue;
             Aimed=i;
             Best=Along;

@@ -40,20 +40,22 @@ Start with the suit equipped. Treat P01's helmet, breathing apparatus and connec
 
 Trial suit grid 5 × 4 with 14 kg of payload, two physical belt storage positions and a single active right-hand tool. The left hand performs interactions. Fixed suit equipment is baseline weight. Loose tanks count against payload. Try a 10 × 6 locker with 60 kg capacity. Use fixed orientation and no stacking for this small set. Display the reason for rejected transfers. A direct dry tank exchange uses the spare's old location for the removed tank. Never discard either.
 
-Add four loose ice samples near the hatch, each 1 × 1 and 0.5 kg. See [later materials](FIRST_HOUR.md#proposed-cell-recipe). Keep batteries sufficient for the session. Defer charging and depletion until replacement cells are playable. Scan in place or select an unknown piece while the scanner is equipped. Distinguish types by silhouette even before naming. Identification persists for all matching pieces in that run. Allow direct supply of matching raw pieces without a scan. The machine validates compatibility, so forgetting the scanner cannot block manual repair. No research is awarded.
+Four loose ice samples each use 1 × 1 and 0.5 kg. See [later materials](FIRST_HOUR.md#proposed-cell-recipe). Keep batteries sufficient for the session. Defer charging and depletion until replacement cells are playable.
+
+**Approved Step 05 behavior.** Scan in place or choose Scan on the carried scanner’s menu and select an unknown piece. The inventory scan takes two seconds. Esc, right-click or closing the screen cancels it. Identification applies to all matching pieces for the run. Repair requires identified copper and iron. Press E once and stay still for three seconds. Moving or changing stance cancels without spending material.
 
 ## Authored supply route
 
-Measure separation from the recovery lamps, including vertical offset. Place hand-sized fragments along the ice underside. Allow a player to turn around at any point.
+The [approved Step 05 package](Verification/Step-05/Fabrication-report.md) places 34 pieces in seven single-material clusters. The first three supply the minimum haul.
 
-| Landmark | Distance | Available pieces | Design reason |
+| Material | Outbound distance | Offset | Pieces per cluster |
 | --- | --- | --- | --- |
-| Cracked lip visible from the hatch | 8–12 m | 1 copper, 1 iron | First pickup in view of home |
-| Split ridge with rock inclusions | 24–32 m | 2 copper, 2 iron | Enough material to restart the machine on an early return |
-| Black band on the far side | 55–75 m | 3 carbon, 1 iron | Find filtration material beyond light range |
-| Short alternate branch | 60–85 m | 1 copper, 1 iron, 2 carbon | A second search route if the player misses the band |
+| Copper | 10 m and 98 m | Center, then 6 m left | 5 |
+| Iron | 41 m and 155 m | 6 m left | 5 |
+| Carbon | 69 m and 183 m | 6 m right | 5 |
+| Ice | 126 m | 6 m right | 4 |
 
-The first three landmarks provide 3 copper, 4 iron and 3 carbon. Place the far deposits beyond the light cutoff on either route. Leave the first pocket of open water clear. No respawn, digging, hostile encounter or obligatory descent. Test travel distance around the ridge separately from straight-line distance.
+Each ore fills one [rock bed](Art/Deposits/README.md) and leaves an empty divot after collection. Loose ice rests on bare ice. Across clusters the nearest samples are 27.3 m apart and beds at least 24.5 m apart, beyond the 21 m lamp reach. No respawn, digging, hostile encounter or obligatory descent.
 
 ## Transactions and expected result
 

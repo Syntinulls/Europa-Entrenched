@@ -1,5 +1,7 @@
 # P02 · Creative delivery register
 
+**Step 05 complete** · [Fabrication](Fabrication/README.md) · [Interaction and repair](Interaction/README.md) · [08c sound selections](../Reports/Step-05/index.html#voices) · [Deposits 10](Deposits/README.md). See [approved package and dependencies](../HANDOFF.md#step-05-closeout).
+
 **Status** — [Step 03 equipment](Equipment/README.md) R5 approved. [Step 02 R3](Cabin/Revision3/README.md) approved. See the [baseline review](Baseline/README.md). GPT owns all artwork, models, source scenes, textures, animation, UI, scene composition and sound. Fable owns runtime materials, collision, code, data binding, imports, playback and performance. New sources belong under this folder grouped by subject. Give each asset one working source and one current export.
 
 | Batch | Step | GPT delivery | What Fable needs to supply or verify |

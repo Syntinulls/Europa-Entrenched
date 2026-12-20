@@ -2,7 +2,7 @@ param(
     [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9",
     [ValidateSet("All","Editor","Sound","Art","Package","Repack")][string]$Step = "All",
     # Folder under Builds. Each step has its own, so an approved build stays as it was.
-    [string]$Archive = "Prototype02-Step03"
+    [string]$Archive = "Prototype02-Step05"
 )
 # Builds Prototype 02 from this folder alone. Every path below starts at $PSScriptRoot, so the folder can be moved or copied.
 $ErrorActionPreference = "Stop"
@@ -17,6 +17,7 @@ $cabin = Join-Path $PSScriptRoot 'Art\Cabin'        # Step 02
 $third = Join-Path $cabin 'Revision3'              # what the director's feedback changed: the pod, seven screens and the clock's warning
 $gear = Join-Path $PSScriptRoot 'Art\Equipment'    # Step 03: the stores, the scanner, the tool clips, the inventory's pictures and five cues
 $trip = Join-Path $PSScriptRoot 'Art\Expedition'   # Step 04: ores, loose ice, the seams of the route, the plates of the screens and three cues
+$bench = Join-Path $PSScriptRoot 'Art\Fabrication' # Step 05: the service tray, its lever, the two parts, the socket and four cues
 $dest = Join-Path $PSScriptRoot "Builds\$Archive"
 if (!(Test-Path $editor)) {throw "Unreal Engine 5.9 is not at $Engine. Name its folder with -Engine"}
 
@@ -47,10 +48,13 @@ if ($Step -in 'All','Sound') {
         @(Get-Listed 'Audio' '*' $cabin 'Cues.csv' 'Cues/Relay-*') + (Get-Item (Join-Path $cabin 'Import.csv')) +   # the two relays are retired
         @('Import.csv','Audio\Shutdown-Warning.wav' | ForEach-Object {Get-Item (Join-Path $third $_)}) +
         @(Get-Listed '.' 'Audio/*.wav' $gear) +
-        @(Get-Listed '.' 'Audio/*.wav' $trip -column File)
+        @(Get-Listed '.' 'Audio/*.wav' $trip -column File) +
+        @(Get-Listed '.' '*.wav' $bench -column File) +
+        @(Get-Listed '.' '*.wav' (Join-Path $PSScriptRoot 'Art\Interaction') -column File) +   # Step 05: the refusal cue and seventeen louder masters
+        @('B-Cycle','A-Select','A-Press','A-Engage','A-Lock','A-Ready','A-Denied','A-Blocked' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Reports\Step-05\$_.wav")})   # the director's picks from sound study 08c
     if ($Step -eq 'Sound' -or !$made -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
-        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
+        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }
 }
 if ($Step -in 'All','Art') {
@@ -65,7 +69,9 @@ if ($Step -in 'All','Art') {
         @(Get-Listed '.' '*' $gear) +      # the whole list here too, with the two lists beside it and any picture added to the keys
         @('Handling\Import.csv','Inventory\Textures.csv' | ForEach-Object {Get-Item (Join-Path $gear $_)}) + @(Get-ChildItem (Join-Path $gear 'Inventory\Keys\*.png')) +
         @(Get-Listed '.' '*' $trip -column File) +    # and all of this list, as art.py checks all of it
-        (Get-Item (Join-Path $trip 'Gather\Gather.glb'))   # the raised pickup clip, delivered after the list
+        (Get-Item (Join-Path $trip 'Gather\Gather.glb')) +   # the raised pickup clip, delivered after the list
+        @(Get-Listed '.' '*.png' $bench -column File) +
+        @(Get-Listed '.' '*.glb' (Join-Path $PSScriptRoot 'Art\Deposits') 'Dimensions.csv' -column File)   # Step 05, Deposits 10: three beds and twelve samples
     if ($Step -eq 'Art' -or !$there -or !(Test-Path $done) -or (Get-Item $done).LastWriteTime -lt (Get-Newest $files)) {
         Remove-Item $done -ErrorAction SilentlyContinue
         & $editor $project -run=pythonscript "-script=$art" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash

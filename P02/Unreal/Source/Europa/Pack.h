@@ -16,6 +16,14 @@ struct FPackKeys
     bool bPick=false, bMenu=false, bQuick=false, bCancel=false, bCtrl=false, bAlt=false;
     bool bUp=false, bDown=false, bLeft=false, bRight=false, bPrev=false, bNext=false;
     bool bPack=false, bBelt=false, bPad=false;
+    bool bUse=false;                         // the key that opened the fabricator's screen closes it again
+};
+
+// Step 05. What the fabricator is doing, for its screen.
+struct FPackBench
+{
+    int32 Job=-1, Tray=-1;                   // by EMade: what it works on, and what lies finished in its tray
+    float Left=0, Time=0;                    // seconds of the job left, and of the whole job
 };
 
 // What the screen needs to know of the world.
@@ -38,7 +46,7 @@ class UReturnPack : public UObject, public FReturnPen
     GENERATED_BODY()
 public:
     void Begin();
-    bool Busy() const { return bOpen || Wheel!=0; }          // the diver's own controls rest meanwhile
+    bool Busy() const { return bOpen || Wheel!=0 || bBench; }          // the diver's own controls rest meanwhile
     void Show(bool bFocusLocker);
     void Hide();                                             // whatever was in progress is dropped where it was
     void Advance(float Dt,const FPackKeys& Keys,FReturnStores& Stores,const FPackScene& Scene);
@@ -60,6 +68,21 @@ public:
     TArray<int32> Acts;                                      // by EAct
     int32 Lit=0;                                             // the action under the pointer
     int32 Scanned=0;                                         // Step 04: carried samples identified from this screen so far
+
+    // Step 05 (director, 19 December, 16:33): scanning in the inventory. Scan on the scanner's own menu, wherever the diver carries it,
+    // then an unidentified thing is picked. The scanner hums and a bar fills above the thing for ProbeTime. Then every thing of its kind
+    // flashes and is named, here, in the locker and in the fabricator's recipes, since what is known of a kind is known of all of it.
+    // Esc or the right button gives it up with nothing learned, and so does closing the screen. Scan on an unidentified thing's own menu
+    // begins the same scan on it at once.
+    UPROPERTY(Config) float ProbeTime=2;                     // seconds, as a fragment in the ice takes (UReturnHaul::ScanSmall)
+    UPROPERTY(Config) float FlashTime=.8f;                   // seconds the revealed things flash
+    int32 Probe=0;                                           // 0 none, 1 choosing what to scan, 2 scanning
+    int32 ProbeItem=-1;                                      // the thing being scanned
+    float Probed=0;                                          // of the scan done, 0 to 1
+    int32 Flashed=-1;                                        // the kind last revealed here, by EOre
+    float Flash=0;                                           // seconds of its flash left
+    int32 Probes=0;                                          // scans begun here so far
+    bool Wanted(const FReturnStores& Stores,int32 Item,bool bLocker) const;   // a thing the scan can be put on: unidentified, owned and in sight
     float Foot=0;                                            // pixels kept free at the bottom of the screen. None since the controls stand in the frame itself
 
     // Step 04 (director, 18 December; EUROPA_ENTRENCHED.md, Choosing the UI style). What the player manages and what the game tells the player
@@ -73,7 +96,23 @@ public:
     FString Said(const FReturnStores& Stores) const { return Told>0 ? (Note.IsEmpty() ? Reason(Stores) : Note) : FString(); }   // the notice now
     int32 Notes=0;
     // The scanner's report under the aim: Head alone with the sweep's bar while Bar is not negative, else over a picture and a name.
-    void Scan(UCanvas* To,const FString& Head,float Bar,UTexture2D* Picture,const FString& Name);
+    void Scan(UCanvas* To,const FString& Head,float Bar,UTexture2D* Picture,const FString& Name,const FLinearColor* Ink=nullptr);   // Ink: another colour than the scanner's
+
+    void Service(UCanvas* To,const FReturnStores& Stores,float Share);   // Step 05: what the manual repair takes, Share of its three seconds done or negative before it begins
+
+    // Step 05 (director, 19 December): the repaired fabricator opens a screen of its own with E, in the inventory's clean look
+    // (Art/Fabrication/README.md, Fabrication 03). Recipes on the left, chosen without spending anything. What the chosen one takes in
+    // the middle, carried against required. Its one output on the right over a blue button: Craft, then Collect, with a bar above it
+    // for a job that takes time. The screen starts and collects nothing itself: the button leaves its request in BenchAsk, and the
+    // diver asks the machine, which grants it whole or refuses it in the game's notice.
+    void Bench();                                            // opens it
+    bool bBench=false;
+    int32 BenchSel=0;                                        // the recipe chosen, by EMade
+    int32 BenchLit=-1;                                       // under the pointer: a recipe by EMade, 2 the button
+    int32 BenchAsk=-1;                                       // asked with the button, for the diver to carry out and clear: a recipe by EMade, 2 collect
+    int32 BenchPicks=0;
+    FPackBench Works;                                        // set by the diver every frame
+    static FBox2D Card(int32 Which);                         // the two recipes and the button, in the frame
 
     enum EAct { Equip, OnBelt, StowIt, Trade, Transfer, Identify };
     static const TCHAR* Act(int32 Which);
@@ -86,6 +125,7 @@ public:
 private:
     struct FSpot { EStore S=EStore::Suit; FIntPoint Cell=FIntPoint(0,0); };
     void Refuse(EDeny Because) { Why=Because; Note.Reset(); Told=ToldFor; Blocked++; }
+    void Refuse(const TCHAR* Text) { Note=Text; Why=EDeny::None; Told=ToldFor; Blocked++; }   // a refusal of this screen's own, in its words
     FString Note;
     void Cap(UCanvas* To,double& X,const FString& Key,bool bPad);   // one key of the bottom row, by its picture or drawn like one
     void Hint(UCanvas* To,double& X,const FString& Key,const FString& Second,const TCHAR* Word,bool bPad);
@@ -95,6 +135,7 @@ private:
     void Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackScene& Scene);
     bool Aim(const FReturnStores& Stores,bool bLocker,FSpot& Out) const;    // where a carried thing would go
     FBox2D MenuBox() const;
+    void Fabricator(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene);
 
     void Tile(UCanvas* To,const FBox2D& Box,const FLinearColor& Ink) const;
     void Edge(UCanvas* To,const FBox2D& Box,const FLinearColor& Ink,float Wide=1) const;
@@ -108,7 +149,9 @@ private:
     FVector2D MenuAt=FVector2D::ZeroVector;
     int32 WheelItem=-1;
     float Lean=0;
-    bool bPadNow=false;
+    bool bPadNow=false, bBenchDown=false;
+    bool bProbeMore=false;                                   // the scan was asked on the scanner: once it is done the next thing can be picked
+    void Quit() { if (Probe) Cancelled++; Probe=0; ProbeItem=-1; Probed=0; }   // the scan is given up
     uint32 Was=0;
     UPROPERTY() TMap<FName,TObjectPtr<UTexture2D>> Pictures;
     UTexture2D* Icon(const TCHAR* Name) const;

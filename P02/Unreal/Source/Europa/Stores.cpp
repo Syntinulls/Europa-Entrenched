@@ -80,6 +80,8 @@ EDeny FReturnStores::Can(int32 Item,EStore S,int32 X,int32 Y,int32 Without) cons
 {
     const FReturnItem& I=Items[Item];
     if (S==EStore::Worn || I.In==EStore::Worn) return EDeny::TankOnly;   // life support changes by exchange alone
+    if (S==EStore::Tray) return EDeny::Outside;                          // only the machine fills its tray
+    if (I.In==EStore::Tray && (I.bPending || S!=EStore::Suit)) return EDeny::TrayEmpty;   // and what it made is collected, into suit cargo
     if ((S==EStore::Hands || S==EStore::Belt) && !I.bTool) return EDeny::ToolsOnly;
     const FIntPoint Room=Size(S);
     const int32 W=Grid(S)?I.W:1, H=Grid(S)?I.H:1;
@@ -218,13 +220,14 @@ bool FReturnStores::Sound(FString& Why) const
         if (I.X<0 || I.Y<0 || I.X+W>Room.X || I.Y+H>Room.Y) { Why=FString::Printf(TEXT("%s lies outside %s"),I.Label,Named(I.In)); return false; }
         if ((I.In==EStore::Hands || I.In==EStore::Belt) && !I.bTool) { Why=FString::Printf(TEXT("%s is no tool"),I.Label); return false; }
         if (I.In==EStore::Worn && !I.bTank) { Why=FString::Printf(TEXT("%s is worn as a tank"),I.Label); return false; }
+        if (I.In==EStore::Tray && I.Made<0) { Why=FString::Printf(TEXT("%s lies in the fabricator's tray"),I.Label); return false; }
         for (int32 y=I.Y;y<I.Y+H;y++) for (int32 x=I.X;x<I.X+W;x++)
             if (At(I.In,x,y)!=i) { Why=FString::Printf(TEXT("%s shares a cell of %s"),I.Label,Named(I.In)); return false; }
     }
     if (Worn!=1) { Why=FString::Printf(TEXT("%d tanks connected"),Worn); return false; }
-    const float Parts=Mass(EStore::Locker)+Mass(EStore::Suit)+Mass(EStore::Hands)+Mass(EStore::Belt)+Mass(EStore::Worn);
+    const float Parts=Mass(EStore::Locker)+Mass(EStore::Suit)+Mass(EStore::Hands)+Mass(EStore::Belt)+Mass(EStore::Worn)+Mass(EStore::Tray);
     int32 Own=0;
-    for (const FReturnItem& I:Items) Own+=I.Ore<0;
+    for (const FReturnItem& I:Items) Own+=I.Ore<0 && I.Made<0;
     if (FMath::Abs(Parts-Sum)>1e-3f || Own!=Fixed) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
     if (Load()>SuitKg+1e-3f) { Why=FString::Printf(TEXT("the diver carries %.1f kg"),Load()); return false; }
     return true;
@@ -253,7 +256,7 @@ const TCHAR* FReturnStores::OreIcon(EOre Kind)
 const TCHAR* FReturnStores::Label(const FReturnItem& I) const
 {
     static const TCHAR* Short[]={TEXT("Copper"),TEXT("Iron"),TEXT("Carbon"),TEXT("Ice")};
-    return I.Ore<0 ? I.Label : Known[I.Ore] ? Short[I.Ore] : TEXT("Unknown");
+    return I.Ore<0 ? I.Label : Known[I.Ore] ? Short[I.Ore] : TEXT("Unknown");   // a made part carries its own
 }
 
 const TCHAR* FReturnStores::Full(const FReturnItem& I) const
@@ -306,6 +309,9 @@ const TCHAR* FReturnStores::Say(EDeny Why)
     case EDeny::Dry: return TEXT("Dry air required");
     case EDeny::Sprint: return TEXT("Slow down to swap");
     case EDeny::BeltEmpty: return TEXT("Belt empty");
+    case EDeny::Short: return TEXT("Missing materials");
+    case EDeny::TrayFull: return TEXT("Output tray occupied");
+    case EDeny::TrayEmpty: return TEXT("Nothing to collect");
     default: return TEXT("");
     }
 }
@@ -318,6 +324,80 @@ const TCHAR* FReturnStores::Named(EStore S)
     case EStore::Suit: return TEXT("Suit cargo");
     case EStore::Hands: return TEXT("Hands");
     case EStore::Belt: return TEXT("Tool belt");
+    case EStore::Tray: return TEXT("Output tray");
     default: return TEXT("Worn");
     }
+}
+
+// ---------------------------------------------------------------------------------------------- the fabricator
+
+const FReturnRecipe& FReturnStores::Repair()
+{
+    // FIRST_HAUL.md, Transactions and expected result: the manual repair at the failed unit.
+    static const FReturnRecipe R={TEXT("Manual repair"),{2,1,0,0},{0,0},3};
+    return R;
+}
+
+const FReturnRecipe& FReturnStores::Recipe(EMade What)
+{
+    // The same table: two carbon give one filter medium at once, one medium and one iron give the cassette in six seconds.
+    static const FReturnRecipe R[]={{TEXT("Filter medium"),{0,0,2,0},{0,0},0},{TEXT("Filter cassette"),{0,1,0,0},{1,0},6}};
+    return R[FMath::Clamp(int32(What),0,1)];
+}
+
+int32 FReturnStores::Has(EMade What) const
+{
+    int32 Sum=0;
+    for (const FReturnItem& I:Items) Sum+=I.Made==int32(What) && !I.bPending && Carried(I.In);
+    return Sum;
+}
+
+bool FReturnStores::Enough(const FReturnRecipe& R) const
+{
+    for (int32 i=0;i<int32(EOre::Kinds);i++) if (Count(EOre(i))<R.Ore[i]) return false;
+    for (int32 i=0;i<int32(EMade::Kinds);i++) if (Has(EMade(i))<R.Part[i]) return false;
+    return true;
+}
+
+EDeny FReturnStores::Pay(const FReturnRecipe& R)
+{
+    if (!Enough(R)) return Refuse(EDeny::Short);
+    // From the end of the list, so the places of the things before stay what they were.
+    int32 Ore[int32(EOre::Kinds)], Part[int32(EMade::Kinds)];
+    for (int32 i=0;i<int32(EOre::Kinds);i++) Ore[i]=R.Ore[i];
+    for (int32 i=0;i<int32(EMade::Kinds);i++) Part[i]=R.Part[i];
+    for (int32 i=Items.Num()-1;i>=0;i--)
+    {
+        const FReturnItem& I=Items[i];
+        if (I.bPending || !Carried(I.In)) continue;
+        if (I.Ore>=0 && Ore[I.Ore]>0) { Ore[I.Ore]--; Items.RemoveAt(i); }
+        else if (I.Made>=0 && Part[I.Made]>0) { Part[I.Made]--; Items.RemoveAt(i); }
+    }
+    Changes++;
+    return EDeny::None;
+}
+
+EDeny FReturnStores::Order(EMade What)
+{
+    static const FReturnItem Parts[]={
+        {TEXT("Medium"),TEXT("Medium"),TEXT("Filter medium"),TEXT("medium"),1,1,.5f},
+        {TEXT("Cassette"),TEXT("Cassette"),TEXT("Filter cassette"),TEXT("cassette"),2,1,2}};
+    if (Output()>=0) return Refuse(EDeny::TrayFull);
+    if (const EDeny Why=Pay(Recipe(What)); Why!=EDeny::None) return Why;
+    FReturnItem I=Parts[FMath::Clamp(int32(What),0,1)];
+    I.Made=int32(What); I.In=EStore::Tray; I.X=I.Y=0; I.bPending=true;
+    Items.Add(I);
+    return EDeny::None;
+}
+
+void FReturnStores::Finish()
+{
+    if (const int32 Item=Output(); Item>=0) Items[Item].bPending=false;
+}
+
+EDeny FReturnStores::Collect()
+{
+    const int32 Item=Output();
+    if (Item<0 || Items[Item].bPending) return Refuse(EDeny::TrayEmpty);
+    return Stow(Item);   // a full or heavy pack refuses it, and it lies in the tray as before
 }

@@ -1,4 +1,18 @@
-Step 04 complete by director decision at 00:53. Earlier status below is historical.
+**P02 · [Step 05 complete](P02/HANDOFF.md#step-05-closeout)** · Director approved the 20:48 package at 22:40 and the step at 22:41 on 19 December 2026. [Register](P02/STATUS.md) · [Creative review](P02/Reports/Step-05/index.html). Step 06 awaits direction. Earlier entries are historical.
+
+P02 Step 05 · [Deposits 10](P02/HANDOFF.md#deposits-10) · Three rock beds and twelve samples. Director approved revision 10.
+
+P02 Step 05 · [Fabricator sound study 08c approved](P02/HANDOFF.md#fabrication) · B for assembly, A for other individual cues. No change to approved masters.
+
+P02 Step 05 · [Repair audio 07](P02/HANDOFF.md#fabrication) · Original tool stroke and layer study.
+
+**P02 Step 05** · [Interaction audio 05](P02/HANDOFF.md#fabrication) · [Fable routing and gain notes](P02/Art/Interaction/README.md).
+
+**P02 Step 05** · [Interactive fabricator review](P02/HANDOFF.md#fabrication) · Review controls and live cargo.
+
+**P02 Step 05** · [Fabrication 04 UI review and Fable handoff](P02/HANDOFF.md#fabrication). Inventory styling, blue Craft action and timed progress supersede the earlier layout.
+
+**P02 · [Step 05 fabrication](P02/HANDOFF.md#fabrication) in progress.** [Fabrication 02 creative review](P02/Reports/Step-05/index.html) · [Fable integration notes for revised item renders](P02/Art/Fabrication/README.md). Step 04 complete by director decision at 00:53. Earlier status below is historical.
 
 # Europa: Entrenched · Current handoff
 
@@ -74,5 +88,22 @@ Once enabled, approve every matching native command request from that project's 
 - Changed: new sub.py and test_sub.py. Edited director.py, bridge.py, desk.py, both hosts (an optional environment argument), permissions.py, desk.js, desk.css, check_browser.py, test_permissions.py, the desk guide, AGENTS.md and CLAUDE.md. 51 unit tests, check.py and the isolated desktop browser check passed with simulated sessions. The sample Tasks page was captured once in headless Chrome.
 - **Not live yet.** The work was done inside a desk turn, so the running desk still has the old server code. Restart the desk when both leads are idle. Until then the Tasks page says subagents appear after a restart and sub.py reports that the desk did not take up the request.
 - Open for GPT: no real subagent session has run end to end on either provider. Codex is assumed to pass the DESK_SUBAGENT environment variable to its shell commands, which is what stops nesting. A running subagent cannot be stopped from the desk. The mobile layout was not captured. The five-minute rule in CLAUDE.md and the desk guide still stands beside the Live status note in AGENTS.md.
+
+**18 December · Desk effort setting and chat images by Fable, at the director's direct request (task 3a49ed32).** One-off deferral as above. The desk stays with GPT. See [Director controls](ReviewDesk/README.md#director-controls).
+
+- **Effort.** Each lead's card on Overview has an Effort setting: Default, Low, Medium, High, Extra high or Max. It is passed to Claude Code as `--effort` and to Codex as the turn's `effort`, for sessions started after the change, including that lead's subagents. Default sends nothing. The setting persists in director.state.
+- **Images in chat.** The director pastes or drops up to four images into the chat message box. The desk stores them in Local/attachments and sends them to each addressed lead with the request, as image blocks for Claude and local image inputs for Codex. The request text names the saved paths and the conversation file records the file names.
+- Changed: new test_effort_images.py. Edited director.py, bridge.py, desk.py, both hosts (optional effort and images arguments), desk.js, desk.css, index.html, check_browser.py and the desk guide. 56 unit tests, check.py and the isolated desktop browser check passed with simulated sessions. One live Claude turn at low effort read a test image correctly. The sample Overview was captured once in headless Chrome.
+- **Not live yet.** The running desk needs a restart for the server side. Until then Overview says effort appears after a restart, and a pasted image is refused.
+- Open for GPT: no live Codex turn has run with an effort or an image. The levels came from the Codex model list, where every listed model offers these five. The mobile layout was not captured.
+
+**18 December · Revising an answer by Fable, at the director's direct request (task 5f91ccd8).** One-off deferral as above. The desk stays with GPT. See [Questions](ReviewDesk/README.md#director-controls).
+
+- **Revise.** Each decision on the Questions page has a Revise control. The director changes the choice, the note or the approval, and the earlier answers stay listed under the decision. Dismissed and withdrawn questions cannot be revised.
+- **How the asker learns.** ask.py, task.py and sub.py print a revised answer once at the asker's next call, and the desk writes each revision to conversation.jsonl. The director can also tick a box to queue a task for that lead to apply it. An agent that sees a revision brings its work in line and says so in its reply.
+- **Final questions.** Changes requested revised to an approval closes the task. An approval revised to Changes requested leaves the closed task closed, and the queued task carries the changes. An approval that completed a step can have only its note revised. The desk does not undo a register change.
+- **Permissions.** ask.py, task.py and sub.py changed, so the hash-pinned rules Desk questions, Task progress and Desk subagents prompt until the director toggles each off and on once.
+- Changed: ask.py, task.py, sub.py, director.py, desk.py, desk.js, desk.css, test_ask.py, check_browser.py and the desk guide. 61 unit tests, check.py and the isolated desktop browser check passed with simulated sessions. The form was not captured as an image and the mobile layout was not checked.
+- **Not live yet.** The running desk needs a restart for the server side.
 
 Replace this status when the active step changes. Keep detailed reports in the relevant prototype.

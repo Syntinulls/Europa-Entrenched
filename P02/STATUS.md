@@ -1,5 +1,7 @@
 # P02 · Step register
 
+[Step 05 complete](HANDOFF.md#step-05-closeout) by director instruction on 19 December 2026. Step 06 awaits direction.
+
 [Current assignment](HANDOFF.md) · [Step definitions](PROTOTYPE_02.md) · [Verification](Verification/README.md)
 
 | Step | GPT | Fable | Exit evidence | Status |
@@ -8,7 +10,7 @@
 | 02 · Direction | [R3 artwork and sound ready](Art/Cabin/Revision3/README.md) after eight director comments | [R3, approved wrist and visor instruments, the log on the wrist and the visor lens as a thin glass rim (variant B) in the 12:13 package](Verification/Step-02/Direction-report.md), director approved | [Step report](Reports/Step-02/index.html) · 197/197 on the main route, 107/107 on the dial route, clock heading 11.1 px at wake. Director approved the 12:13 package | Complete |
 | 03 · Equipment | [R5 creative delivery approved](Art/Equipment/README.md) · [Creative review](Reports/Step-03/index.html) | [15:08 package](Verification/Step-03/Equipment-report.md) · [Belt verification pending](HANDOFF.md#step-03--radial-belt-holstering) | 59 GPT study checks. 80/80 equipment, 197/197 direction, 27/27 lens before this request. Verify holster, draw, swap and both empty. Manual play and open issues remain | Complete |
 | 04 · Expedition | [R8 approved](Reports/Step-04/index.html) · [39 assets](Art/Expedition/Import.csv) · [Gather supplement](HANDOFF.md#gather-pickup) | [00:47 haul 68/68](Verification/Step-04/Haul-report.md) · Gather integrated | Equipment 110/110, direction 197/197. Director approved 00:53 | Complete |
-| 05 · Fabrication | Station states and parts | Repair, recipes and transactions | Exact and insufficient inputs | Planned |
+| 05 · Fabrication | [Fabrication 04, interaction and repair audio, 08c picks and Deposits 10](Reports/Step-05/index.html) | [20:48 package](Verification/Step-05/Fabrication-report.md) approved at 22:40 | Fabrication 75/75, haul 78/78. Director approved step at 22:41 | Complete |
 | 06 · Filtration | Housing, flow and sound | Charging and tank exchange | Measured reserve changes | Planned |
 | 07 · Vitals | Five readings, supplies and symptoms | Metabolism and recovery | Two meals and drinks, deprivation trials | Planned |
 | 08 · Air cave | Rock steps, waterline and placeholder | Traversal, air and collection | Loaded return, preserved reserves | Planned |

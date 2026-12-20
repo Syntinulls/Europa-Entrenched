@@ -43,7 +43,7 @@ namespace
     {
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip") && From!=TEXT("haul");
+        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip") && From!=TEXT("haul") && From!=TEXT("fab") && From!=TEXT("rocks");
     }
 }
 
@@ -948,23 +948,45 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
     {
         // Step 04: the bank says REPLACE POWER CELL, and a socket takes a whole cell and nothing else (director, 18 December). None can be
         // made yet, so the press is refused in the game's own notice and nothing changes. The fabricator makes them, Step 09 installs.
-        Sound->Cue(TEXT("Item_Blocked"));
+        Sound->Cue(TEXT("Item_Denied"));   // the error sound of a press that lacks what it takes (director, 19 December, Art/Interaction)
         Pack->Tell(TEXT("MISSING POWER CELLS"));
         UE_LOG(LogTemp,Display,TEXT("P02 pod  cell refused at %s: no power cell carried"),*Pod.Clock());
     }
+    else if ((Hit&BUse) && Seal<=0 && Aimed==EPodPart::Fabricator && !bEarlier && Pod.bFabricating)
+    {
+        // Repaired, the machine opens its own screen in the inventory's clean style: the two recipes and the output tray (director's
+        // desk answer, 19 December). Tend() carries out what is picked there.
+        if (!Pack->Busy() && !bWristUp)
+        {
+            Pod.Learn(Aimed);
+            Pack->Bench();
+        }
+    }
     else if ((Hit&BUse) && Seal<=0 && Aimed==EPodPart::Fabricator && !bEarlier && !Pod.bFabricating)
     {
-        // Step 04: the damaged fabricator is repaired by hand, with what its own screen counts. Short of that the press is refused the same
-        // way. With everything carried it still only stalls: the repair itself is Step 05, and nothing is spent before it works.
-        const bool bShort=Pod.Copper<2 || Pod.Iron<1;
+        // The damaged fabricator is repaired by hand, with what its own screen counts (D19a). Short of that the press is refused in the
+        // game's notice and the machine stalls. So is a press while a material it takes is still an unidentified sample: it has to be
+        // found and identified first (director, 19 December, 13:26). With everything carried and known, one press begins the repair and
+        // holds the diver at the machine for its three seconds: Fabricate() carries it through and takes the materials when it is done.
         Pod.Learn(Aimed);
-        if (bShort) { Sound->Cue(TEXT("Item_Blocked")); Pack->Tell(TEXT("MISSING MATERIALS")); }
-        if (Elapsed>=Failed[int32(Aimed)])
+        const FReturnRecipe& Needs=FReturnStores::Repair();
+        bool bNamed=true;
+        for (int32 i=0;i<int32(EOre::Kinds);i++) bNamed&=Needs.Ore[i]<=0 || Stores.Known[i];
+        if (Pod.Mending>=0 || Pack->Busy() || bWristUp) {}
+        else if (!Stores.Enough(Needs) || !bNamed)
         {
-            Failed[int32(Aimed)]=Elapsed+FaultEvery;
-            Sound->Machine(TEXT("Fabricator_Stall"),P02::FabricatorAt,true);
+            // The error sound alone, once for each refused press: the stall and the general refusal would only lie over it.
+            Sound->Cue(TEXT("Item_Denied"));
+            Pack->Tell(Stores.Enough(Needs) ? TEXT("UNIDENTIFIED MATERIALS") : TEXT("MISSING MATERIALS"));
+            UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator repair refused at %s: %d of 2 copper, %d of 1 iron"),*Pod.Clock(),Pod.Copper,Pod.Iron);
         }
-        UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator repair refused at %s: %d of 2 copper, %d of 1 iron%s"),*Pod.Clock(),Pod.Copper,Pod.Iron,bShort?TEXT(""):TEXT(", repair not built before Step 05"));
+        else
+        {
+            Pod.Mending=0;
+            Mends++;
+            Sound->Machine(TEXT("Fab_Engage"),P02::FabricatorAt,false);   // once, as the repair begins
+            UE_LOG(LogTemp,Display,TEXT("P02 pod  manual repair begun at %s with %d copper and %d iron carried"),*Pod.Clock(),Pod.Copper,Pod.Iron);
+        }
     }
     else if ((Hit&BUse) && Seal<=0 && Aimed!=EPodPart::None && Answered==EPodPart::None)
     {
@@ -981,6 +1003,7 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
             Sound->Machine(Aimed==EPodPart::Filter?TEXT("Filter_Seat"):TEXT("Fabricator_Stall"),Aimed==EPodPart::Filter?P02::FilterAt:P02::FabricatorAt,true);
         }
     }
+    Fabricate(Dt);
     const float SlidWas=Slid;
     Slid=FMath::FInterpConstantTo(Slid,bOpen?1.f:0.f,Dt,1/FMath::Max(DoorTime,.02f));
     // Step 03: the player opened it to get at what is inside, so the equipment screen comes up as the door reaches its stop.
@@ -1002,6 +1025,98 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
     if (!bShown || !bReading) Pod.Thought(Headline,Words);
     if (bShown && !bReading) UE_LOG(LogTemp,Display,TEXT("P02 log  %s at %s: %s"),*Headline,*Pod.Clock(),*Words.Replace(TEXT("\n"),TEXT(" / ")));
     bReading=bShown;
+}
+
+// ---------------------------------------------------------------------------------------------- the fabricator
+
+void AReturnDiver::Fabricate(float Dt)
+{
+    if (bEarlier) return;
+    // What the recipes and the log go by: only what the diver really carries, as for the repair.
+    Pod.Carbon=Stores.Count(EOre::Carbon);
+    Pod.Medium=Stores.Has(EMade::Medium);
+    Pod.Cassette=Stores.Has(EMade::Cassette);
+    Pod.bBand=Haul && Haul->bSaw[int32(EOre::Carbon)];
+    // The manual repair (FIRST_HAUL.md: 3 s, committed once on completion). One press began it and it runs while the diver stands
+    // still (director, 19 December, 13:26 and 14:01): Tick() breaks it off at the first step, and the trial's end does here. Broken
+    // off, every fragment is still in the pack. Done, the materials are taken in one transaction, the lock is heard to seat and
+    // the machine runs for the rest of the trial.
+    if (Pod.Mending>=0)
+    {
+        const bool bStays=Ended<0 && Place==EReturnPlace::Cabin && !Pod.bFabricating;
+        if (!bStays)
+        {
+            UE_LOG(LogTemp,Display,TEXT("P02 pod  manual repair broken off after %.1f s at %s, nothing spent"),Pod.Mending,*Pod.Clock());
+            Pod.Mending=-1;
+            Breaks++;
+        }
+        else if ((Pod.Mending+=Dt)>=FReturnStores::Repair().Seconds)
+        {
+            Pod.Mending=-1;
+            if (Stores.Pay(FReturnStores::Repair())==EDeny::None)
+            {
+                Pod.bFabricating=true;
+                Pod.Repairs++;
+                Sound->Machine(TEXT("Fab_Lock"),P02::FabricatorAt,false);     // on the commit only
+                UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator repaired by hand at %s: 2 copper and 1 iron spent, %d copper %d iron %d carbon left"),*Pod.Clock(),Stores.Count(EOre::Copper),Stores.Count(EOre::Iron),Stores.Count(EOre::Carbon));
+            }
+        }
+    }
+    // The job runs on the pod's own time, wherever the diver is and whatever they look at (FIRST_HAUL.md: allow leaving a timed job
+    // running). Its output has had its place in the tray since the inputs were taken.
+    if (Pod.Job>=0 && Ended<0 && (Pod.JobLeft-=Dt)<=0)
+    {
+        Stores.Finish();
+        Pod.Tray=Pod.Job;
+        Pod.Job=-1;
+        Pod.JobLeft=0;
+        if (Place==EReturnPlace::Cabin) Sound->Machine(TEXT("Fab_Ready"),P02::FabricatorAt,true);   // once, as a part enters the tray. Nobody hears it from the water
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator finished %s at %s, in the tray"),FReturnStores::Recipe(EMade(Pod.Tray)).Name,*Pod.Clock());
+    }
+}
+
+EDeny AReturnDiver::Make(EMade What)
+{
+    // One request, granted whole or refused with its reason in the game's notice. A job under way and a part still in the tray both
+    // hold the one tray. Nothing is taken from the pack unless the job starts.
+    const FReturnRecipe& R=FReturnStores::Recipe(What);
+    const EDeny Why=!Pod.bFabricating ? EDeny::Outside : Stores.Order(What);
+    if (Why!=EDeny::None)
+    {
+        Sound->Cue(Why==EDeny::Short ? TEXT("Item_Denied") : TEXT("Item_Blocked"));   // missing materials have the error sound, any other refusal the general one
+        Pack->Tell(Why==EDeny::TrayFull ? (Pod.Job>=0 ? TEXT("FABRICATOR BUSY") : TEXT("OUTPUT TRAY OCCUPIED")) : Why==EDeny::Short ? TEXT("MISSING MATERIALS") : TEXT("FABRICATOR OFFLINE"));
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  %s refused at %s: %s"),R.Name,*Pod.Clock(),FReturnStores::Say(Why));
+        return Why;
+    }
+    Pod.Job=int32(What);
+    Pod.JobLeft=Pod.JobTime=R.Seconds;
+    Pod.Jobs++;
+    Sound->Cue(TEXT("Fab_Press"));
+    if (R.Seconds>0) Sound->Machine(TEXT("Fab_Cycle"),P02::FabricatorAt,true);   // six seconds from the start of an assembly, at the machine, also when the diver looks away
+    UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator began %s at %s, %.0f s"),R.Name,*Pod.Clock(),R.Seconds);
+    if (R.Seconds<=0) Fabricate(0);   // refining is immediate
+    return EDeny::None;
+}
+
+EDeny AReturnDiver::Take()
+{
+    const EDeny Why=Stores.Collect();
+    if (Why==EDeny::None)
+    {
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  collected %s from the tray at %s, %.1f kg carried"),FReturnStores::Recipe(EMade(Pod.Tray)).Name,*Pod.Clock(),Stores.Load());
+        Pod.Tray=-1;
+        Pod.Collected++;
+        Sound->Cue(TEXT("Fab_Press"));
+        Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain);
+    }
+    else if (Why!=EDeny::TrayEmpty)
+    {
+        // A full or heavy pack: the part stays in the tray, and can be collected once there is room.
+        Sound->Cue(TEXT("Item_Blocked"));
+        Pack->Tell(Why==EDeny::Mass ? TEXT("TOO HEAVY TO CARRY") : TEXT("NO ROOM IN SUIT CARGO"));
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  collection refused at %s: %s"),*Pod.Clock(),FReturnStores::Say(Why));
+    }
+    return Why;
 }
 
 double AReturnDiver::Risen() const
@@ -1233,6 +1348,10 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
     K.bNext=PC->Down(EKeys::Gamepad_RightShoulder);
     K.bPack=PC->Down(FKey(PC->PackKey)) || PC->Down(EKeys::Gamepad_Special_Left);
     K.bBelt=PC->Down(FKey(PC->BeltKey)) || PC->Down(EKeys::Gamepad_RightThumbstick);
+    K.bUse=(Buttons&BUse)!=0;
+    // During the manual repair the pack, the belt and their pointer rest. A key held through it is no new press afterwards.
+    const bool bPackDown=K.bPack;
+    if (Pod.Mending>=0) { K=FPackKeys(); K.bPad=PC->bGamepad; }
 
     static const TCHAR* Places[]={TEXT("CABIN   /   DRY"),TEXT("HATCH"),TEXT("WATER   /   SUBMERGED")};
     Scene.bDry=Place==EReturnPlace::Cabin;          // breathable air. The air cave joins it in Step 08
@@ -1246,9 +1365,24 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
 
     const int32 Granted=Pack->Placed, Refused=Pack->Blocked, Traded=Stores.Exchanges, HandWas=Stores.Held();
     const bool bWasOpen=Pack->bOpen;
+    // Step 05: the fabricator's screen shows what the machine is doing, and stays only while the diver stands in the cabin at a machine that runs.
+    Pack->Works={Pod.Job,Pod.Tray,Pod.JobLeft,Pod.JobTime};
+    if (Pack->bBench && (Place!=EReturnPlace::Cabin || Seal>0 || !Pod.bFabricating)) Pack->bBench=false;
+    const bool bWasBench=bBenchWas;
+    const int32 ChosenWas=Pack->bBench ? Pack->BenchSel : -1;
     Pack->Advance(Dt,K,Stores,Scene);
-    if (K.bPack && !bPackKey && !bWasOpen && !Pack->Busy() && Ended<0 && Place!=EReturnPlace::Hatch) Pack->Show(Scene.bLocker);
-    bPackKey=K.bPack;
+    // Interactive review 03 (approved 19 December, 13:09): a tick on a change of recipe only, and a press on an accepted Craft or Collect.
+    if (Pack->bBench && ChosenWas>=0 && Pack->BenchSel!=ChosenWas) Sound->Cue(TEXT("Fab_Select"));
+    if (const int32 Ask=Pack->BenchAsk; Ask>=0)
+    {
+        // What was picked there: a recipe, or the tray. Granted whole or refused in the notice, and the screen stays for the next.
+        Pack->BenchAsk=-1;
+        if (Pack->bBench) { if (Ask<int32(EMade::Kinds)) Make(EMade(Ask)); else Take(); }
+    }
+    if (Pack->bBench!=bWasBench) UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator screen %s at %s"),Pack->bBench?TEXT("opened"):TEXT("closed"),*Pod.Clock());
+    bBenchWas=Pack->bBench;
+    if (K.bPack && !bPackKey && !bWasOpen && !bWasBench && !Pack->Busy() && Ended<0 && Place!=EReturnPlace::Hatch) Pack->Show(Scene.bLocker);
+    bPackKey=bPackDown;
     if (Pack->bOpen!=bWasOpen) UE_LOG(LogTemp,Display,TEXT("P02 pack  equipment %s at %s, %s"),Pack->bOpen?TEXT("opened"):TEXT("closed"),*Pod.Clock(),Scene.bLocker?TEXT("locker in reach"):TEXT("no container"));
     // Put away at the open locker, the screen takes the door with it, so the next press at the locker opens both again (director, 18 December).
     // Only there: a screen closed anywhere else, or by the trial's end, leaves the door as it is.
@@ -1268,7 +1402,7 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
     if (Pack->Blocked!=Refused)
     {
         Sound->Cue(TEXT("Item_Blocked"));
-        UE_LOG(LogTemp,Display,TEXT("P02 pack  refused: %s"),*Pack->Reason(Stores));
+        UE_LOG(LogTemp,Display,TEXT("P02 pack  refused: %s"),*Pack->Said(Stores));
     }
 
     // The right hand. What it owns changed with the transfer. What it shows follows under cover of the clip: a tool is attached below the
@@ -1326,7 +1460,7 @@ void AReturnDiver::Gather(AReturnController* PC,uint32 Hit,float Dt)
     Haul->Advance(Dt,See,Stores);
 
     // One cue for each thing that happened, and the loop for as long as the sweep fills. Nothing sounds for a kind already known.
-    Sound->Hum(Haul->bActive,Dt);
+    Sound->Hum(Haul->bActive || Pack->Probe==2,Dt);   // Step 05: the same loop while a scan runs in the equipment screen
     if (Haul->bDone) Sound->Cue(TEXT("Scan_Complete"));
     if (Haul->bTook) Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain);
     if (Haul->bDenied)
@@ -1390,8 +1524,12 @@ void AReturnDiver::Tick(float Dt)
     Buttons=Now;
     // Step 03. While the equipment screen is open the diver's own controls rest: no stroke, no turn, no use. Drift, the clock and the vitals go on.
     // The belt's wheel takes the pointer alone, so a swap can be made while moving. A key held through either is no new press afterwards.
-    const bool bScreen=Pack->bOpen, bWheel=Pack->Wheel==1;
+    const bool bScreen=Pack->bOpen || Pack->bBench, bWheel=Pack->Wheel==1;
+    // Step 05 (director, 19 December, 13:26 and 14:01): one press begins the manual repair, and it runs for as long as the diver stands
+    // still. The view stays free. A step or a crouch breaks it off, further down. The hands are busy: no use, no screen, no wrist, no lamp.
+    const bool bMend=Pod.Mending>=0;
     if (bScreen) { Now&=BDetail; Hit&=BDetail; }
+    else if (bMend) { Now&=BDetail|BRestart|BTrial|BQuit; Hit&=BDetail|BRestart|BTrial|BQuit; }
     else if (bWheel) { Now&=~uint32(BQuit|BBack|BForth|BLamp); Hit&=~uint32(BQuit|BBack|BForth|BLamp); }
     if (Hit&BTrial) Trial=EReturnTrial((int32(Trial)+1)%4);
     if (Hit&(BRestart|BTrial)) ResetTrial();
@@ -1435,6 +1573,13 @@ void AReturnDiver::Tick(float Dt)
     FVector2D Stick=bOut||bScreen?FVector2D::ZeroVector:FVector2D(PC->Value(PC->Move));
     if (Stick.SizeSquared()>1) Stick.Normalize();
     const double Lift=bOut||bScreen?0.:FMath::Clamp(PC->Value(PC->Rise).X,-1.,1.);
+    // Moving is how a repair is given up (director, 19 December, 14:01): any step asked for, or a change between standing and crouching, breaks it off with nothing spent.
+    if (bMend && (Stick.SizeSquared()>.04 || (Lift<-.5)!=bIsCrouched))
+    {
+        UE_LOG(LogTemp,Display,TEXT("P02 pod  manual repair broken off by moving after %.1f s at %s, nothing spent"),Pod.Mending,*Pod.Clock());
+        Pod.Mending=-1;
+        Breaks++;
+    }
     const int32 LandedBefore=Landings;
     const FRotator Flat(0,Aim.Yaw,0);
     const FVector At=GetActorLocation();
@@ -1685,7 +1830,11 @@ void AReturnDiver::Tick(float Dt)
         // Step 04 (director, 18 December): the damaged fabricator and the cell bank are used like everything else, with the key at the
         // aim and INTERACT beside it. Nothing of what is carried or missing is said there: a refusal comes after the press. The filter
         // is asked as before, and a working fabricator offers nothing until it has something to make (Step 05).
-        const bool bRepair=!bEarlier && bDry && (Aimed==EPodPart::Cells || (Aimed==EPodPart::Fabricator && !Pod.bFabricating));
+        // Step 05: the fabricator keeps the offer once it runs, for its recipes and its tray. While the hand mends it there is nothing to press.
+        const bool bRepair=!bEarlier && bDry && (Aimed==EPodPart::Cells || (Aimed==EPodPart::Fabricator && Pod.Mending<0));
+        // Aimed at, the damaged machine shows what its repair takes against what is carried, before any press (director, 19 December,
+        // 13:26). It stays through the repair itself, with its bar.
+        bService=!bEarlier && Ended<0 && (Pod.Mending>=0 || (bDry && !bWristUp && Aimed==EPodPart::Fabricator && !Pod.bFabricating));
         const bool bGather=Haul && bWet && !bTarget && Haul->bNear && Haul->Reaching<0;
         Cues->bStrip=!bEarlier && Ended<0;
         Cues->bFlip=bWristUp;
@@ -1856,6 +2005,11 @@ void AReturnHUD::DrawHUD()
             static const TCHAR* Heads[]={TEXT(""),TEXT(""),TEXT("SCANNING"),TEXT("SCAN COMPLETE"),TEXT("")};
             const FString Head=Say==1 ? FString::Printf(TEXT("HOLD %s TO SCAN"),*D->Cues->KeyScan) : FString(Heads[FMath::Clamp(Say,0,4)]);
             D->Pack->Scan(Canvas,Head,Say<=2?D->Cues->Filled:-1.f,D->Cues->SampleIcon,D->Cues->Sample);
+        }
+        // Step 05: what the manual repair takes, in the screen's own style, while the damaged machine is aimed at and while it is mended.
+        else if (D->bService && !D->Pack->bOpen)
+        {
+            D->Pack->Service(Canvas,D->Stores,D->Pod.Mending<0 ? -1.f : D->Pod.Mending/FMath::Max(FReturnStores::Repair().Seconds,.1f));
         }
     }
     if (D->Ended>=0)

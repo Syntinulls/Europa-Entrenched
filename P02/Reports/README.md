@@ -1,5 +1,7 @@
 # Step reports
 
+[Step 05 fabrication](http://127.0.0.1:48732/reports/05/) · [Open Step 05](Step-05/Open%20Report.cmd)
+
 [Step 04 expedition](http://127.0.0.1:49204/Reports/Step-04/index.html) · [Open Step 04](Step-04/Open%20Report.cmd)
 
 [Step 03 interactive study](http://127.0.0.1:49203/Reports/Step-03/index.html) · [Open Step 03](Step-03/Open%20Report.cmd)
