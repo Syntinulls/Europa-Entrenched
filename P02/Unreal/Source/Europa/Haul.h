@@ -38,7 +38,7 @@ struct FHaulSight
 // Step 04. The deposits under the ice, in clusters of one kind out of the lamp's sight of each other (director, 19 December), what the scanner learns there and what
 // the hand takes. The scanner is held on a piece until its sweep has covered it (director, 18 December): letting go drains what was
 // done, quickly. A kind once identified is known in every piece of it, in the ice and in the pack, and is only named when looked at again.
-// Taking needs no scan. A place in the pack is reserved before the hand moves, and a reach broken off leaves the fragment in the ice.
+// Taking needs no scan. A successful press moves the fragment into cargo immediately.
 // Nothing here grows back, and nothing here grants a design.
 UCLASS(Config=Game)
 class UReturnHaul : public UObject
@@ -55,7 +55,6 @@ public:
     UPROPERTY(Config) float ScanLarge=4;          // and for a source as large as the diver. None is placed yet
     UPROPERTY(Config) float DrainTime=.5f;        // seconds for a full sweep to drain once the key or the aim is let go
     UPROPERTY(Config) float FlashTime=.7f;        // seconds the finished piece flashes
-    UPROPERTY(Config) float GatherTime=.4f;       // seconds from the press to the fragment in the hand
     UPROPERTY(Config) float AimSlack=6;           // cm around a fragment that still count as aiming at it
     UPROPERTY(Config) float SaidFor=3;            // seconds a finished scan stays named
     UPROPERTY(Config) float RefusedFor=2.5f;      // and a refusal
@@ -78,16 +77,14 @@ public:
     bool bNear=false;                             // there is one
     int32 Scanning=-1;                            // the piece the sweep is on, also while it drains
     float Progress=0;                             // of that sweep, 0 to 1
-    int32 Reaching=-1;                            // the piece the hand is on its way to
-    float ReachAt=0;
     EHaulSay Say=EHaulSay::None;
     EOre SaidOf=EOre::Copper;
     bool bSeen=false;                             // a fragment has been in the aim at all in this trial
     bool bSaw[int32(EOre::Kinds)]={false,false,false,false};   // and of which kinds (Step 05: the log speaks of the dark band only once seen)
     // For the diver's sounds and the hand, true in the frame it happens. And counts for the checks.
-    bool bBegan=false, bTook=false, bDone=false, bDenied=false, bNoticed=false;
+    bool bTook=false, bDone=false, bDenied=false, bNoticed=false;
     bool bActive=false;                           // the sweep is filling in this frame: the scanner hums
-    int32 Scans=0, Notices=0, Taken=0, Refused=0, Broken=0;
+    int32 Scans=0, Notices=0, Taken=0, Refused=0;
     int32 Left(EOre Kind) const;                  // still in the ice
 
 private:
@@ -101,6 +98,6 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glow;    // M_Scan, laid over the piece being swept or flashed
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Ray;     // M_Ray
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fan;
-    int32 Lit=-1, Noticed=-1, Reserved=-1;
+    int32 Lit=-1, Noticed=-1;
     float Flash=0, FlashFrom=1, Sweep=0, SayLeft=0;
 };

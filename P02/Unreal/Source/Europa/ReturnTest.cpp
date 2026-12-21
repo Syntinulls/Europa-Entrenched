@@ -345,7 +345,7 @@ struct FReturnRoute
     // and a loaded swim through the real keys.
     void Equip();
     // Step 4 of Prototype 02 (-ReturnFrom=haul): the authored pieces, the held scan and its drain, the shared knowledge, the hand with its
-    // reserved place, refusals, depletion, the strip, the wrist's headers and the repairs stated in the pod.
+    // immediate pickup, refusals, depletion, the strip, the wrist's headers and the repairs stated in the pod.
     void Haul();
     // Step 5 of Prototype 02 (-ReturnFrom=fab): the manual repair short, interrupted, repeated and completed with the exact haul, the two
     // recipes, the one tray, a full and a heavy pack, a job that finishes while the wrist is read, and the restart.
@@ -5464,17 +5464,19 @@ void FReturnRoute::Haul()
     Wait(.3f);
     Hold(false);
 
-    // The hand. One press reserves a place and reaches. A second press meanwhile is nothing. The pocket stays behind, empty.
+    // Check the first frame after input, before the hand could reach the fragment.
     Do([this]{ ItemsWas=D->Stores.Items.Num(); LoadWas=D->Stores.Load(); Tap(EKeys::E); });
-    Wait(.12f);
-    Do([this]
+    Do([this,Piece,Cu]
     {
-        Check(D->Haul->Reaching==0 && D->Stores.Items.Num()==ItemsWas+1 && D->Stores.Items.Last().bPending && D->Stores.Count(EOre::Copper)==0 && D->Grasp>=0,TEXT("a press reserves one place in suit cargo and the left hand reaches. Nothing is owned yet"));
-        Tap(EKeys::E);
+        Check(D->Grasp>=0 && D->Haul->Taken==1 && Piece(Cu).bTaken && !Piece(Cu).Loose->IsVisible()
+            && D->Stores.Items.Num()==ItemsWas+1 && !D->Stores.Items.Last().bPending && D->Stores.Count(EOre::Copper)==1
+            && FMath::IsNearlyEqual(D->Stores.Load(),LoadWas+1),TEXT("the first E press removes the copper and adds its full kilogram to usable cargo as Gather begins"));
     });
-    Wait(.26f);
-    Do([this]{ Check(D->Body->Length(TEXT("Gather"))>0 && D->Grasp>.3f && D->Grasp<.5f,FString::Printf(TEXT("the raised pickup: the Gather clip plays on the left arm, %.2f s in as the fragment is taken"),D->Grasp)); Shot(TEXT("Haul-05-gather")); });
-    Wait(.54f);
+    Wait(.12f);
+    Do([this]{ Tap(EKeys::E); });
+    Until(TEXT("Gather reaches the raised pose"),1,[this]{ return D->Grasp>=.3f; });
+    Do([this]{ Check(D->Body->Length(TEXT("Gather"))>0 && D->Grasp>=.3f && D->Stores.Count(EOre::Copper)==1,TEXT("the raised hand plays Gather with the copper already carried")); Shot(TEXT("Haul-05-gather")); });
+    Until(TEXT("Gather finishes"),2,[this]{ return D->Grasp<0; });
     Do([this,Piece,Cu]
     {
         FString Why;
@@ -5488,25 +5490,21 @@ void FReturnRoute::Haul()
     Wait(.6f);
     Do([this]{ Check(D->Haul->Taken==1 && D->Stores.Count(EOre::Copper)==1,TEXT("a press at the empty pocket takes nothing")); });
 
-    // An interrupted reach changes nothing: turned away, and the equipment screen opened.
+    // Move out of reach and turn away while Gather is still playing.
     Do([this,Below,Fe]{ Below(Fe); });
     Aimed(Fe);
     Do([this]{ ItemsWas=D->Stores.Items.Num(); LoadWas=D->Stores.Load(); Tap(EKeys::E); });
-    Wait(.05f);
-    Run(.7f,[this](float){ Face(110,0); });
-    Do([this,Piece,Fe]{ Check(D->Haul->Broken==1 && D->Haul->Taken==1 && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(Fe).bTaken && Piece(Fe).Loose->IsVisible(),TEXT("interruption: a reach broken off by turning away leaves the fragment in the ice and the place free")); });
-    Aimed(Fe);
-    Do([this]{ Tap(EKeys::E); });
-    Wait(.08f);
-    Do([this]{ Tap(EKeys::Tab); });
-    Wait(.6f);
-    Do([this,Piece,Fe]{ Check(D->Pack->bOpen && D->Haul->Broken==2 && D->Stores.Items.Num()==ItemsWas && !Piece(Fe).bTaken,TEXT("interruption: opening the equipment screen breaks the reach off the same way")); Tap(EKeys::Tab); });
-    Wait(.4f);
+    Do([this,Piece,Fe]
+    {
+        Check(D->Grasp>=0 && Piece(Fe).bTaken && D->Stores.Count(EOre::Iron)==1,TEXT("the unscanned iron is carried on the first press"));
+        Put(Piece(Fe).At+FVector(-140,0,-140)-FVector(0,0,P02::SwimEye),110,0);
+    });
+    Wait(.12f);
+    Do([this,Piece,Fe]{ Check(D->Haul->Aimed!=Fe && D->Grasp>=0 && !Piece(Fe).Loose->IsVisible(),TEXT("Gather continues out of reach while facing away from the empty bed")); });
+    Until(TEXT("Gather finishes away from the iron"),2,[this]{ return D->Grasp<0; });
+    Do([this,Piece,Fe]{ Check(Piece(Fe).bTaken && D->Stores.Items.Num()==ItemsWas+1 && FMath::IsNearlyEqual(D->Stores.Load(),LoadWas+1.5f),TEXT("moving away leaves exactly one additional 1.5 kg fragment in cargo")); });
 
     // Collected before scanning: it is carried unnamed, and the scanner names it in the pack. What is known there is known in the ice.
-    Aimed(Fe);
-    Do([this]{ Tap(EKeys::E); });
-    Wait(.8f);
     Do([this]
     {
         const FReturnItem& I=D->Stores.Items.Last();
@@ -5595,7 +5593,7 @@ void FReturnRoute::Haul()
     Wait(.7f);
     Do([this,Piece,RidgeFe]
     {
-        Check(D->Haul->Refused==1 && D->Haul->Say==EHaulSay::TooHeavy && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("TOO HEAVY TO CARRY") && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(RidgeFe).bTaken && D->Haul->Reaching<0
+        Check(D->Haul->Refused==1 && D->Haul->Say==EHaulSay::TooHeavy && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("TOO HEAVY TO CARRY") && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(RidgeFe).bTaken && Piece(RidgeFe).Loose->IsVisible() && D->Grasp<0
             && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Sound->Heard(TEXT("Item_Pickup"))==2,
             FString::Printf(TEXT("a full pack by weight: with %.1f kg carried, 1.5 kg of iron is refused before the hand moves, and said so"),LoadWas));
         Check(D->Haul->Left(EOre::Iron)==9,TEXT("the refused fragment is still in the ice"));
@@ -5620,7 +5618,7 @@ void FReturnRoute::Haul()
     Wait(.7f);
     Do([this,Piece,Ice]
     {
-        Check(D->Stores.Free(EStore::Suit)==0 && LoadWas<=13.5f+1e-3f && D->Haul->Refused==2 && D->Haul->Say==EHaulSay::NoRoom && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("NO ROOM IN SUIT CARGO") && D->Stores.Items.Num()==ItemsWas && !Piece(Ice).bTaken,
+        Check(D->Stores.Free(EStore::Suit)==0 && LoadWas<=13.5f+1e-3f && D->Haul->Refused==2 && D->Haul->Say==EHaulSay::NoRoom && D->Cues->Readout==0 && D->Pack->Said(D->Stores)==TEXT("NO ROOM IN SUIT CARGO") && D->Stores.Items.Num()==ItemsWas && D->Stores.Load()==LoadWas && !Piece(Ice).bTaken && Piece(Ice).Loose->IsVisible() && D->Grasp<0 && D->Sound->Heard(TEXT("Item_Pickup"))==2,
             FString::Printf(TEXT("a full pack by room: with no cell free at %.1f kg, an ice sample of 0.5 kg is refused before the hand moves"),LoadWas));
         Shot(TEXT("Haul-09-full"));
     });
@@ -5662,6 +5660,39 @@ void FReturnRoute::Haul()
     Wait(.3f);
     Do([this]{ Check(D->WristPage==0 && D->Beam->IsVisible(),TEXT("and the right button turns it back")); Tap(EKeys::Q); });
     Wait(.6f);
+
+    // Fresh cargo for two distinct presses within one Gather clip.
+    Do([this,Piece,Cu]
+    {
+        Waking();
+        Float(Piece(Cu).At+FVector(-62,0,-70),0,40,V()->TankLitres);
+        D->Time=12;
+    });
+    Aimed(Cu);
+    Do([this]{ ItemsWas=D->Stores.Items.Num(); Tap(EKeys::E); });
+    Do([this,Below,Fe]{ Below(Fe); });
+    Aimed(Fe);
+    Do([this]
+    {
+        Check(D->Grasp>=0 && D->Stores.Count(EOre::Copper)==1 && D->Cues->Offer==EReturnOffer::Gather,TEXT("a second fragment is offered while the first Gather is playing"));
+        Tap(EKeys::E);
+    });
+    Do([this,Piece,Cu,Fe]
+    {
+        Check(Piece(Cu).bTaken && Piece(Fe).bTaken && D->Haul->Taken==2 && D->Stores.Items.Num()==ItemsWas+2
+            && D->Stores.Count(EOre::Copper)==1 && D->Stores.Count(EOre::Iron)==1,TEXT("rapid E presses collect both distinct fragments immediately"));
+    });
+    Wait(.12f);
+    Do([this]{ Tap(EKeys::Tab); });
+    Wait(.5f);
+    Do([this]
+    {
+        FString Why;
+        Check(D->Pack->bOpen && D->Stores.Items.Num()==ItemsWas+2 && D->Stores.Count(EOre::Copper)==1 && D->Stores.Count(EOre::Iron)==1
+            && D->Stores.Sound(Why),TEXT("opening equipment during pickup keeps both samples exactly once"));
+        Tap(EKeys::Tab);
+    });
+    Wait(.4f);
 
     // The pod states its repairs and offers none that does not work.
     Do([this]
@@ -5899,13 +5930,23 @@ void FReturnRoute::Fab()
     });
     Wait(2.8f);   // the notice of the refusal has gone
     Do([this,Screen]{ Check(Screen()==-10,TEXT("the machine's own screen reads OUTPUT READY with the filter medium")); Shot(TEXT("Fab-06-medium-ready")); });
-    // With a part in the tray the button collects, whichever recipe is chosen.
+    // A filled tray locks both recipes until collection.
     Point(1);
     Click(EKeys::LeftMouseButton);
-    Do([this,Carries]{ Check(D->Pack->BenchSel==1 && Carries(0,1,0,0,0) && D->Pod.Tray==0 && D->Pod.Jobs==1,TEXT("choosing the cassette with the medium in the tray starts nothing")); });
+    Do([this,Carries,Said]{
+        Check(D->Pack->BenchSel==0 && Carries(0,1,0,0,0) && D->Pod.Tray==0 && D->Pod.Jobs==1 &&
+            Said()==TEXT("COLLECT THE OUTPUT FIRST") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 &&
+            D->Sound->Heard(TEXT("Fab_Select"))==2,TEXT("occupied tray blocks recipe clicks with an alert and no selection tick"));
+        BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+        Shot(TEXT("Fab-06-locked"));
+    });
     Point(2);
     Click(EKeys::LeftMouseButton);
     Do([this,Carries,Sane]{ Check(Carries(0,1,0,1,0) && D->Pod.Tray<0 && D->Stores.Output()<0 && D->Pod.Collected==1 && D->Pod.Jobs==1 && Sane(),TEXT("the button collects: one iron and one medium are carried, as the haul sheet expects after refining, and no job has begun")); });
+    Point(1);
+    Click(EKeys::LeftMouseButton);
+    Do([this]{ Check(D->Pack->BenchSel==1 && D->Pod.Tray<0 && D->Sound->Heard(TEXT("Fab_Select"))==3,TEXT("collection unlocks recipe selection")); });
+    Point(2);
     Click(EKeys::LeftMouseButton);
     Do([this,Carries]
     {
@@ -5945,13 +5986,18 @@ void FReturnRoute::Fab()
     Wait(.4f);
     Do([this]{ Check(D->Pack->bBench && D->Pack->BenchSel==1,TEXT("controller: X opens the screen on what lies in the tray")); Tap(EKeys::Gamepad_DPad_Up); });
     Wait(.4f);
-    Do([this]{ Check(D->Pack->BenchSel==0 && D->Pod.Tray==1,TEXT("up chooses the medium, and nothing else changes")); Tap(EKeys::Gamepad_DPad_Down); });
+    Do([this,Said]{ Check(D->Pack->BenchSel==1 && D->Pod.Tray==1 && Said()==TEXT("COLLECT THE OUTPUT FIRST"),TEXT("occupied tray blocks D-pad recipe changes")); Tap(EKeys::Gamepad_DPad_Down); });
     Wait(.4f);
-    Do([this]{ Check(D->Pack->BenchSel==1,TEXT("down chooses the cassette")); Shot(TEXT("Fab-09-collect")); Tap(EKeys::Gamepad_FaceButton_Bottom); });
+    Do([this]{ Check(D->Pack->BenchSel==1,TEXT("down keeps the finished cassette selected")); Shot(TEXT("Fab-09-collect")); Tap(EKeys::Gamepad_FaceButton_Bottom); });
     Wait(.4f);
     Do([this,Carries,Sane]
     {
         Check(Carries(0,0,0,0,1) && D->Pod.Collected==2 && D->Stores.Items.Num()==FReturnStores::Fixed+1 && Sane(),TEXT("A collects: exactly one cassette, and no fragment or medium of the exact haul is left"));
+        Tap(EKeys::Gamepad_DPad_Up);
+    });
+    Wait(.4f);
+    Do([this]{
+        Check(D->Pack->BenchSel==0 && D->Pod.Tray<0,TEXT("collection unlocks D-pad selection"));
         Tap(EKeys::Gamepad_FaceButton_Right);
     });
     Wait(.4f);
@@ -6038,7 +6084,7 @@ void FReturnRoute::Filter()
     const auto Click=[this](const FKey& K){ Do([this,K]{ Key(K,true); }); Wait(.12f); Do([this,K]{ Key(K,false); }); Wait(.25f); };
     // Test setup: the pointer put where a hand would bring it, then one click. 0 the socket, 1 the slot, 2 the connected tank's button,
     // 3 REFILL, 10 the spare tank in the cargo, 11 the cassette in the cargo.
-    const auto Pick=[this,Click](int32 What)
+    const auto PointAt=[this](int32 What)
     {
         Do([this,What]
         {
@@ -6047,7 +6093,21 @@ void FReturnRoute::Filter()
             D->Pack->Cursor=At.GetCenter();
         });
         Wait(.1f);
+    };
+    const auto Pick=[PointAt,Click](int32 What)
+    {
+        PointAt(What);
         Click(EKeys::LeftMouseButton);
+    };
+    const auto DragCassette=[this,PointAt]
+    {
+        PointAt(11);
+        Do([this]{ Key(EKeys::LeftMouseButton,true); });
+        Wait(.2f);
+        PointAt(0);
+        Wait(.1f);
+        Do([this]{ Key(EKeys::LeftMouseButton,false); });
+        Wait(.25f);
     };
     const auto Rescued=[this]{ return D->Dials->Fault()==TEXT("EMERGENCY SUPPLY"); };
     const auto Spare=[this]{ const int32 Item=D->Stores.Spare(); return Item>=0 ? D->Stores.Items[Item].Litres : -1.f; };
@@ -6293,36 +6353,55 @@ void FReturnRoute::Filter()
     Until(TEXT("the emergency supply stops again"),25,[this]{ return D->Place==EReturnPlace::Cabin && D->Pod.Feed==2; });
     Do([this]{ Check(FMath::Abs(V()->Oxygen-30)<.01f && D->Pod.Spared>SparedWas+15,FString::Printf(TEXT("back in the cabin it lifts the tank to %.1f L again, and no further"),V()->Oxygen)); D->Pod.Stored=120; });   // test setup: 120 L stored
 
-    // A cassette from the fabricator, fitted in the screen: picked in the cargo, two seconds, taken once on completion. The socket
-    // picked again or the screen closed gives it up with nothing spent. The store keeps its litres.
+    // Install from the menu or drag to the socket. Cancel by picking the socket or closing the screen.
+    // Only a completed fitting takes the cassette. The store keeps its litres.
     Cassette();
     Do([this,Thought]{ Check(D->Stores.Has(EMade::Cassette)==1 && Thought().Contains(TEXT("FIT THIS UNDER")),FString::Printf(TEXT("test setup: one cassette carried, and the log: %s"),*Thought())); Put(Spot(EPodPart::Filter),0,0); });
     Open();
     Do([this]{ CueWas[0]=D->Sound->Heard(TEXT("Filter_Seat")); });
     Pick(11);
+    Do([this]{
+        Check(D->Pod.Fitting<0 && D->Seats==0 && D->Pod.Fits==0 && D->Stores.Has(EMade::Cassette)==1,
+            TEXT("plain click leaves the cassette in cargo without starting installation"));
+    });
+    Click(EKeys::RightMouseButton);
+    Do([this]{
+        const auto& Pack=*D->Pack;
+        Check(Pack.Menu>=0 && Pack.Acts.Num()>=2 && FString(UReturnPack::Act(Pack.Acts[0]))==TEXT("Install") && Pack.Acts.Last()==UReturnPack::Inspect && D->Seats==0,
+            TEXT("right-click offers Install first and Inspect last without starting installation"));
+        Shot(TEXT("Filter-09-install-menu"));
+    });
+    Wait(.3f);
+    Do([this]{ D->Pack->Cursor+=FVector2D(60,23); });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
     Wait(.5f);
     Do([this]
     {
         Check(D->Pod.Fitting>.5f && D->Seats==1 && D->Pack->Feed.Fit>.25f && D->Stores.Has(EMade::Cassette)==1 && D->Pod.Filter==0 && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0],
-            TEXT("the cassette picked in the cargo begins the fitting: it runs on by itself, the cassette is still carried and the seat is not heard yet"));
+            TEXT("Install starts fitting while the cassette remains in cargo and the seat sound waits for completion"));
         Shot(TEXT("Filter-09-fitting"));
     });
     Pick(0);
     Do([this]{ Check(D->Pod.Fitting<0 && D->Slips==1 && D->Pod.Fits==0 && D->Pod.Filter==0 && D->Stores.Has(EMade::Cassette)==1 && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0],TEXT("the socket picked after a second gives it up: nothing fitted, no seat heard and the cassette still carried")); });
     Wait(2.5f);
     Do([this]{ Check(D->Pod.Fits==0 && D->Pod.Fitting<0 && D->Stores.Has(EMade::Cassette)==1,TEXT("left alone afterwards nothing is fitted: a given-up fitting needs a new pick")); });
-    Pick(11);
+    Pick(0);
+    Do([this,Said]{ Check(Said()==TEXT("INSTALL FROM SUIT CARGO") && D->Seats==1 && D->Pod.Fitting<0 && D->Stores.Has(EMade::Cassette)==1,
+        TEXT("clicking the idle socket directs the player to cargo without fitting the cassette")); });
+    DragCassette();
     Wait(.6f);
+    Do([this]{ Check(D->Pod.Fitting>0 && D->Seats==2 && D->Stores.Has(EMade::Cassette)==1,TEXT("dragging the cassette onto the socket starts fitting")); });
     Close();
     Do([this]{ Check(!D->Pack->bStation && D->Pod.Fitting<0 && D->Slips==2 && D->Seats==2 && D->Pod.Fits==0 && D->Stores.Has(EMade::Cassette)==1,TEXT("closing the screen during a fitting gives it up the same way")); });
     Open();
-    Pick(0);
+    DragCassette();
     Wait(2.2f);
     Do([this,Thought,Shows]
     {
         const FReturnPod& P=D->Pod;
         Check(P.Fits==1 && D->Seats==3 && D->Stores.Has(EMade::Cassette)==0 && D->Stores.Items.Num()==FReturnStores::Fixed && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0]+1 && !P.bSpent,
-            TEXT("the socket picked with the cassette carried, and left alone for two seconds: one cassette is taken, once, with the seat heard once, and nothing made or gathered is left"));
+            TEXT("two seconds after the drop one cassette is taken, the seat is heard once and nothing made or gathered is left"));
         Check(P.Filter>990 && P.Share()>=99 && !P.Low() && P.Stored>=120 && P.Stored<123 && FMath::Abs((P.Stored-120)-(1000-P.Filter))<.05f && D->Pack->Feed.Rate==2,
             FString::Printf(TEXT("the store kept its 120 L through the fitting and the fresh cassette, 1000 L, is making again: %.1f L stored, %.1f L left to make"),P.Stored,P.Filter));
         Check(FMath::Abs(V()->Oxygen-30)<.01f && !P.bAsked && P.Slot==0 && !P.bFilled && Thought().Contains(TEXT("CELLS ARE FAILING")),
@@ -6549,13 +6628,22 @@ void FReturnRoute::Filter()
     // A cassette that is not low is not thrown away for another. Without power nothing is made and nothing moved. A restart puts the worn
     // cassette and the first 100 L back.
     Cassette();
-    Do([this]{ D->Pod.Filter=D->Pod.FilterWhole; Put(Spot(EPodPart::Filter),0,0); });   // test setup: the fitted one as new
+    Do([this]{ D->Pod.Filter=.55f*D->Pod.FilterWhole; Put(Spot(EPodPart::Filter),0,0); });
     Open();
+    Do([this]{
+        const int32 Share=D->Pack->Feed.Share;
+        Check(Share==D->Pod.Share() && Share>=53 && Share<=55 && D->Pack->Feed.Fit<0,
+            FString::Printf(TEXT("outside the fitting animation the screen tracks partial cassette life at %d%%"),Share));
+        Shot(TEXT("Filter-16-partial-life"));
+    });
+    Wait(.4f);
+    Do([this]{ D->Pod.Filter=D->Pod.FilterWhole; });
+    Wait(.2f);
     Do([this]{ BlockWas=D->Sound->Heard(TEXT("Item_Blocked")); });
-    Pick(11);
+    DragCassette();
     Do([this,Said,Tank]
     {
-        Check(Said()==TEXT("FITTED CASSETTE NOT LOW") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Pod.Fitting<0 && D->Pod.Fits==1 && D->Stores.Has(EMade::Cassette)==1,TEXT("with a cassette fitted that is not low the pick is refused with FITTED CASSETTE NOT LOW, and the carried one is kept"));
+        Check(Said()==TEXT("FITTED CASSETTE NOT LOW") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Pod.Fitting<0 && D->Pod.Fits==1 && D->Stores.Has(EMade::Cassette)==1,TEXT("with a cassette fitted that is not low the drop is refused with FITTED CASSETTE NOT LOW, and the carried one is kept"));
     });
     Close();
     Do([this,Tank]

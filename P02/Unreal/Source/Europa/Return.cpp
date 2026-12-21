@@ -637,6 +637,7 @@ void AReturnDiver::ResetTrial()
     Pack->Wheel=0;
     if (Haul) Haul->Restart();
     Grasp=-1;
+    QueuedGrasps=0;
     Shown=Tool();
     HandClip=nullptr;
     bLampOn=true;
@@ -1106,7 +1107,7 @@ void AReturnDiver::Filtrate(float Dt)
     // what it had left. What is stored stays.
     if (Pod.Fitting>=0)
     {
-        static const FReturnRecipe Fit={TEXT("Fit cassette"),{0,0,0,0},{0,1},0};
+        const int32 Item=Pack->FittingItem;
         if (Ended>=0 || Place!=EReturnPlace::Cabin)
         {
             UE_LOG(LogTemp,Display,TEXT("P02 pod  cassette fitting broken off after %.1f s at %s, nothing spent"),Pod.Fitting,*Pod.Clock());
@@ -1116,8 +1117,14 @@ void AReturnDiver::Filtrate(float Dt)
         else if ((Pod.Fitting+=Dt)>=FitTime)
         {
             Pod.Fitting=-1;
-            if (Stores.Pay(Fit)==EDeny::None)
+            if (Stores.Items.IsValidIndex(Item) && Stores.Items[Item].In==EStore::Suit &&
+                !Stores.Items[Item].bPending && Stores.Items[Item].Made==int32(EMade::Cassette))
             {
+                // Consume the selected cassette, even when several are carried.
+                Stores.Items.RemoveAt(Item);
+                Stores.Changes++;
+                Pack->Menu=Pack->Carry=Pack->Inspected=-1;
+                Pack->bStationDrag=false;
                 const float Old=Pod.Filter;
                 Pod.Filter=Pod.FilterWhole;
                 Pod.Fits++;
@@ -1236,6 +1243,7 @@ void AReturnDiver::Serve(int32 Ask)
         }
         else
         {
+            Pack->FittingItem=Pack->StationItem;
             Pod.Fitting=0;
             Seats++;
             Sound->Cue(TEXT("Item_Place"));
@@ -1743,8 +1751,23 @@ void AReturnDiver::Gather(AReturnController* PC,uint32 Hit,float Dt)
         Sound->Cue(TEXT("Item_Blocked"));
         Pack->Tell(Haul->Say==EHaulSay::TooHeavy ? TEXT("TOO HEAVY TO CARRY") : TEXT("NO ROOM IN SUIT CARGO"));   // the game's one notice for a refusal
     }
-    if (Haul->bBegan) Grasp=0;
-    if (Grasp>=0 && (Grasp+=Dt)>=Body->Length(Body->Length(TEXT("Gather"))>0 ? TEXT("Gather") : TEXT("Inspect"))) Grasp=-1;
+    // Cargo is already settled. A second pickup waits only for the left arm.
+    if (Haul->bTook)
+    {
+        if (Grasp<0) Grasp=0;
+        else ++QueuedGrasps;
+    }
+    if (Grasp>=0)
+    {
+        const float GatherLength=Body->Length(TEXT("Gather"));
+        const float Duration=GatherLength>0 ? GatherLength : Body->Length(TEXT("Inspect"));
+        Grasp+=Dt;
+        if (Grasp>=Duration)
+        {
+            if (QueuedGrasps>0) { --QueuedGrasps; Grasp=0; }
+            else Grasp=-1;
+        }
+    }
     if (const int32 Told=Pack->Scanned; Told!=Identified)
     {
         Identified=Told;
@@ -2114,7 +2137,7 @@ void AReturnDiver::Tick(float Dt)
         // Aimed at, the damaged machine shows what its repair takes against what is carried, before any press (director, 19 December,
         // 13:26). It stays through the repair itself, with its bar.
         bService=!bEarlier && Ended<0 && (Pod.Mending>=0 || (bDry && !bWristUp && Aimed==EPodPart::Fabricator && !Pod.bFabricating));
-        const bool bGather=Haul && bWet && !bTarget && Haul->bNear && Haul->Reaching<0;
+        const bool bGather=Haul && bWet && !bTarget && Haul->bNear;
         Cues->bStrip=!bEarlier && Ended<0;
         Cues->bFlip=bWristUp;
         Cues->KeyScan=PC->bGamepad?TEXT("RT"):TEXT("LMB");
@@ -2332,8 +2355,8 @@ void AReturnHUD::DrawHUD()
                 S.WornTank()>=0?S.Items[S.WornTank()].Litres:0.f,S.Spare()>=0?S.Items[S.Spare()].Litres:0.f,S.Spare()>=0?FReturnStores::Named(S.Items[S.Spare()].In):TEXT("none"),S.Mass(EStore::Locker),D->Pack->Placed,D->Pack->Blocked));
         }
         if (const UReturnHaul* Hauled=D->Haul)
-            Lines.Add(FString::Printf(TEXT("haul  aim %d%s   sweep %.0f%%   scans %d  notices %d  taken %d  refused %d  broken off %d   known Cu %d Fe %d C %d ice %d   carried Cu %d Fe %d C %d ice %d   in the ice Cu %d Fe %d C %d ice %d"),
-                Hauled->Aimed,Hauled->bNear?TEXT(" in reach"):TEXT(""),Hauled->Progress*100,Hauled->Scans,Hauled->Notices,Hauled->Taken,Hauled->Refused,Hauled->Broken,
+            Lines.Add(FString::Printf(TEXT("haul  aim %d%s   sweep %.0f%%   scans %d  notices %d  taken %d  refused %d  queued reaches %d   known Cu %d Fe %d C %d ice %d   carried Cu %d Fe %d C %d ice %d   in the ice Cu %d Fe %d C %d ice %d"),
+                Hauled->Aimed,Hauled->bNear?TEXT(" in reach"):TEXT(""),Hauled->Progress*100,Hauled->Scans,Hauled->Notices,Hauled->Taken,Hauled->Refused,D->QueuedGrasps,
                 D->Stores.Known[0],D->Stores.Known[1],D->Stores.Known[2],D->Stores.Known[3],
                 D->Stores.Count(EOre::Copper),D->Stores.Count(EOre::Iron),D->Stores.Count(EOre::Carbon),D->Stores.Count(EOre::Ice),
                 Hauled->Left(EOre::Copper),Hauled->Left(EOre::Iron),Hauled->Left(EOre::Carbon),Hauled->Left(EOre::Ice)));

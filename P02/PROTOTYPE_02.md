@@ -64,8 +64,12 @@ Follow the underside of the ice, identify materials and return with the first ha
 **Depends on** 03 for tools and storage. **References** D32, D34, MOV-02a, WORLD-04.
 
 - **GPT delivers** one authored ice route with a near practice seam, a distinctive split ridge, a dark outcrop beyond beacon range and a visible route back from either side. Deliver three resource families, loose and depleted states, scanner body, identification screen, mineral pickup and sound cues. Give each material a distinct silhouette under the flashlight. Verify that the projected HUD leaves scanner aim and pickup targeting aligned. Preserve the sparse water and absence of a direct predator.
-- **Fable delivers** authored placements, targeting, scanner use on a source or carried item, shared discovery knowledge, quiet hand gathering during movement and reliable local depletion. Reserve space before taking a fragment. Handle interruption, lost focus and repeated input. The scanner reveals identity. Ordinary gathering supplies raw matter. Neither grants a research design.
+- **Fable delivers** authored placements, targeting, scanner use on a source or carried item, shared discovery knowledge, quiet hand gathering during movement and reliable local depletion. The scanner reveals identity. Ordinary gathering supplies raw matter. Neither grants a research design.
 - **Pass when** a player can make the required haul with starter gear and without regrowth, floor access or a fabricated tool. Test collecting before scanning, leaving a source behind, revisiting a depleted seam and approaching with a full pack. Check material recognition in fog, at low oxygen and with audio muted. Return using the trace before the lamps appear.
+
+#### Mineral pickup
+
+When the player presses **E**, check reach, free suit cargo cells and remaining weight allowance. If any check fails, leave the fragment in place. Otherwise move it into suit cargo immediately and deplete its source exactly once, even on repeated input. The hand animation confirms the pickup. Swimming out of reach or turning away after the press cannot interrupt the animation or undo the transfer.
 
 #### Scanner feedback
 
@@ -98,9 +102,15 @@ Use hand-collected materials to restore fabrication, refine resources and assemb
 - **Fable delivers** direct repair from raw resources, working recipe selection, immediate refining, one timed assembly and output collection. Show unmet requirements before spending items. Reserve materials and output space once. Prevent double spending, full-grid loss, menu cancellation exploits and repeated repair. A job may finish while the player checks their wrist.
 - **Pass when** the offline machine can be restored by hand with the exact haul. Short a required fragment, inspect again, complete the repair and produce exactly one cassette. Repeat with a full pack and repeated input. The fabricator stays functional after leaving the panel. Filtration remains offline until installation.
 
+**Fabricator output.** Grey out and lock all recipes while a job runs and until the player collects its output. Finish a job with a full pack, close the panel and reopen it. The output must still be there and the recipes must stay locked. Free space and collect the output, then check recipe availability against the remaining materials.
+
 ### 06 · Restore filtration and prepare for descent
 
 Director revision · 21 December. Supersedes offline starting conditions in Steps 02 and 05 for new Step 06 sessions. Two full 200 L tanks, one connected and one stowed. Powered filtration starts online with the installed cassette at 20%. Only fitting the fabricated replacement satisfies the filtration objective.
+
+**Install a cassette.** Open the filter and drag the replacement from suit cargo onto the cassette socket, or right-click the replacement and choose **Install**. A left-click alone never starts fitting. Check both installation methods and confirm that a plain click leaves the replacement in cargo and the installed cassette in service.
+
+**Cassette life.** Show remaining life as a percentage and a segmented bar. The starter has 20% left and a fresh replacement starts at 100%. Drain the segments as the cassette produces oxygen. Both readings hold steady when storage is full and reach zero when the cassette is spent. Keep stored oxygen and tank fill separate from cassette life.
 
 **Oxygen Tank · Exchange.** Use **Oxygen Tank** for both items wherever the player sees the item name. Show remaining litres separately. Right-click the spare in suit cargo and choose **Equip** to exchange tanks in air or underwater. An open locker can also supply the spare. The equipped tank takes the spare’s exact place. Keep **REFILL** separate. A tank docked in the filter is outside the suit and cannot be exchanged remotely.
 

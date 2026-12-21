@@ -377,11 +377,6 @@ EDeny FReturnStores::Reserve(EOre Kind,int32& Item)
     return Refuse(EDeny::NoFootprint);
 }
 
-void FReturnStores::Release(int32 Item)
-{
-    if (Items.IsValidIndex(Item) && Items[Item].bPending) Items.RemoveAt(Item);
-}
-
 int32 FReturnStores::Count(EOre Kind) const
 {
     int32 Sum=0;

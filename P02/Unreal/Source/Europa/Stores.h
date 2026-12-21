@@ -21,7 +21,7 @@ struct FReturnItem
     int32 X=0, Y=0;                    // upper left cell of its footprint. In Hands 0, on the belt its position
     float Litres=0;                    // of a tank: its own, wherever it is
     int32 Ore=-1;                      // Step 04: a fragment gathered from the ice, by EOre. Its name is told by what is known of its kind
-    bool bPending=false;               // its place is reserved while the hand reaches for it. It is not yet owned
+    bool bPending=false;               // reserved until pickup commits or fabrication completes
     int32 Made=-1;                     // Step 05: a part the fabricator made, by EMade
 };
 
@@ -91,7 +91,6 @@ struct FReturnStores
     const TCHAR* Full(const FReturnItem& I) const;
     EDeny Reserve(EOre Kind,int32& Item);                     // a place in suit cargo for a fragment about to be taken. Refused: nothing is added
     void Keep(int32 Item) { Items[Item].bPending=false; }     // the hand has it
-    void Release(int32 Item);                                 // the reach was broken off: the place is free again
     int32 Count(EOre Kind) const;                             // carried, not counting a reserved place
 
     // Step 05. The manual repair and the two recipes take only what the diver carries (FIRST_HAUL.md: for this trial only consume carried

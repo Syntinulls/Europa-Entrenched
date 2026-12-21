@@ -1,5 +1,17 @@
 # Filtration
 
+## Immediate mineral pickup
+
+21 December 2026 · Task 7b246a2fbff241569f3680388135d64e. Director confirmed temporary programming authority in 6989e9cffdb14495b2b2bdbc0946930d. A valid press takes the fragment into suit cargo immediately. Turning or swimming away cannot reverse it. Rapid successful presses queue left-arm motions. Existing weight, space, reach and visibility checks apply.
+
+The [Windows repack and gameplay checks](Verification/Step-06/Gather/README.md) supersede the 13:49 working package. No new step or ZIP.
+
+## Cassette and fabricator follow-up
+
+Step 06 closed on 21 December 2026 by decision 6855082fa99a4283abfbefdb672a2838. Director task 1104288f24fa4916b5caa4fe6192081c temporarily authorizes GPT to handle programming until Fable usage resets. [13:49 Windows package and checks](Verification/Step-06/Cassette/README.md) supersede the 13:12 working package. The earlier ZIP is unchanged.
+
+Drag a cassette from suit cargo to its socket or right-click **Install**. Clicking the socket during installation still cancels it. The five segments fill during installation and then track remaining life in 20-point increments. The percentage sits above the segments. A finished fabricator output locks both recipes until collected. Attempting selection shows **COLLECT THE OUTPUT FIRST**.
+
 ## Persistent filter tank slot
 
 **Refill 01 approved for game use** · 21 December 2026, decision 416a89690d354590a69bae4e6d84fdc8. [Manifest](Art/Filtration/Refill/SHA256.txt) SHA-256 `8fd3e5aaad796680abd33fb95bd2829bb3e2db1f05e4676db15559c29c45080a`. Matched all three master hashes before import. Start, Loop and End only. [Review preview](Reports/Step-06/refill/Refill_Preview.wav) is excluded.

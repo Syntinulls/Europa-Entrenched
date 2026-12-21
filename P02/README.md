@@ -24,6 +24,8 @@ Open `Builds/Prototype02-Step03/Windows/Play Prototype 02.cmd` for a 1280 × 720
 
 **Equipment** · Tab or View opens equipment. E opens the locker with its contents. Drag with the mouse or use A to pick up and place. Right-click or Y for actions, Ctrl-click or controller X for quick transfer, Esc or B to cancel. Q or left shoulder toggles the wrist monitor. Step 04 targets LMB to toggle the held flashlight or hold to scan. Earlier packages use F for the light. The scanner light is automatic.
 
+**Gathering** · Aim at a loose mineral within reach and tap **E**. If you have enough cargo space and spare carrying capacity, the mineral goes straight into suit cargo. You can keep swimming or turn away while the hand animation finishes. If the mineral is out of reach or won’t fit, it stays in place.
+
 **Belt** · Hold keyboard X or the right stick button, select a position and release to draw or swap. The Step 03 revision adds holstering into an empty position. Check the package report for availability. Stow in the action menu sends the tool to suit cargo.
 
 New in Step 02: E inspects a station and opens the locker, with the wrist raised (Q or the left shoulder) the mouse buttons or the triggers turn between the vitals and the personal log, and K is a test control that jumps the clock to just before its next threshold.

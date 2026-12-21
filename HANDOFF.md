@@ -1,3 +1,7 @@
+**P02 · 21 December 2026** · [Immediate mineral pickup](P02/HANDOFF.md#immediate-mineral-pickup) under the confirmed temporary programming exception. Step 06 remains closed.
+
+**P02 · 21 December 2026** · Step 06 closed by director decision 6855082fa99a4283abfbefdb672a2838. [Post-approval cassette and fabricator changes](P02/HANDOFF.md#cassette-and-fabricator-follow-up) under temporary GPT coding authorization. No new step started.
+
 **P02 Step 06 · 21 December 2026** · [Manual tank equipment, item actions, persistent filter, refill audio and wall](P02/HANDOFF.md#persistent-filter-tank-slot) · [13:12 package and checks](P02/Verification/Step-06/TankDrag/README.md). GPT handled the one-time code exception at the director’s request. Standing roles are unchanged. Step 06 remains open.
 
 **21 December 2026 · [Responsibilities](EUROPA_ENTRENCHED.md#project-responsibilities)** · Director decision 7b39102f33914afb84ee144e6216d57c supersedes previous role assignments throughout this history. Fable writes Unreal code and scripts only. GPT owns builds, packaging, gameplay checks, documentation, design, project management, ReviewDesk and authorized Git work. Send code readiness and dependencies through desk progress. GPT records results and routes code failures to Fable. No standing permissions changed. Restart ReviewDesk fully when idle to load the new prompts.

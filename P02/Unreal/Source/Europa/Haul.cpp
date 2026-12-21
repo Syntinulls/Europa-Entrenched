@@ -191,11 +191,11 @@ void UReturnHaul::Restart()
         if (P.Loose.IsValid()) P.Loose->SetVisibility(true);
     }
     Light(-1);
-    Aimed=Scanning=Reaching=Noticed=Reserved=-1;
-    Progress=ReachAt=Flash=Sweep=SayLeft=0;
-    Scans=Notices=Taken=Refused=Broken=0;
+    Aimed=Scanning=Noticed=-1;
+    Progress=Flash=Sweep=SayLeft=0;
+    Scans=Notices=Taken=Refused=0;
     Say=EHaulSay::None;
-    bNear=bSeen=bBegan=bTook=bDone=bDenied=bNoticed=bActive=false;
+    bNear=bSeen=bTook=bDone=bDenied=bNoticed=bActive=false;
     for (bool& B:bSaw) B=false;
     if (Fan) Fan->SetVisibility(false);
 }
@@ -224,7 +224,7 @@ void UReturnHaul::Shine(int32 Piece,float Strength)
 
 void UReturnHaul::Advance(float Dt,const FHaulSight& S,FReturnStores& Stores)
 {
-    bBegan=bTook=bDone=bDenied=bNoticed=bActive=false;
+    bTook=bDone=bDenied=bNoticed=bActive=false;
     UWorld* World=Sea.Get();
     // What the aim rests on: the nearest fragment it passes through, unless ice or the pod stands before it. One distance serves the
     // scanner and the hand (director, 19 December): what can be scanned or named can be taken, and nothing farther off answers at all.
@@ -250,44 +250,33 @@ void UReturnHaul::Advance(float Dt,const FHaulSight& S,FReturnStores& Stores)
         }
     bNear=Aimed>=0;
 
-    // The hand. A reach already begun goes on while the fragment stays before the diver, and ends with it in the pack. Anything that
-    // takes the diver's attention away breaks it off, and then nothing has changed. A second press meanwhile is not another reach.
-    if (Reaching>=0)
+    // Commit on the press so turning away during the hand animation cannot cancel a valid pickup.
+    if (S.bUse && bNear)
     {
-        const FVector To=Pieces[Reaching].At-S.Eye;
-        if (!S.bFree || To.Size()>S.Reach+30 || (To.GetSafeNormal()|S.Aim)<.8)
+        FHaulPiece& P=Pieces[Aimed];
+        int32 Item=-1;
+        const EDeny Why=Stores.Reserve(P.Kind,Item);
+        if (Why==EDeny::None)
         {
-            Stores.Release(Reserved);
-            Broken++;
-            Reaching=Reserved=-1;
-        }
-        else if ((ReachAt+=Dt)>=GatherTime)
-        {
-            FHaulPiece& P=Pieces[Reaching];
-            Stores.Keep(Reserved);
+            Stores.Keep(Item);
             P.bTaken=true;
             if (P.Loose.IsValid()) P.Loose->SetVisibility(false);
-            if (Lit==Reaching) Light(-1);
-            if (Scanning==Reaching) { Scanning=-1; Progress=0; }
-            if (Aimed==Reaching) { Aimed=-1; bNear=false; }
+            if (Lit==Aimed) Light(-1);
+            if (Scanning==Aimed) { Scanning=-1; Progress=0; }
+            Aimed=-1;
+            bNear=false;
             Taken++;
             bTook=true;
             UE_LOG(LogTemp,Display,TEXT("P02 haul  took %s at landmark %d, %d of its kind left in the ice, %.1f kg carried"),Families[int32(P.Kind)],P.Landmark,Left(P.Kind),Stores.Load());
-            Reaching=Reserved=-1;
         }
-    }
-    else if (S.bUse && bNear)
-    {
-        const EDeny Why=Stores.Reserve(Pieces[Aimed].Kind,Reserved);
-        if (Why==EDeny::None) { Reaching=Aimed; ReachAt=0; bBegan=true; }
         else
         {
             Refused++;
             bDenied=true;
             Say=Why==EDeny::Mass ? EHaulSay::TooHeavy : EHaulSay::NoRoom;
-            SaidOf=Pieces[Aimed].Kind;
+            SaidOf=P.Kind;
             SayLeft=RefusedFor;
-            UE_LOG(LogTemp,Display,TEXT("P02 haul  refused %s: %s"),Families[int32(Pieces[Aimed].Kind)],FReturnStores::Say(Why));
+            UE_LOG(LogTemp,Display,TEXT("P02 haul  refused %s: %s"),Families[int32(P.Kind)],FReturnStores::Say(Why));
         }
     }
 

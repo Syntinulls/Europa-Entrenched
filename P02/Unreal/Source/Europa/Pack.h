@@ -128,12 +128,13 @@ public:
     // Step 06 (director, 21 December, 10:07; Art/Filtration/README.md, Filtration 04; Reports/Step-06, Station): the oxygen filter
     // opens a screen of its own with E, merged with the suit's cargo and without the equipment. On the left what the suit carries.
     // On the right the store, what the cassette makes, the cassette's socket and the tank's slot, with two buttons under them. A
-    // carried cassette is picked to fit it. A tank moves into the filter until dragged to cargo or equipped.
+    // carried cassette is dragged to the socket or installed from Actions. A tank moves into the filter until dragged to cargo or equipped.
     enum EAsk { AskNone, AskFit, AskLoose, AskWorn, AskSpare, AskOut, AskEquip, AskRefill };
     int32 StationItem=-1;
     FIntPoint DropCell=FIntPoint(-1,-1);
     FVector2D PressAt=FVector2D::ZeroVector;
-    bool bDraggingTank=false;
+    bool bStationDrag=false;
+    int32 FittingItem=-1;
     void Station();                                          // opens it
     bool bStation=false;
     int32 StationLit=-1;                                     // under the pointer: 0 the socket, 1 the slot, 2 the connected tank's button, 3 REFILL, 100 and up a thing of the cargo
@@ -143,7 +144,7 @@ public:
     static FBox2D Post(int32 Which);                         // the socket, the slot and the two buttons, in the frame
     static FBox2D Bin(int32 X,int32 Y,int32 W=1,int32 H=1);  // cells of the cargo as this screen shows it
 
-    enum EAct { Equip, Unequip, InHands, OnBelt, ToCargo, StowIt, TakeIt, Identify, Insert, Inspect };
+    enum EAct { Equip, Unequip, InHands, OnBelt, ToCargo, StowIt, TakeIt, Identify, Insert, Install, Inspect };
     int32 Inspected=-1;
     static const TCHAR* Act(int32 Which);
     // Where things are in the frame, for the drawing and for checks.

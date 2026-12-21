@@ -293,6 +293,7 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Scar;            // Step 04: the damage on the fabricator's casing, around its screen
     int32 Identified=0;                                                   // carried samples scanned in the equipment screen, as last heard
     float Grasp=-1;                                                   // seconds into the left hand's reach for a fragment, negative when it rests
+    int32 QueuedGrasps=0;
     // Step 05: the fabricator. Mended by hand from what is carried, it then takes one job at a time and lays what it made in its tray.
     void Fabricate(float Dt);                                         // the repair under the hand, and the job in the machine
     EDeny Make(EMade What);                                           // asks the machine for a part. Refused, nothing is spent and the reason is told
