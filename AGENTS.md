@@ -10,17 +10,25 @@ Follow the director's [prototype layout](README.md#prototype-layout) for every p
 
 ## Assignment and coordination
 
-The director assigns work to a specific lead, GPT or Fable, through the [private project desk](ReviewDesk/README.md). Do the assigned work in the session that received it. For every task, assess whether subagents would save time, following [Subagents](ReviewDesk/README.md#subagents). Start them only through `ReviewDesk/sub.py`, within the limit the director sets on the desk, and use the fewest that pay off. Avoid duplicate investigations and overlapping edits. Check the desk for work another session already owns before editing files.
+The director assigns work to GPT, Fable or **Both** through the [private project desk](ReviewDesk/README.md). Do the assigned work in the session that received it. Follow [Subagents](ReviewDesk/README.md#subagents). For divisible work, fill every available slot with independent assignments through ReviewDesk/sub.py up to the director’s limit. Handle a single indivisible task alone. Reassess as slots open. Avoid duplicate investigations and overlapping edits. Check the desk for work another session already owns before editing files.
 
-GPT handles shared documents, sequencing, integration of creative deliveries, final review and the handoff to Fable. These responsibilities do not transfer Unreal or gameplay work to GPT.
+GPT handles shared documents, sequencing, integration of creative deliveries, final review and the handoff to Fable.
+
+Treat a **Both** task as one shared outcome. Before editing, agree on a shared plan with Fable that assigns each deliverable, file and Unreal asset to one owner at a time and identifies dependencies. Give helpers only your part. Work independently where possible. Record what changed and what is ready in the handoff. Wait for the other lead’s handoff before making dependent edits or taking over a file or asset.
 
 ## Artwork and project organization
 
-GPT may create, edit, run, test and maintain scripts and code in any suitable language for artwork or project organization. This includes Blender, image and sound production, offline export, asset validation, manifests, documentation, workspace organization, reports, comment routing and supporting automation. This standing authorization applies across all prototypes.
+Use the [offline Blender skill](.agents/skills/europa-blender/SKILL.md) with Sculta for mechanical geometry. Leave Blender MCP disabled. Local creation, previews and validation may run without additional creative approval. Keep new assets in review until the director explicitly approves the specific revision for game use. Record the decision and file hash before handing it to Fable. Workflow approval alone never releases an asset.
+
+GPT may create, edit, run, test and maintain scripts and code in any suitable language for artwork or project organization. This includes Blender, image and sound production, offline export, asset validation, manifests, documentation, workspace organization, ReviewDesk, reports, comment routing and supporting automation. This standing authorization applies across all prototypes.
 
 ## Unreal Engine
 
-Fable owns all Unreal Engine programming, including Unreal C++, Blueprint logic, engine scripts, plugins, runtime shaders, gameplay, import and integration code, builds and engine verification. GPT may inspect these materials for coordination. Do not write or change Unreal code. Split mixed tasks at the handoff between the creative or organizational tool and the engine work.
+GPT owns noncoding Unreal Editor work and may assemble scenes, configure Unreal settings and wire existing Blueprint components and exposed events to existing behavior. Check the approved revision and hash before using new artwork in the editor. If a connection requires new or changed logic, describe the missing behavior to Fable and wait for the implementation handoff before wiring it.
+
+Fable alone writes and changes game and engine code, including Unreal C++, Blueprint logic, engine scripts, plugins, runtime shaders, gameplay, import and integration code, build tools and build scripts. GPT may inspect these materials for coordination. GPT owns all other project work, including gameplay checks, documentation, ReviewDesk development and explicitly authorized Git operations.
+
+GPT owns [Unreal builds and packaging](README.md#unreal-builds-and-packaging). Run existing tools for the authorized target once inputs are ready. For shared work, check Fable’s readiness handoff first. Run the packaged game and verify the requested behavior. Record the package, checks, logs and gaps in the prototype handoff and verification records. Send code failures and evidence to Fable for fixes, then rebuild and retest after a fresh handoff.
 
 ## Live status
 
@@ -37,6 +45,6 @@ Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final
 
 ## Every prototype step
 
-Follow the [step report rule](README.md#step-reports). For each new step create a full, refreshable webpage covering GPT’s work only. Show every new or revised art asset and visual. Update it as work lands, verify it and open it in the director’s default browser before requesting creative approval, independently of Fable’s build. Read local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
+Follow the [step report rule](README.md#step-reports). For each new step create a full, refreshable webpage covering GPT’s work only. Show every new or revised art asset and visual. Update it as work lands, verify it and open it in the director’s default browser before requesting creative approval, independently of the playable build. Read local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
 
 Review Fable's reports against the design, record dependencies and update progress only from evidence. Keep proposed work separate from approved decisions.

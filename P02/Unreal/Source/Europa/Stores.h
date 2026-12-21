@@ -1,12 +1,12 @@
 #pragma once
 #include "CoreMinimal.h"
 
-// Where a thing can be. Worn holds the connected tank alone: it leaves only by a direct exchange with the spare.
+// Worn holds the connected tank. The filter holds one tank independently until it is retrieved at the station.
 // Tray, Step 05: the fabricator's one output tray. Only the machine puts anything there, and only collection takes it out.
-enum class EStore : uint8 { Locker, Suit, Hands, Belt, Worn, Tray };
+enum class EStore : uint8 { Locker, Suit, Hands, Belt, Worn, Tray, Filter };
 
 // Why a transfer was refused, in GPT's words (Art/Equipment/README.md, Proposed interactions).
-enum class EDeny : uint8 { None, Occupied, Outside, NoFootprint, Mass, ToolsOnly, TankOnly, Dry, Sprint, BeltEmpty, Short, TrayFull, TrayEmpty };
+enum class EDeny : uint8 { None, Occupied, Outside, NoFootprint, Mass, ToolsOnly, TankOnly, Sprint, BeltEmpty, Short, TrayFull, TrayEmpty, Dry };
 
 struct FReturnItem
 {
@@ -60,20 +60,25 @@ struct FReturnStores
     int32 Find(const TCHAR* Name) const;
     int32 Held() const { return At(EStore::Hands,0,0); }
     int32 WornTank() const { return At(EStore::Worn,0,0); }
-    int32 Spare() const;                                      // the tank that is not connected
+    int32 FilterTank() const { return At(EStore::Filter,0,0); }
+    int32 Spare() const;                                      // a loose tank, preferring suit cargo to the locker
     float Mass(EStore S) const;
     float Load() const { return Mass(EStore::Suit)+Mass(EStore::Hands)+Mass(EStore::Belt); }   // what the swimmer carries. The fitted assembly is baseline
     int32 Free(EStore S) const;                               // cells or positions left
     bool First(int32 Item,EStore S,FIntPoint& Out) const;     // the first contiguous free footprint, row by row
-    EDeny Can(int32 Item,EStore S,int32 X,int32 Y,int32 Without=-1) const;   // Without: a thing that will have left by then
+    EDeny Can(int32 Item,EStore S,int32 X,int32 Y,int32 Without=-1,bool bDry=false) const;   // Without: a thing that will have left by then
 
     // bLocker: the locker stands open within reach. Without it nothing enters or leaves it.
-    EDeny Move(int32 Item,EStore S,int32 X,int32 Y,bool bLocker,bool bDry=true);   // onto an occupied hand or belt position: the two change places
+    EDeny Move(int32 Item,EStore S,int32 X,int32 Y,bool bLocker,bool bDry=false);   // onto an occupied hand or belt position: the two change places
     EDeny Quick(int32 Item,bool bLocker);                     // to the opposite storage
     EDeny Stow(int32 Item);                                   // into suit cargo
     EDeny Equip(int32 Position);                              // Hands and that belt position change places: draw, holster or swap
     EDeny Take(int32 Item,bool bLocker);                      // into Hands, whatever is there going where it came from
-    EDeny Exchange(bool bDry,bool bLocker);                   // the connected tank and the spare change places. Each keeps its litres
+    EDeny Exchange(bool bLocker);                             // fit the spare, returning any connected tank to its place
+    EDeny UnequipTank(bool bDry);                             // disconnect into the first free suit footprint in dry air
+    EDeny DockTank(int32 Item);                               // at the filter only, from suit cargo or the worn slot
+    EDeny FilterDrop(FIntPoint Cell) const;
+    EDeny UndockTank(bool bEquip,FIntPoint Cell);
     bool Sound(FString& Why) const;                           // every thing in one place, none overlapping, masses adding up
 
     // Step 04. What is known of each kind is shared by every piece of it, in the ice or carried, for the whole trial (D34a).
@@ -106,6 +111,10 @@ struct FReturnStores
     static const TCHAR* Named(EStore S);
 
 private:
+    EDeny ExchangeTank(int32 Item,bool bLocker);
+    EDeny StowInSuit(int32 Item);
+    bool FirstFit(int32 Item,EStore S,FIntPoint& Out) const;
+    EDeny Fit(int32 Item,EStore S,int32 X,int32 Y,int32 Without=-1) const;
     EDeny Refuse(EDeny Why) { Refusals++; return Why; }
     void Put(int32 Item,EStore S,int32 X,int32 Y) { Items[Item].In=S; Items[Item].X=X; Items[Item].Y=Y; Changes++; }
 };

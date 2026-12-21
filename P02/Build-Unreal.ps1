@@ -2,7 +2,7 @@ param(
     [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9",
     [ValidateSet("All","Editor","Sound","Art","Package","Repack")][string]$Step = "All",
     # Folder under Builds. Each step has its own, so an approved build stays as it was.
-    [string]$Archive = "Prototype02-Step05"
+    [string]$Archive = "Prototype02-Step06"
 )
 # Builds Prototype 02 from this folder alone. Every path below starts at $PSScriptRoot, so the folder can be moved or copied.
 $ErrorActionPreference = "Stop"
@@ -51,8 +51,9 @@ if ($Step -in 'All','Sound') {
         @(Get-Listed '.' 'Audio/*.wav' $trip -column File) +
         @(Get-Listed '.' '*.wav' $bench -column File) +
         @(Get-Listed '.' '*.wav' (Join-Path $PSScriptRoot 'Art\Interaction') -column File) +   # Step 05: the refusal cue and seventeen louder masters
+        @('Refill_Start','Refill_Loop','Refill_End' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Filtration\Refill\$_.wav")}) +
         @('B-Cycle','A-Select','A-Press','A-Engage','A-Lock','A-Ready','A-Denied','A-Blocked' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Reports\Step-05\$_.wav")})   # the director's picks from sound study 08c
-    if ($Step -eq 'Sound' -or !$made -or $made.LastWriteTime -lt (Get-Newest $cues)) {
+    if ($Step -eq 'Sound' -or !$made -or !(Test-Path (Join-Path $out 'Refill_Loop.uasset')) -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
         if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }

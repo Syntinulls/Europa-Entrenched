@@ -6,13 +6,13 @@
 
 Start the internal panel at **07 SHUTDOWN 01:00:00** when control begins. Run it while swimming, in the air pocket, in the inventory, in the log and during repairs. Freeze simulation and clock together only on explicit pause. Use one time source for displays, audio and outcomes. Keep the clock on the pod. No permanent visor timer, waypoints or objective list.
 
-Show damaged cells, failed fabricator, failed filtration and failed climate control separately. Let a working fabricator preview the full cell recipe even before the filter works. Keep the emergency supply sufficient to run the fabricator and repaired filter until zero. Sound a single warning at each of 15 and five minutes remaining. Flash the clock silently during the last five minutes. Keep the cell bank read-only until real installation is possible. Preserve oxygen warning priority.
+Show damaged cells, failed fabricator, low or exhausted cassette and failed climate control separately. Let a working fabricator preview the full cell recipe even before cassette replacement. Keep the emergency supply sufficient to run the fabricator and filter until zero. Sound a single warning at each of 15 and five minutes remaining. Flash the clock silently during the last five minutes. Keep the cell bank read-only until real installation is possible. Preserve oxygen warning priority.
 
 ## Five vitals
 
 | Vital | Player information and response | Verification |
 | --- | --- | --- |
-| Oxygen | Litres, reserve warnings, exertion and tank draw. Refill at the repaired pod. Change tanks in breathable air. | Compare idle, loaded ascent and sprint. Retain the rescue window before blackout. |
+| Oxygen | Litres, reserve warnings, exertion and tank draw. Refill at the pod with a 30 L emergency floor after exhaustion. Exchange a carried spare in air or underwater. The extra mass increases oxygen use. | Compare idle, loaded ascent and sprint. Retain the rescue window before blackout. |
 | Temperature | Numberless thermometer, directional arrows, frost and heat response. Shelter and reduced exposure aid recovery. | A starter suit can complete each leg. A damaged cabin offers slow recovery without granting a repaired heater. |
 | Health | General pool, condition detail and minor recovery when fed, hydrated, warm and breathing. | Starvation and dehydration can reduce health. Cold, heat and exhausted air first cause complications, never direct health loss. |
 | Hunger | Eat stored food from inventory, including underwater. Low food increases exertion before starvation. | Use one ration at a time. Eating cannot replace air or heal a temperature emergency. |
@@ -55,8 +55,8 @@ Reserve sufficient tray space for the entire set before crafting. Do not consume
 
 | Condition | What the player sees | Trial result |
 | --- | --- | --- |
-| Filter repaired first | Tank refills, cell fault and countdown remain | Continue to the cave and cell bank |
-| Cells installed first with positive time left | POWER STABLE, filter fault remains | No shutdown. Finish the filter to satisfy both goals. Record time to each goal separately. |
+| Fresh cassette fitted first | Sustained refill available, cell fault and countdown remain | Continue to the cave and cell bank |
+| Cells installed first with positive time left | POWER STABLE, cassette replacement remains | No shutdown. Finish the filter to satisfy both goals. Record time to each goal separately. |
 | Both repairs completed | Stable power, functioning filter, unresolved climate fault still visible | Success. No additional dive, further task or routine power drain. |
 | Clock reaches zero before the last installation finishes | Power cuts out wherever the player is. Distinct sound and brief trial result. | Approved P02 boundary. Record timeout and offer an explicit restart. A tie goes to shutdown. |
 | Health reaches zero or the diver blacks out | Cause-specific warning and trial result | Approved P02 restart. Do not award a repair or refill. |

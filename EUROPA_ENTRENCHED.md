@@ -23,12 +23,18 @@ This is the source of truth for design decisions, outstanding work and release r
 ### Project responsibilities
 
 - **The creative director** owns the vision and final design decisions, approves scope and release, and gives playtest feedback.
-- **GPT (Codex)** is the director's primary project contact. GPT manages planning, milestones, the work register and this document. All new ideas go through GPT for creative development, validation against existing systems and a recommendation to the director. GPT owns creation of every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. GPT may write, run, test and maintain code and scripts in any suitable language for artwork and project organization. For every new step GPT presents its own creative work in a [full webpage review](README.md#step-reports) and manages feature feedback. The director reviews Fable’s work in the playable build.
-- **Claude Fable 5.2** owns all Unreal Engine programming, technical integration, builds and engine verification. This includes Unreal C++, Blueprint logic, runtime shaders, gameplay scripts and build tools. Fable reports dependencies, technical constraints and implementation evidence through the [shared project handoff](HANDOFF.md).
+- **GPT (Codex)** is the director's primary project contact. GPT owns all project work outside Unreal programming, including planning, milestones, design, documentation, the register, ReviewDesk development and explicitly authorized Git operations. All new ideas go through GPT for creative development, validation against existing systems and a recommendation to the director. GPT owns creation of every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. GPT may write, run, test and maintain code and scripts in any suitable language for artwork and project organization. For every new step GPT presents its own creative work in a [full webpage review](README.md#step-reports) and manages feature feedback. The director reviews Fable’s work in the playable build.
+- **Claude Fable 5.2** alone writes and changes game and engine code, including Unreal C++, Blueprint logic, runtime shaders, gameplay scripts, plugins, import and integration code, build tools and build scripts. Fable reports code changes, dependencies and readiness to GPT through desk progress.
+
+**[Unreal builds and packaging](README.md#unreal-builds-and-packaging).** GPT runs existing tools for authorized builds. On shared work, Fable hands off the ready revision. GPT runs the packaged game, performs gameplay checks and records results and outstanding issues against the specific build. GPT sends failure evidence to Fable for code fixes and retests after a fresh handoff.
+
+**Editor work.** GPT owns noncoding Unreal Editor work and may assemble scenes, configure Unreal settings and wire existing Blueprint components and exposed events to existing behavior in Unreal Editor. New or changed logic goes to Fable. Both leads check the director’s approval and file hash for each new art revision before game use. GPT retains responsibility for ReviewDesk and other project tools.
+
+**Shared tasks.** A **Both** assignment on the [private project desk](ReviewDesk/README.md) has one outcome. Before editing, the leads share a plan dividing work by role, naming one owner at a time for each deliverable, file and Unreal asset, and identifying dependencies. Independent work can proceed in parallel. The owner records changes and readiness in a handoff before the other lead makes dependent edits or takes ownership.
 
 Every agent follows the [private five-minute reporting rule](ReviewDesk/README.md#standing-five-minute-rule), including child status, image evidence and director task pickup.
 
-GPT specifies the intended experience and delivers creative assets. Fable connects them to the running game. See [responsibilities and current work](HANDOFF.md) for examples and task status. Engine selection remains joint with the director. Supported PC operating systems, budget and release date remain open. Both technical trials are complete. Full production awaits scope review.
+See [responsibilities and current work](HANDOFF.md) for examples and task status. Engine selection remains joint with the director. Supported PC operating systems, budget and release date remain open. Both technical trials are complete. Full production awaits scope review.
 
 ## Design brief
 
@@ -292,7 +298,7 @@ No refuge should feel completely safe. Carry the suggestion of an unknown presen
 #### Proposed repair sequence
 
 1. **Repair the fabricator manually.** Gather the required raw materials by hand and supply them directly to the damaged unit. Test a panel that shows materials held and required, with a **Manual Repair** action when the player has enough. Preview the replacement cell recipe so the player can plan the next trip.
-2. **Restore filtration.** Use the working fabricator to repair the filter. Test the first swim using only the air connected before departure. Verify the player can access the spare tank in breathable air before filtration is restored.
+2. **Restore filtration.** Use the working fabricator to repair the filter. Test the first swim on one tank. Repeat with a carried spare and exchange tanks underwater before filtration is restored.
 3. **Prepare for the cave.** Descend the rock shelves, restore temperature control and prepare the common cell components. Reveal the cave entrance on this trip so the player can plan the return. The order of life-support repairs is provisional.
 4. **Make the final repair expedition.** The last cell ingredient is a rare natural material found in a Barrens cave. Return with enough for the full set of replacement cells. The cave trip must precede successful power restoration. This is the player's first breathable air pocket. Its exact location remains open.
 5. **Stabilize the pod.** Refine the material, fabricate the cells and install them before shutdown. Include the return swim, processing and installation in the 40–45 minute target. Let the power warning disappear permanently.
@@ -448,9 +454,11 @@ Pressure can cause an eligible item to switch from functional to damaged under D
 
 #### D22 · Breathable air and equipment changes
 
-**Confirmed.** The helmet, base suit, oxygen tank and breathing apparatus may only be removed or exchanged in breathable air. This includes the escape pod, vehicles, structures and underwater air caves when the air is breathable. Block an attempted removal or swap underwater, leave the loadout intact and explain the restriction on the HUD. Other equipment remains swappable in the field.
+**Confirmed · revised 21 December 2026.** A diver can exchange oxygen tanks underwater. Carrying a spare extends the dive at the cost of cargo space, weight and increased oxygen demand.
 
-**Proposed HUD message.** “Cannot change oxygen tank underwater. Find breathable air.”
+In the equipment screen, right-click a stored **Oxygen Tank** and choose **Exchange**. Equip the selected tank and put the previous one in the exact space the selected tank occupied. This works with full cargo. Each tank keeps its own remaining litres. Update both readings immediately. The wrist and visor follow the newly equipped tank. Breathing continues during inventory use.
+
+Removing a tank without replacing it still requires breathable air, as do changes to the helmet, base suit and breathing apparatus. Block unsafe moves, including indirect transfers, leave the loadout intact and explain the restriction on the HUD. Other equipment remains swappable in the field.
 
 An air cave supplies breathable air indefinitely and permits equipment changes. Tank reserves remain unchanged while breathing cave air. Recharging tanks requires a working oxygen filtration system. The damaged pod retains breathable cabin air while emergency power lasts, even with filtration offline. The player can remove the helmet and breathe without drawing on the tank.
 
@@ -693,6 +701,8 @@ Carried weight affects swimming speed, oxygen demand and heat generated through 
 
 Modules and handheld equipment progress through increasingly capable versions. **No item can be upgraded in place.** To obtain the benefits of a better version, fabricate a distinct item. Changing modules alters the loadout. Repairs restore the existing version's function.
 
+**Oxygen Tank · director decision, 21 December 2026.** Both 200 L tanks share the name **Oxygen Tank**. Show the remaining litres with each tank. Its location tells the player which one is equipped. Keep letters, numbers and tier labels out of the item name. Reserve descriptive modifiers for later models the player can fabricate.
+
 | Equipment slot | Gameplay role |
 | --- | --- |
 | Helmet | Visibility, HUD and environmental information |
@@ -773,7 +783,7 @@ Target roughly one focused gathering expedition per significant early item. Shar
 - [ ] CRAFT-02 — Create an item and recipe dependency chart from starting supplies to escape. Include sources, yields, costs, unlocks, stations and substitutes. Check for circular dependencies.
 - [ ] CRAFT-02a — Specify instant and timed jobs, interruption by power loss, output space and any dismantling refunds. Test the cell deadline with fabrication time included.
 - [ ] CRAFT-03 — Define environmental strengths, module slot counts and tradeoffs for each suit. Test whether the starting suit still has a useful role after obtaining a pressure suit. Map each module and handheld variant to a separate recipe.
-- [ ] CRAFT-03a — Test life-support removal, swaps, container transfers and dropping underwater. Verify the HUD warns and no item moves. Repeat in breathable air, including caves and vehicles. Test fewer module slots, a full grid, inventory weight and save continuity.
+- [ ] CRAFT-03a — Exchange a carried tank underwater with full cargo. Verify both readings, continued draw and unchanged weight. Attempt to leave the tank slot empty or remove other protected equipment underwater, including by transfer or drop. Verify a warning and no movement on refusal. Repeat in breathable air, including caves and vehicles. Test fewer module slots, a full grid, inventory weight and save continuity.
 - [ ] CRAFT-03b — Assign durability classes, damage triggers, impaired effects, wear rates and repair costs. Test a damaged tank or suit far from the fabricator and verify a viable return route.
 - [ ] CRAFT-03c — Test battery sharing, replacement and partially used components. Compare charge spent during active use, idle time and storage across a full expedition. Verify suit modules never drain portable batteries.
 - [ ] CRAFT-04 — Define a limited set of regional shelter components. Verify each required shelter supports an escape objective. Specify placement, previews, collision, connection, environmental limits, dismantling and refunds.
@@ -1025,7 +1035,7 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 | BASE-02 | 2026-12-14 | Confirmed | The open world uses fixed, hand-designed terrain. Plan authored routes, biomes and landmarks. |
 | BASE-03 | 2026-12-14 | Confirmed | Temperature, oxygen, food, water, darkness, alien life, predators, gathering, crafting, building, equipment and underwater combat belong in the design. |
 | BASE-04 | 2026-12-14 | Revised by BASE-05 | The creator directs and designs. Engine selection is joint. Planning precedes implementation. |
-| BASE-05 | 2026-12-15 | Confirmed | GPT manages the project, evaluates ideas, maintains design documentation and creates all game assets, including Python scripts for art production. Claude Fable 5.2 owns gameplay systems and technical integration. Coordinate through the shared handoff. |
+| BASE-05 | 2026-12-15 | Confirmed | GPT manages the project, evaluates ideas, maintains design documentation and creates all game assets, including Python scripts for art production. Claude Fable 5.2 owns Unreal code and scripts only. See [project responsibilities](#project-responsibilities) for the 21 December decisions on delegated editor work, Unreal builds, packaging, gameplay verification and coordination on shared tasks. |
 | REV-02 | 2026-12-14 | Confirmed | [D01–D07](#first-decisions) establish PC solo scope, story direction, opening mood, failure constraints, survival balance, pacing and art direction. |
 | D08 | 2026-12-14 | Confirmed | The director selected Unreal Engine 5.9 after preferring its lighting in First Sound. Keep Godot as a reference. Reconsider a port only if necessary. |
 | D09 | 2026-12-14 | Confirmed | Regional temperatures, additive suit protection, activity and temporary fueled devices affect body temperature. Show it on a numberless dial with frost during hypothermia. |
@@ -1056,7 +1066,9 @@ For each new idea, state the player problem or opportunity first. Trace its cons
 | D19a | 2026-12-15 | Confirmed | Supply hand-gathered materials directly to the broken pod fabricator for manual repair. |
 | D20 | 2026-12-15 | Confirmed | Shared long-lasting portable batteries drain during active use only. Suits need no batteries and modules are self-sustaining. |
 | D21 | 2026-12-15 | Confirmed | Depth limits trigger warnings and rising damage-event risk. Degradation items are unaffected. Advanced helmets display depth. |
-| D22 | 2026-12-15 | Confirmed | Helmet, suit and oxygen equipment changes require breathable air. Block underwater removal with a HUD warning. This narrows D18's field-swap rule. |
+| D22 | 2026-12-21 | Revised | Allow direct Oxygen Tank exchange underwater. Require breathable air to leave the tank slot empty or change the helmet, suit or breathing apparatus. |
+| P02 Step 06 · Tank slot | 2026-12-21 | Director decision | [Docking a tank](P02/HANDOFF.md#persistent-filter-tank-slot) frees its cargo space or worn slot. A requested refill continues with the screen closed. Drag it back to cargo or right-click and choose Equip. With another tank worn, exchange them and stop transfer. |
+| P02 · Inventory actions | 2026-12-21 | Director decision | Prioritize available interactions, then equipment or hand and belt placement, then movement. Stow goes out to storage. Take goes into suit cargo. Inspect comes last. Equip swaps tanks if one is already worn. |
 | D23 | 2026-12-15 | Confirmed | Changing global currents affect swimming and vehicles. Advanced helmets display the flow. |
 | D24 | 2026-12-15 | Confirmed | Include biological hazards. Allow risky scouting while requiring specialized equipment for regional objectives. |
 | D25 | 2026-12-15 | Confirmed | One sediment-walled ocean basin. Target at most about 30 minutes to cross in the fastest late-game vehicle. |

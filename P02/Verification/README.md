@@ -1,6 +1,6 @@
 # P02 · Verification plan
 
-**Step 01 results:** [baseline report](Step-01/Baseline-report.md). **Step 02 results:** [direction report](Step-02/Direction-report.md). [GPT review and subsequent changes](../Art/Cabin/README.md). Fable owns all technical testing. GPT reviews the creative result against the brief and reports gaps. Only the director approves a package.
+**Step 01 results:** [baseline report](Step-01/Baseline-report.md). **Step 02 results:** [direction report](Step-02/Direction-report.md). [GPT review and subsequent changes](../Art/Cabin/README.md). GPT runs and documents all technical and gameplay checks, reviews the creative result against the brief and sends reproducible Unreal code failures to Fable. Only the director approves a package.
 
 ## Routine for each package
 

@@ -26,7 +26,7 @@ public:
     float Stroke() const;                   // swim strength that remains, 1 when well
     bool HeatWarned() const { return Body>=HeatWarn; }
 
-    // Oxygen, in litres of breathing gas. The tank never refills in this trial: filtration is offline.
+    // Oxygen, in litres of breathing gas. Nothing here fills a tank: the pod's filter does, in the cabin (Step 06, AReturnDiver::Filtrate).
     UPROPERTY(Config) float TankLitres=200;
     UPROPERTY(Config) float RestLitresPerMinute=12;
     UPROPERTY(Config) float EffortLitresPerMinute=32;   // added per unit of swimming effort

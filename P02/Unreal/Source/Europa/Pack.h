@@ -13,7 +13,7 @@ struct FPackKeys
 {
     FVector2D Point=FVector2D::ZeroVector;   // the mouse, in its own counts
     float Tilt=0;                            // the right stick, left to right
-    bool bPick=false, bMenu=false, bQuick=false, bCancel=false, bCtrl=false, bAlt=false;
+    bool bPick=false, bMenu=false, bQuick=false, bCancel=false, bEscape=false, bCtrl=false, bAlt=false;
     bool bUp=false, bDown=false, bLeft=false, bRight=false, bPrev=false, bNext=false;
     bool bPack=false, bBelt=false, bPad=false;
     bool bUse=false;                         // the key that opened the fabricator's screen closes it again
@@ -26,14 +26,25 @@ struct FPackBench
     float Left=0, Time=0;                    // seconds of the job left, and of the whole job
 };
 
+// Step 06. What the oxygen filter holds and does, for its screen.
+struct FPackStation
+{
+    float Stored=0, StoredWhole=1000;        // litres in the filter's store
+    float Rate=0;                            // litres a second its cassette is making now
+    int32 Share=0;                           // per cent the cassette can still make
+    float Fit=-1;                            // of a fitting done, 0 to 1. Negative: none under way
+    int32 Slot=0;                            // the tank in the slot: 0 none, 1 the connected one, 2 the spare from the cargo
+    bool bRuns=false;                        // a refill is running
+    float Holds=0, TankWhole=200;            // contents and capacity of the filter's tank
+};
+
 // What the screen needs to know of the world.
 struct FPackScene
 {
-    bool bDry=true;          // breathable air around the diver: life support may change
+    bool bDry=true;          // breathable air around the diver. Required to disconnect without a replacement.
     bool bLocker=false;      // the locker stands open within reach
     bool bSprint=false;      // no hand swaps now
     bool bAwake=true;
-    FString Where, Alert;    // the header's right end, and what the instruments warn of
 };
 
 // Step 03. The equipment screen and the belt's wheel (Art/Equipment/README.md, Layout for Fable; the study's Packed, Belt and Conflict frames).
@@ -46,7 +57,7 @@ class UReturnPack : public UObject, public FReturnPen
     GENERATED_BODY()
 public:
     void Begin();
-    bool Busy() const { return bOpen || Wheel!=0 || bBench; }          // the diver's own controls rest meanwhile
+    bool Busy() const { return bOpen || Wheel!=0 || bBench || bStation; }          // the diver's own controls rest meanwhile
     void Show(bool bFocusLocker);
     void Hide();                                             // whatever was in progress is dropped where it was
     void Advance(float Dt,const FPackKeys& Keys,FReturnStores& Stores,const FPackScene& Scene);
@@ -114,7 +125,26 @@ public:
     FPackBench Works;                                        // set by the diver every frame
     static FBox2D Card(int32 Which);                         // the two recipes and the button, in the frame
 
-    enum EAct { Equip, OnBelt, StowIt, Trade, Transfer, Identify };
+    // Step 06 (director, 21 December, 10:07; Art/Filtration/README.md, Filtration 04; Reports/Step-06, Station): the oxygen filter
+    // opens a screen of its own with E, merged with the suit's cargo and without the equipment. On the left what the suit carries.
+    // On the right the store, what the cassette makes, the cassette's socket and the tank's slot, with two buttons under them. A
+    // carried cassette is picked to fit it. A tank moves into the filter until dragged to cargo or equipped.
+    enum EAsk { AskNone, AskFit, AskLoose, AskWorn, AskSpare, AskOut, AskEquip, AskRefill };
+    int32 StationItem=-1;
+    FIntPoint DropCell=FIntPoint(-1,-1);
+    FVector2D PressAt=FVector2D::ZeroVector;
+    bool bDraggingTank=false;
+    void Station();                                          // opens it
+    bool bStation=false;
+    int32 StationLit=-1;                                     // under the pointer: 0 the socket, 1 the slot, 2 the connected tank's button, 3 REFILL, 100 and up a thing of the cargo
+    int32 StationAsk=0;                                      // by EAsk, for the diver to carry out and clear
+    int32 StationPicks=0;
+    FPackStation Feed;                                       // set by the diver every frame
+    static FBox2D Post(int32 Which);                         // the socket, the slot and the two buttons, in the frame
+    static FBox2D Bin(int32 X,int32 Y,int32 W=1,int32 H=1);  // cells of the cargo as this screen shows it
+
+    enum EAct { Equip, Unequip, InHands, OnBelt, ToCargo, StowIt, TakeIt, Identify, Insert, Inspect };
+    int32 Inspected=-1;
     static const TCHAR* Act(int32 Which);
     // Where things are in the frame, for the drawing and for checks.
     static FBox2D Slot(EStore S,int32 X,int32 Y,int32 W=1,int32 H=1);
@@ -135,7 +165,11 @@ private:
     void Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackScene& Scene);
     bool Aim(const FReturnStores& Stores,bool bLocker,FSpot& Out) const;    // where a carried thing would go
     FBox2D MenuBox() const;
+    int32 MenuAction(bool bPad,uint32 Hit);
     void Fabricator(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene);
+    void Filter(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene);
+    int32 StationAt=0;                                       // the controller's place among what can be picked
+    bool bStationDown=false;
 
     void Tile(UCanvas* To,const FBox2D& Box,const FLinearColor& Ink) const;
     void Edge(UCanvas* To,const FBox2D& Box,const FLinearColor& Ink,float Wide=1) const;

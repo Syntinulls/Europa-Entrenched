@@ -59,7 +59,7 @@ void UReturnSound::Begin()
     for (const TCHAR* Name:{TEXT("IceShift"),TEXT("FarStrain"),TEXT("Pod_Beacon_v01"),TEXT("Inhale_v02"),TEXT("Exhale_v02"),TEXT("Inhale_B_v02"),TEXT("Exhale_B_v02"),
         TEXT("Helmet_Seal_v01"),TEXT("Helmet_Release_v01"),TEXT("Lamp_Switch_v01"),TEXT("Wrist_Raise_v01"),
         TEXT("Wrist_Alert"),TEXT("Low_Air"),TEXT("Effort_In_A"),TEXT("Effort_Out_A"),TEXT("Effort_In_B"),TEXT("Effort_Out_B"),TEXT("Stroke_A"),TEXT("Stroke_B"),TEXT("Stroke_C"),TEXT("Distant_Call"),
-        TEXT("Filter_Seat"),TEXT("Fabricator_Stall"),TEXT("Log_Open"),TEXT("Log_Close"),TEXT("Shutdown_Warning"),TEXT("Locker_Open"),TEXT("Locker_Close")}) Wave(Name);
+        TEXT("Refill_Start"),TEXT("Refill_Loop"),TEXT("Refill_End"),TEXT("Filter_Seat"),TEXT("Fabricator_Stall"),TEXT("Log_Open"),TEXT("Log_Close"),TEXT("Shutdown_Warning"),TEXT("Locker_Open"),TEXT("Locker_Close")}) Wave(Name);
     if (bSpeak) for (const TCHAR* Name:{TEXT("Helmet_Low"),TEXT("Helmet_Critical"),TEXT("Helmet_Depleted")}) Wave(Name);
     for (const auto& H:Hatchway)
         for (int32 i=0;i<H.Takes;i++) Wave(*FString::Printf(TEXT("%s_%s"),H.Family,Letters[i]));
@@ -98,6 +98,7 @@ void UReturnSound::Restart()
     for (auto& Playing:Last)
         if (Playing.Value.IsValid()) Playing.Value->FadeOut(.1f,0);
     Last.Reset();
+    RefillTime=-1;
     Speech.Reset();
     SweepLevel=0;
     bSweeping=false;
@@ -200,7 +201,33 @@ UAudioComponent* UReturnSound::Strike(const TCHAR* Name,float Gain,float Pitch,f
     return A;
 }
 
-UAudioComponent* UReturnSound::Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon)
+// A refill belongs to the filter even when the diver closes its screen or leaves the cabin.
+void UReturnSound::Refill(float Dt,const FVector& At,bool bRunning,bool bFull)
+{
+    if (bRunning)
+    {
+        if (RefillTime<0)
+        {
+            Drop(TEXT("Refill_End"));
+            Place(TEXT("Refill_Start"),1,At,false,true);
+            RefillTime=0;
+        }
+        const float Before=RefillTime;
+        RefillTime+=Dt;
+        if (Before<.36f && RefillTime>=.36f) Place(TEXT("Refill_Loop"),1,At,false,true);
+        if (auto* Loop=Last.Find(TEXT("Refill_Loop")); Loop && Loop->IsValid())
+            (*Loop)->SetVolumeMultiplier(Level*UE_SQRT_2*(Warning()?.2f:1.f));
+    }
+    else if (RefillTime>=0)
+    {
+        for (const TCHAR* Name:{TEXT("Refill_Start"),TEXT("Refill_Loop")})
+            if (auto* Voice=Last.Find(Name); Voice && Voice->IsValid()) (*Voice)->FadeOut(.009f,0);
+        RefillTime=-1;
+    }
+    if (bFull) Place(TEXT("Refill_End"),1,At,false,true);
+}
+
+UAudioComponent* UReturnSound::Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon,bool bFilter)
 {
     USoundWave* W=Wave(Name);
     if (!W) return nullptr;
@@ -217,7 +244,14 @@ UAudioComponent* UReturnSound::Place(const TCHAR* Name,float Gain,const FVector&
     S.DistanceAlgorithm=EAttenuationDistanceModel::NaturalSound;
     S.dBAttenuationAtMax=BeaconDrop;
     S.FalloffMode=ENaturalSoundFalloffMode::Hold;
-    A->RegisterComponent();          // in the world, not on the diver: it stays where it happened
+    if (bFilter)
+    {
+        S.bAttenuate=true;
+        S.AttenuationShapeExtents=FVector(MachineNear);
+        S.FalloffDistance=650.f;
+        S.DistanceAlgorithm=EAttenuationDistanceModel::Linear;
+    }
+    A->RegisterComponent();          // fixed in world space
     A->SetWorldLocation(At);
     A->SetSound(W);
     A->SetVolumeMultiplier(Gain*Level*UE_SQRT_2);

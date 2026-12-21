@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="build" content="P02 Step 06 / Filtration 04"><meta name="review-token" content="LOCAL_REVIEW_TOKEN">
+<title>Europa · Filtration</title><link rel="stylesheet" href="../report.css"><script defer src="../feedback.js"></script>
+<link rel="stylesheet" href="study.css"><script defer src="study.js"></script>
+<header><small>EUROPA / ENTRENCHED · P02 / 06</small><span id="connection">Connecting…</span></header>
+<main><h1>Breathing room</h1><p>Filtration 04 · Creative review · 21 December 2026</p>
+<p><a href="#refill">Refill 01 · Approved sound sequence</a>. The earlier layout studies below predate the persistent tank slot. In the current game the tank leaves cargo when inserted and keeps filling with the window closed.</p>
+<article id="station"><h2>01 / Oxygen filter</h2>
+<p>Click or drag the cassette into its socket. Slot the spare from cargo or use the equipped tank shortcut, then press REFILL. Select the tank slot to return it. The study starts after a dive with an exhausted cassette and 120 L stored.</p>
+<div id="stationUI">
+<section><h3>Suit cargo</h3><div class="bins">
+<button id="cart" draggable="true"><img src="../../Art/Fabrication/Cassette.png" alt="">Cassette</button>
+<button id="spare" draggable="true"><img src="../../Art/Equipment/Inventory/Textures/tank.png" alt=""><span id="cargoL"></span></button>
+<div><img src="../../Art/Equipment/Inventory/Textures/water.png" alt="">water</div><div><img src="../../Art/Equipment/Inventory/Textures/food.png" alt="">food</div><div><img src="../../Art/Equipment/Inventory/Textures/scanner.png" alt="">scanner</div>
+<div></div><div></div><div></div><div></div><div></div><div></div></div>
+<p id="wristRead"></p></section>
+<section><h3>Oxygen filter</h3><div id="amount"></div><progress id="bank" max="1000"></progress><p id="rate"></p>
+<div class="slots"><div>Cassette<button id="socket"><img id="socketArt" src="../../Art/Fabrication/Socket.png" alt="Cassette socket"><span id="seatState"></span></button></div>
+<div>Tank slot<button id="slot"><img id="tankArt" src="../../Art/Equipment/Inventory/Textures/tank.png" alt=""><span id="tankState"></span></button></div></div>
+<button id="suit">Use equipped tank</button><button id="run">REFILL</button></section>
+<div id="hint" role="status">Select a tank or fit a fresh cassette.</div></div>
+<div id="controls"><button id="reset">After dive</button><button id="wake">At wake</button><button id="low">Test wrist at 24 L</button><button id="expand">Full screen</button></div><details><summary>Full-size screen reference</summary><a href="Station.png"><img src="Station.png" alt="Merged suit cargo and oxygen filter"></a></details></article>
+<article id="reserve"><h2>02 / A safe return</h2><p>Both tanks start full. The installed cassette can produce another 200 L. A fresh cassette generates 1,000 L. The 1,000 L reservoir starts with 100 L. At 2 L/s it reaches 300 L in 100 seconds if left alone. Generation pauses at capacity. Use REFILL at the filter to fill either tank. The pod protects the first 30 L of the equipped tank automatically.</p>
+<p><strong>Equipment screen · 21 December design update.</strong> Right-click the spare <strong>Oxygen Tank</strong> in cargo and choose <strong>Exchange</strong>, even underwater. The old tank takes the spare’s place. Each keeps its own litres. Carrying the spare costs 5 kg and six cargo cells. The filter study above demonstrates refilling only.</p></article>
+<article id="housing"><h2>03 / Seat the replacement</h2>
+<p>The contacts slide home before the five latch marks illuminate. The two-second fit ends when the gauge changes from fitting progress to tank volume. The fitting animation belongs to the inventory screen. The four wall plates below show only cassette status and stored oxygen. Open any plate for full size.</p>
+<div class="pair"><div><a href="Seat.webp"><img src="Seat.webp" alt="Seat.webp"></a></div><div><a href="../../Art/Filtration/Installed.png"><img src="../../Art/Filtration/Installed.png" alt="Installed.png"></a><p>Installed · Existing F-01 cassette and socket</p><button id="replay">Replay fitting</button><button id="still">Show still</button></div></div>
+<div class="pair"><a href="../../Art/Filtration/Low.png"><img src="../../Art/Filtration/Low.png" alt="Low.png"></a><a href="../../Art/Filtration/Reserve.png"><img src="../../Art/Filtration/Reserve.png" alt="Reserve.png"></a><a href="../../Art/Filtration/Charge.png"><img src="../../Art/Filtration/Charge.png" alt="Charge.png"></a><a href="../../Art/Filtration/Ready.png"><img src="../../Art/Filtration/Ready.png" alt="Ready.png"></a></div></article>
+<article id="wrist"><h2>04 / First flow</h2><p>Matched studies using earlier cabin and raised wrist references. Before replacement the reservoir is empty and the diver has 40 L. In the second example 120 L is available and the diver requests a refill. The wall display stays passive. The captions describe the transfer separately. The wrist reference retains its original dive rate.</p>
+<small>BEFORE · EXHAUSTED</small><a href="Reserve.webp"><img src="Reserve.webp" alt="Reserve.webp"></a><small>AFTER · FIRST INSTANT OF FLOW</small><a href="Charge.webp"><img src="Charge.webp" alt="Charge.webp"></a>
+
+
+
+<details><summary>Source references and comparison thumbnail</summary><a href="sources.png"><img src="sources.png" alt="sources.png"></a><a href="Compare.png"><img src="Compare.png" alt="Compare.png"></a></details></article>
+<article id="sound"><h2>05 / Tank refill</h2>
+<p id="refill">Refill 01 · Approved for game use. Listen for the short pressure surge, the steady hiss at the filter, then the valve snap and a rising three-note signal when the tank is full. The preview includes two complete passes of the six-second loop.</p>
+<label>Full sequence · 13.44 seconds<audio controls preload="metadata" src="refill/Refill_Preview.wav"></audio></label>
+<div class="pair"><label>Compression<audio controls preload="metadata" src="../../Art/Filtration/Refill/Refill_Start.wav"></audio></label><label>Air flow<audio controls loop preload="metadata" src="../../Art/Filtration/Refill/Refill_Loop.wav"></audio></label><label>Valve and completion alert<audio controls preload="metadata" src="../../Art/Filtration/Refill/Refill_End.wav"></audio></label></div>
+<h3>Earlier study · Under the deck</h3><p>Listen for the wrist lift, beacon at 1.45 s and critical voice at 3.45 s. The same cabin mix plays twice. The second adds a soft motor ramp, air through the housing and a valve closing. Machinery drops by 14 dB during priority cues.</p>
+<div class="pair"><label>Before<audio controls preload="metadata" src="Before.wav"></audio></label><label>After<audio controls preload="metadata" src="After.wav"></audio></label></div><h3>Isolated masters</h3><div class="pair"><label>Start<audio controls preload="metadata" src="../../Art/Filtration/Start.wav"></audio></label><label>Deck<audio controls preload="metadata" src="../../Art/Filtration/Deck.wav"></audio></label><label>Flow<audio controls preload="metadata" src="../../Art/Filtration/Flow.wav"></audio></label><label>Stop<audio controls preload="metadata" src="../../Art/Filtration/Stop.wav"></audio></label></div><p>Deck and Flow repeat every three seconds. Start and Stop play once. Check the same transitions muted using the display above.</p></article>
+</main></html>

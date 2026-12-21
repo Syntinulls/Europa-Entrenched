@@ -212,6 +212,17 @@ public:
     UPROPERTY(Config) float PanelSlack=6;         // cm the aim may miss their screens by
     UPROPERTY(Config) float Reach=125;            // cm from the eye at which the mineral can be touched
     UPROPERTY(Config) float LowTankLitres=14;     // the low tank restart, about 30 m from the hatch
+    // Step 06, first values (director, 21 December; FIRST_HAUL.md for the rate and the fitting time). Litres of breathing gas.
+    UPROPERTY(Config) float RefillRate=4;         // a second from the filter's store into the tank in its slot, once asked for
+    UPROPERTY(Config) float CassetteLitres=1000;  // what a fresh cassette makes before it is spent: five full tanks
+    UPROPERTY(Config) float CassetteStart=.2f;    // share of that left in the one the trial begins with: one full tank
+    UPROPERTY(Config) float CassetteLow=.2f;      // share from which its panel calls it low. The starter is low from the first
+    UPROPERTY(Config) float MakeRate=2;           // litres a second a cassette makes into the store (director, 21 December: a full tank in just over 90 s)
+    UPROPERTY(Config) float StoreLitres=1000;     // what the filter's store holds
+    UPROPERTY(Config) float StoreStart=100;       // and what is in it at waking
+    UPROPERTY(Config) float ReserveFloor=.15f;    // share of a tank the emergency supply lifts the connected tank to in the cabin, whatever the cassette
+    UPROPERTY(Config) float ReserveRate=2;        // litres a second it gives up to there
+    UPROPERTY(Config) float FitTime=2;            // seconds to fit a carried cassette, standing still
     // Light and water, fitted to the approved lamp on and lamp off frames.
     UPROPERTY(Config) float FogWet=1;             // 1 takes about 5% of the light away every metre. Clear sea under ice
     UPROPERTY(Config) float FogDry=.006f;
@@ -287,6 +298,13 @@ private:
     EDeny Make(EMade What);                                           // asks the machine for a part. Refused, nothing is spent and the reason is told
     EDeny Take();                                                     // collects what lies in the tray, if the pack can hold it
     int32 Mends=0, Breaks=0;                                          // repairs begun and broken off, for the checks
+    // Step 06: the filter. It fills the connected tank in the cabin, falls back on the emergency supply, and takes a fresh cassette by hand.
+    void Filtrate(float Dt);
+    void Serve(int32 Ask);                                            // carries out what the filter's screen asked for, by UReturnPack::AskFit and the rest
+    bool bStationWas=false;
+    int32 Seats=0, Slips=0;                                           // fittings begun and broken off, for the checks
+    int32 Asks=0; // refills requested
+    bool TestFeed=true;                                              // tests only: off, the filter gives nothing, so a check of another matter keeps its litres
     bool bService=false;                                              // what the repair takes is shown: the damaged machine is aimed at, or being mended
     UPROPERTY() TObjectPtr<UBoxComponent> Console;
     UPROPERTY() TObjectPtr<UReturnVisor> Visor;                       // the arms' own camera, and the water on the glass

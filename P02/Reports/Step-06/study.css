@@ -1,0 +1,27 @@
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:20px 0}.pair img,details img,audio,#live{display:block;width:100%;margin:10px 0}#controls,button{margin:6px}#live{border:1px solid #376155}label{color:#acd4c6}@media(max-width:650px){.pair{grid-template-columns:1fr}}
+#stationUI{display:grid;grid-template-columns:1fr 1.15fr;gap:8px;padding:15px;background:#090d10;font:600 15px Arial;color:#b5c6cf}
+#stationUI:fullscreen{align-content:center;padding:5vw}
+#stationUI section{background:#12191e;padding:18px;min-width:0}
+#stationUI h3{font:bold 21px Arial;color:white;text-transform:uppercase;margin:0 0 18px}
+#stationUI h3:after{content:"";display:block;width:40px;background:#f4b34e;height:3px;margin-top:8px}
+#station button{background:#202a31;border:1px solid #55636c;color:white;font:600 15px Arial;padding:11px;cursor:pointer;margin:0}
+#station button:hover:enabled{background:#385568}
+#station button:disabled{opacity:.55;cursor:default}
+#station button:focus-visible{outline:2px solid #ffc265}
+.bins,.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.bins>div,.bins button{background:#1e272d;text-align:center;text-transform:capitalize;min-height:88px;display:grid;align-content:center}
+#station .bins button{padding:4px;font-size:13px}
+.bins #cart{grid-column:span 2}
+#stationUI img{display:block;object-fit:contain;width:100%;height:64px;margin:0 auto 4px}
+#stationUI img[hidden]{display:none}
+.slots{grid-template-columns:1.3fr 1fr;margin:12px 0}
+#station .slots button{width:100%;margin-top:6px;display:block;min-height:136px}
+#station .slots img{height:84px}
+#station #run{background:#146bb3;width:43%;float:right}
+#station #suit{width:55%}
+#amount{font:600 23px Consolas;color:#eff6fa}
+#bank{width:100%;height:12px;accent-color:#74d7de}
+#rate,#wristRead{color:#98e5de;font:16px Consolas}
+#hint{grid-column:1/-1;padding:10px;color:#ffcb7a}
+#controls{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:820px){#stationUI{grid-template-columns:1fr;overflow:auto}#stationUI:fullscreen{align-content:start}}

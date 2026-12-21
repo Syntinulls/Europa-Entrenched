@@ -30,7 +30,8 @@ public:
     FString Rate() const { return FString::Printf(TEXT("%.1f"),Draw); }
     static const int32 Leaves=2;                                   // pages of the wrist: vitals, log
     int32 Leaf=0;                                                  // the page the wrist shows
-    bool bPaged=false;                                             // Step 04, set before Begin: both pages under GPT's headers, each naming the other (Art/Expedition/Displays)
+    bool bRescue=false;                                            // Step 06: the pod's emergency supply is lifting the tank. Set by the diver, said by the wrist alone
+    bool bPaged=false;                                            // Step 04, set before Begin: both pages under GPT's headers, each naming the other (Art/Expedition/Displays)
     FString Heading, Lines;                                        // the log's page: its title, and its lines parted by \n
     static float Step(const FString& Words);                       // from letter to letter on the log's page, one width for all its lines
     FString Fault() const;                                         // the wrist's bottom row

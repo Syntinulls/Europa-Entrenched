@@ -30,12 +30,20 @@ Open the [Unreal project](P01/Unreal/Europa.uproject) from its new location. Run
 
 Include the assets and tools each prototype needs inside its own folder. Avoid dependencies on sibling prototypes. Keep temporary reports and generated files local. At closeout, retain the approved package, checksum, test scope, waivers, remaining issues and required production inputs. Retire superseded exports once their replacements are confirmed. Approval stays with the exact recorded version.
 
+## Unreal builds and packaging
+
+GPT owns Unreal builds, packaging, gameplay checks and verification records. Fable alone writes and changes game and engine code, build tools and build scripts.
+
+1. On shared work, Fable identifies the revision and hands it off to GPT as ready to build. A director request to build an existing revision can use its recorded handoff without starting another session.
+2. GPT runs the prototype’s existing tools for the authorized target once inputs are ready. GPT checks the output and records the package identifier and logs.
+3. GPT runs the game, verifies runtime behavior and records results against that artifact in the prototype handoff and verification records. For build or gameplay failures requiring code changes, send evidence to Fable and wait for the corrected revision before rebuilding and retesting.
+
 ## Step reports
 
-**For every new step of every prototype, GPT creates a full review webpage showing only GPT’s work.** Fable’s playable build is the review of its engine work. No separate Fable webpage or engine section is required. Keep package details, checks and issues in verification records and handoffs.
+**For every new step of every prototype, GPT creates a full review webpage showing only GPT’s work.** The director reviews Fable’s engine work in the playable build. No separate Fable webpage or engine section is required. Keep package details, checks and issues in verification records and handoffs.
 
 1. At step start GPT creates `Pnn/Reports/Step-NN/index.html`, links it from the prototype handoff and keeps the address stable. Update the page as work lands. Label proposals separately from delivered work.
 2. Show every new or revised GPT art asset and visual directly on the page, grouped by feature. Include full-size views for detail, playable previews for animation and sound, and interactive studies where applicable. Give each feature a stable identifier, a short description of changes and a comment form with review history.
 3. Submit saves the feature, revision and comment locally before immediately requesting a separate read-only Codex review. Show the response or a recoverable failure beside the feature. GPT checks saved comments when resuming work and before closing the step. Route accepted changes to the appropriate owner. Comments and automated responses never grant approval.
-4. When GPT’s work is ready, check the page against the step’s creative deliveries, test the previews and flag unresolved issues. Mark the revision awaiting director approval and open the live page in the director’s default browser before requesting creative approval. Do this for each revision, even if a draft was already opened. Proceed independently of Fable’s build schedule. If launch is blocked, provide the local link and reason.
+4. When GPT’s creative work is ready, check the page against the step’s creative deliveries, test the previews and flag unresolved issues. Mark the revision awaiting director approval and open the live page in the director’s default browser before requesting creative approval. Do this for each revision, even if a draft was already opened. Proceed independently of the build schedule. If launch is blocked, provide the local link and reason.
 5. Record creative approval against the reviewed revision. Only the director can approve the whole step. Keep the page and evidence with its prototype and private feedback outside Git by default. Follow the [local report workflow](P02/Reports/README.md).

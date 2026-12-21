@@ -65,8 +65,45 @@ void UReturnPanels::Show(const FReturnPod& Pod,EPodPart Answered)
     {
         // Step 04. Each face is one plate chosen by the state of its machine. The countdown keeps its digits where they were, from y 130 down,
         // and gives the whole face to POWER STABLE once both cells are in. Nothing here is asked or offered: that stands at the aim.
-        const int32 Asked=Pod.bFiltering ? 2 : Answered==EPodPart::Filter ? 1 : 0;
-        Draw(Filter,Asked,[&](UCanvas* To){ Nib.Plate(To,Seats[Asked]); });
+        if (Pod.bCassette)
+        {
+            // While gas is moving, reserve stays visible and the bar follows the docked tank.
+            const int32 Share=Pod.Share(), Holds=Pod.Hold(), Room=FMath::RoundToInt32(Pod.StoredWhole);
+            const bool bGone=Pod.Filter<=0, bLow=Pod.Low();
+            Draw(Filter,Key(Pod),[&](UCanvas* To)
+            {
+                const int32 Capacity=FMath::Max(1,FMath::RoundToInt32(Pod.TankWhole));
+                if (Pod.bAsked)
+                {
+                    Nib.Meter(To,TEXT("RESERVE"),{34,32},40,37.6f,0,248);
+                    Nib.Meter(To,FString::Printf(TEXT("%d / %d L"),Holds,Room),{862,32},40,37.6f,1,248);
+                    Nib.Meter(To,TEXT("REFILLING"),{30,150},92,86,0,248);
+                    Nib.Meter(To,FString::Printf(TEXT("TANK %d / %d L"),Pod.DockLitres,Capacity),{34,286},54,50.76f,0,248);
+                }
+                else
+                {
+                    Nib.Meter(To,TEXT("O2 FILTER"),{34,32},48,45,0,248,true);
+                    Nib.Meter(To,bGone?FString(TEXT("EMPTY")):bLow?FString::Printf(TEXT("LOW %d%%"),Share):FString::Printf(TEXT("%d%%"),Share),{862,34},46,43,1,248);
+                    Nib.Meter(To,TEXT("RESERVE"),{30,150},98,92,0,248);
+                    Nib.Meter(To,FString::Printf(TEXT("%d / %d L"),Holds,Room),{34,286},54,50.76f,0,248);
+                }
+                const int32 Lit=Pod.bAsked ? FMath::Clamp(20*Pod.DockLitres/Capacity,0,20) :
+                    FMath::Clamp(FMath::RoundToInt32(20*Pod.Stored/FMath::Max(Pod.StoredWhole,1.f)),0,20);
+                for (int32 i=0;i<20;i++)
+                {
+                    const FVector2D A(34+42*i,378), B(68+42*i,409);
+                    const FLinearColor Ink=Pen::Level(i<Lit?248:44);
+                    Nib.Solid(A,FVector2D(B.X,A.Y),B,Ink);
+                    Nib.Solid(A,B,FVector2D(A.X,B.Y),Ink);
+                }
+                Nib.Flush(To);
+            });
+        }
+        else
+        {
+            const int32 Asked=Pod.bFiltering ? 2 : Answered==EPodPart::Filter ? 1 : 0;
+            Draw(Filter,Asked,[&](UCanvas* To){ Nib.Plate(To,Seats[Asked]); });
+        }
         const int32 Hour=Pod.Failing() ? Pod.Stage() : 4;
         Draw(Clock,Hour==4 ? -2 : Pod.Shown(),[&](UCanvas* To)
         {

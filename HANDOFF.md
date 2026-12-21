@@ -1,3 +1,19 @@
+**P02 Step 06 · 21 December 2026** · [Manual tank equipment, item actions, persistent filter, refill audio and wall](P02/HANDOFF.md#persistent-filter-tank-slot) · [13:12 package and checks](P02/Verification/Step-06/TankDrag/README.md). GPT handled the one-time code exception at the director’s request. Standing roles are unchanged. Step 06 remains open.
+
+**21 December 2026 · [Responsibilities](EUROPA_ENTRENCHED.md#project-responsibilities)** · Director decision 7b39102f33914afb84ee144e6216d57c supersedes previous role assignments throughout this history. Fable writes Unreal code and scripts only. GPT owns builds, packaging, gameplay checks, documentation, design, project management, ReviewDesk and authorized Git work. Send code readiness and dependencies through desk progress. GPT records results and routes code failures to Fable. No standing permissions changed. Restart ReviewDesk fully when idle to load the new prompts.
+
+**P02 · 21 December 2026 · [Oxygen Tank exchange](P02/HANDOFF.md#oxygen-tank-exchange)** · Both tanks use the same name. Direct exchange underwater supersedes the dry-only rule. [Step 06 Windows build](P02/HANDOFF.md#windows-build-1146) replaces the 11:17 package. Step 06 remains open.
+
+**ReviewDesk · 21 December 2026 · [Both collaboration](ReviewDesk/README.md#working-together-on-a-both-task)** · Task 29437c21d87e4740a83e399a01b156cd including director note 1. New Both work requests link two role-specific tasks. GPT coordinates ownership. Both leads exchange progress and handoffs and seek approval for their own contribution. Questions and step starts retain their existing routing. Fully restart the desk when idle to activate the changes.
+
+GPT owns noncoding Unreal Editor wiring, scenes and configuration and [authorized builds and packaging](README.md#unreal-builds-and-packaging). GPT’s optional standing build permission starts off. Existing grants remain unchanged. Offline acceptance, 132 tests and desktop and mobile Chrome checks passed with simulated workers. No live joint task or Unreal build was run for this earlier change.
+
+**ReviewDesk · 21 December 2026** · [Delegation](ReviewDesk/README.md#subagents) supersedes the earlier minimum-helper rule. Both leads fill available slots for independent work. Single indivisible tasks stay with the lead. [Fast mode](ReviewDesk/README.md#director-controls) is opt-in per lead for future sessions including helpers. Fully restart the desk when idle to load the changes. Both installed clients reported support. Offline checks, 110 tests and simulated Chrome routing passed. Account access and actual speed remain untested.
+
+**P02 · [Step 06 filtration](P02/HANDOFF.md#filtration)** · Started 21 December 2026. Earlier waits superseded for Step 06 only.
+
+**P02 · [Offline art workflow](P02/HANDOFF.md#offline-art-workflow)** · Review only. Director approval of each new asset revision is required before game use.
+
 **P02 · [Step 05 complete](P02/HANDOFF.md#step-05-closeout)** · Director approved the 20:48 package at 22:40 and the step at 22:41 on 19 December 2026. [Register](P02/STATUS.md) · [Creative review](P02/Reports/Step-05/index.html). Step 06 awaits direction. Earlier entries are historical.
 
 P02 Step 05 · [Deposits 10](P02/HANDOFF.md#deposits-10) · Three rock beds and twelve samples. Director approved revision 10.

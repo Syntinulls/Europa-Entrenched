@@ -23,7 +23,13 @@ public:
     enum EFace { Hatch, Filter, Clock, Fabricator, Cells, Faces };
     void Begin(UStaticMeshComponent* const (&Glass)[Faces],bool bStep04);   // bStep04: the plates of Art/Expedition/Displays and their states
     void Show(const FReturnPod& Pod,EPodPart Answered);            // every tick. Draws only what changed. Answered: the station answering now
-    int32 Told[Faces]={-1,-1,-1,-1,-1};                            // what each shows now. -1 before the first drawing
+    // Reserve is always visible. The second reading is either cassette condition or docked litres.
+    static int32 Key(const FReturnPod& Pod)
+    {
+        const int32 State=Pod.bAsked ? 20000000+FMath::Clamp(Pod.DockLitres,0,9999)*10000 : 10000000+Pod.Share()*10000;
+        return State+FMath::Min(Pod.Hold(),9999);
+    }
+    int32 Told[Faces]={-1,-1,-1,-1,-1};                           // what each shows now. -1 before the first drawing
     int32 Drawn[Faces]={0,0,0,0,0};                                // times each was drawn, for tests
 
 private:

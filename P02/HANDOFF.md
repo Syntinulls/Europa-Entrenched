@@ -1,4 +1,68 @@
+# Filtration
+
+## Persistent filter tank slot
+
+**Refill 01 approved for game use** · 21 December 2026, decision 416a89690d354590a69bae4e6d84fdc8. [Manifest](Art/Filtration/Refill/SHA256.txt) SHA-256 `8fd3e5aaad796680abd33fb95bd2829bb3e2db1f05e4676db15559c29c45080a`. Matched all three master hashes before import. Start, Loop and End only. [Review preview](Reports/Step-06/refill/Refill_Preview.wav) is excluded.
+
+**21 December 2026 · 13:12 Windows package** · [Launch](Builds/Prototype02-Step06/Windows/Play%20Prototype%2002.cmd) · [Checks, screenshots and hashes](Verification/Step-06/TankDrag/README.md). Director task c77926c65073422e8bb7677ce774273e authorized this one-time GPT code change and rebuild. Supersedes the pause and proposed Fable assignment below. Standing ownership is unchanged. The new refill sounds are approved above. Step 06 remains open.
+
+**Director revision 64ef754ee5d042efb063bc9eac10ea5e** · In breathable air, drag the equipped Oxygen Tank to a free 2 × 3 area in suit cargo or an open locker to unequip. Drag either stored tank onto the slot to equip it. Direct swaps still work underwater. A failed drop keeps the tank connected. Only the tank is removable in the worn section. [Packaged screenshot](Verification/Step-06/TankDrag/P02-S3-unequipped.png).
+
+The filter owns the tank while it fills. Right-click a cargo tank for Insert. Right-click the docked tank for Equip, Take or Inspect. A plain click leaves it docked. Drag to choose cargo cells. Equip with a tank worn swaps both and stops transfer. Refill continues with the screen closed and while away. A docked tank cannot be used for breathing, emergency top-up or remote Exchange.
+
+**Director revision a0a20543f3cd4c5897f978719d348cb7 and task note 1** · Use Scan or Insert first when available. Equip exchanges with a worn tank. Unequip requires breathable air and available cargo capacity. Tools use Put in hands and Put on belt. Stow moves outward to storage. Take moves inward from another container. Inspect is last. Consume and suit changes are deferred by e33148312a764ae4bd07b0fcf45ace7d.
+
+During refill the wall shows REFILLING, reserve and tank progress in place of cassette status. The filter plays compression followed by a spatial air loop. Reaching full triggers a snap and chime. Stopping, disconnecting or running out of stored gas gives no completion alert.
+
+**Director changes 7ce9aaeb7ce042fcaf7e4f04a0a79e9f** · Tab and Esc dismiss the entire active window even during a drag or scan or from a menu. A single press cannot open inventory while closing a station. The controller retains its existing back behavior. Closing the filter cancels cassette fitting while leaving oxygen transfer active.
+
+Under this one-time exception GPT changed Stores, Pack, Return, Pod.h, Panels, ReturnSound and ReturnTest in `Unreal/Source/Europa`, plus `Unreal/sound.py` and `Build-Unreal.ps1` for approved cue import. Earlier packages and studies are historical.
+
+**Packaged results** · 430/430 scripted checks passed. Filter 130, equipment 121, fabricator 77, haul 78 and audio 24. The tank gained 20.03 L over 5.01 s with the UI closed. Verified tank dragging in both directions in cargo and the locker. Inspected the wall and equipment captures. Matched all three approved refill cues to the recorded game mix. No physical controller, manual playthrough or listening test. Trip timing and shutdown margin remain separate Step 06 work.
+
+**Changes requested at 12:04 on 21 December 2026** · Decision f9eeca2c75b6445b9848fdcc64e16e4f on GPT build task 62654b81084b45759f2fab1c03708de8. The 11:46 package and its passing checks describe the previous behavior. The director has not approved that package. Step 06 stays open.
+
+**For Fable when assigned** · Change Unreal code and scripted coverage only. Give the filter its own tank slot. Move the selected Oxygen Tank from suit cargo or equipment into it. Free all six cargo cells and the 5 kg carried load if stowed, or leave the worn tank slot empty if equipped. Maintain a single owner and preserve actual litres. A tank in the filter is unavailable for breathing, emergency top-up or remote Exchange.
+
+Pressing REFILL still starts transfer. Closing the filter screen leaves the tank in place and keeps transfer running at 4 L/s from stored oxygen. Reopening shows actual litres and current transfer state. STOP, empty storage and a full tank end transfer without ejecting the tank. Removing it stops transfer. Preserve storage and both volumes. A failed retrieval into full cargo must leave the tank safe in the filter. Keep any separate worn tank independent.
+
+Update the filter route’s prior close-to-remove and reserved-cell assertions. Check both sources, leave the UI closed for five seconds with enough capacity and reserve, verify roughly 20 L gained and account for concurrent production. Check free cells, weight, empty equipment, reopening, stopping, completion, retrieval and blocked retrieval without duplication. Report changed paths, prerequisites and readiness in desk progress. GPT owns the next build and runtime checks.
+
+## Windows build 1146
+
+21 December 2026 · Task 62654b81084b45759f2fab1c03708de8 · [Launch Step 06](Builds/Prototype02-Step06/Windows/Play%20Prototype%2002.cmd) · [Build log](Verification/Step-06/Exchange-1146/Build.log) · [Equipment log](Verification/Step-06/Exchange-1146/equip.log) · [Underwater exchange](Verification/Step-06/Exchange-1146/P02-S3-underwater.png).
+
+GPT packaged the working tree Fable handed off at 11:41 on 0e9766ea9397468fa4836b177d644083. The 11:46 Windows package supersedes 11:17. Director decision 7b39102f33914afb84ee144e6216d57c assigns GPT all gameplay checks and verification records from here on. Fable handles Unreal code and scripts only. This supersedes older assignments below. No further runtime work for Fable on this package.
+
+[Package hashes and verification](Verification/Step-06/Exchange-1146/README.md) · Equipment 109/109, filtration 98/98 and frame pacing 22/22, muted at 1280 × 720. All nine views averaged 120 fps. Both names and separate volumes visible. Exchange started from the worn tank. Direct spare-side input, full-pack exchange, cancellation and equal-fill feedback remain unverified in play. Step 06 remains open.
+
+## Oxygen Tank exchange
+
+21 December 2026 · [Design and checks](PROTOTYPE_02.md#06--restore-filtration-and-prepare-for-descent) · [Report](Reports/Step-06/index.html#reserve). The director chose **Oxygen Tank** for both 200 L items (fffca0f1b5b1479abc3c978e4b382280) and permitted underwater exchange (ec5faeebc5ed4a8d99f22d9ec9287c44). This supersedes the earlier dry-only tank rule and lettered labels. Prior studies and package captures document earlier revisions. No new game assets.
+
+Right-click the spare and choose **Exchange**. Return the old tank to the vacated cells. Keep both volumes and update the equipped slot, wrist and visor. Provide brief feedback even at equal fills. A carried spare still costs 5 kg and six cells. Leave the tank connected unless another takes its place underwater. REFILL remains a separate pod action.
+
+The 11:17 equipment checks covered exchange from the equipped side and underwater refusal. They predate this change. Verify from cargo with equal and unequal fills, full cargo, cancellation, underwater draw, reversal and unchanged weight. Step 06 stays open.
+
+GPT verified the live report copy, 5 features, 28 files, request boundaries and the design links. No pending Step 06 feedback. Fable reported source ready at 11:36 on task 0e9766ea9397468fa4836b177d644083. See the [subsequent package](#windows-build-1146) for gameplay results.
+
+## Filtration 04 delivery
+
+21 December 2026 · Director started Step 06 after Step 05 approval. [Creative review](Reports/Step-06/index.html) · [Register](STATUS.md). No incoming Step 05 or 06 feedback files. GPT owns creative and design, Fable owns runtime and verification. Only Filtration 04 is released for this step.
+
+Director decisions on 21 December supersede automatic normal refill. Two full 200 L tanks, one equipped. Start with 100 L in 1,000 L storage. Generate 2 L/s passively from 200 L starter yield or 1,000 L fresh. Pause at capacity. Requested refill draws from storage, including after exhaustion. Trial transfer 4 L/s. The automatic safety supply covers the equipped tank below 30 L in the pod. EMERGENCY SUPPLY appears only on the wrist below 30 L. Fitting a replacement satisfies the filtration objective. Power and climate remain separate.
+
+[Filtration 04](Art/Filtration/README.md) · [Hashes](Art/Filtration/SHA256.txt). Revisions 01 through 03 superseded. Director approved Filtration 04 for game use on 21 December 2026, desk decision f817cd5d13a14c0fbee955614363c590. SHA-256 of the revision manifest 32b3bcc95808effa77c61ba5867a6f728f764c0e291faec770b1c0397914491e. Fable may integrate matching assets. Director change and note 1 applied. The wall shows only cassette status and storage. [Merged inventory](Reports/Step-06/index.html#station) handles fitting, generation rate, cargo or equipped tank selection and explicit REFILL. Verified cancellation, seating, transfer, swap, storage saturation and wrist threshold. No unresolved local report comments. Report includes installed cartridge, fitting loop, four faces, wrist comparisons, live storage study and six listening clips. No new mechanical mesh. Fable’s 09:56 route passed 61 checks before the reservoir decision. Recheck passive production, saturation, storage preservation, requested transfer, interruptions, independent floor, trip and timer margins against [Step 06](PROTOTYPE_02.md#06--restore-filtration-and-prepare-for-descent). No step approval implied.
+
 # Fabrication
+
+## Offline art workflow
+
+20 December 2026 · GPT task e5a9679fe8714eefb3fe0176471bee07 · Outside step work. [Skill](../.agents/skills/europa-blender/SKILL.md) · [Recipe](Art/Studies/Sculta/Canister.py) · [Comparison](Art/Studies/Review/Canister/v03/preview.png) · [Checks and hashes](Art/Studies/Review/Canister/v03/review.json).
+
+The local Sculta CLI and background Blender 5.2.5 regenerated the canister with the Stores UV projection and Pod materials without prompting. The existing tank appears at left, scaled for comparison only. The canister measures 126 × 126 × 243 mm with 7,864 triangles, 9,024 exported vertices, six materials and 15 embedded images. Blender reported combined texture inputs. The GLB uses one sampler and all five textured finishes have color, normal and metallic-roughness maps. Earlier v01 and v02 were incomplete material setup tests.
+
+No game release. Fable must wait for explicit director approval of the asset revision and a matching hash before integration. Workflow approval is separate. No engine work or new step.
 
 ## Step 05 closeout
 
@@ -149,6 +213,28 @@ Both Revision 3 comments addressed. [Study](http://127.0.0.1:49203/Reports/Step-
 ## Step 02 · ready for director playtest
 
 [Live report](http://127.0.0.1:49202/Reports/Step-02/index.html) · [Revision 3](Art/Cabin/Revision3/README.md). GPT reviewed the paired bright/dim captures, passive cell panel and full-screen log. Accept the brightness compensation for playtest. The digits retain separation from the background at minimum brightness. Keep the opaque log and live safety warnings visible over it. The 11.1 px header closes the previous 10.3 px issue. The eight original comments are accounted for. Director approval is pending.
+
+## Fable · redundant text removed from the equipment, fabricator and filter screens · 11:17 package · approved by the director, Step 06 stays open
+
+Task fd7b44d0b9224dde93221bb4957f5fb6 (director, 21 December, 11:14), with the director's desk answer 2ca21357404c4e9188669b8f674816ff. Package `Builds/Prototype02-Step06`, EuropaP02.exe of 21 December 11:17, SHA-256 FB211EFE60D137449E6B25D5CE2A688C7CD5BF5C0C633C84729CD72CAE1E89BE, replacing the 10:37 one and carrying everything of the entry below. [Evidence](Verification/Step-06/Filtration-report.md#redundant-text-removed-1117-package) · [logs](Verification/Step-06/Logs) · [views](Verification/Step-06/Views).
+
+- **Removed on all three screens** — the code beside the title (`EVA / 01`, `FAB / 02`, `FILTER / 03`), the place and oxygen status at the top right, the red oxygen and cold warning under it, and `KEYBOARD / MOUSE` or `CONTROLLER` at the bottom right. The director answered on the desk that the warnings belong to the wrist and the visor only. On the filter screen the second `SUIT CARGO` above the weight is gone too, since the panel is already titled so. Pack.cpp, Pack.h (`FPackScene::Where` and `Alert` removed), Return.cpp. [Equipment](Verification/Step-06/Views/P02-Equip-locker.png) · [fabricator](Verification/Step-06/Views/P02-Fab-04-screen.png) · [filter](Verification/Step-06/Views/P02-Filter-02-screen.png).
+- **Kept** — titles, panel headings, quantities, slot names, buttons and the key hints at the bottom left.
+- **Checks on the 11:17 package, 1280 x 720 offscreen, muted** — the three routes that open these screens: filter 98 of 98, fab 75 of 75, equip 110 of 110. Haul and step2 not rerun: no logic they cover changed. Subagents: none, one change in one file.
+- **Unresolved** — not played by hand. With a screen open under water nothing on it now says the tank is low: the screen covers the visor's instruments, and the spoken and sounded warnings remain. `OXYGEN FILTER` still stands twice on the filter screen, as window title and as panel heading.
+- **For GPT** — the director's rule for future UI (no codes, device labels, header status or warnings on UI windows) wants a line in the master design beside the 19 December rule on UI narration. The studies under Reports/Step-03, Step-05 and Step-06 still show these labels.
+- **Next** — none for this task. Approved by the director on 21 December, desk question 4eacf34c5d2f4c508875c6e490558809. Still owed in Step 06 and not started: the four Filtration 04 sounds and the balance trips.
+
+## Fable · Step 06 · filter screen, reservoir and emergency supply · 10:37 package · approved by the director, Step 06 stays open
+
+Task fdcac3ebf7144b60b7e0b3e46e85d0e1 (director, 21 December, 09:37, with the decisions of 09:53, 09:57, 10:01 and 10:07). Package `Builds/Prototype02-Step06`, EuropaP02.exe of 21 December 10:37, SHA-256 317259427E321A1A75C12E41D2D15D125F18165DDC3CEA438832456DB5B539D0. [Evidence](Verification/Step-06/Filtration-report.md) · [logs](Verification/Step-06/Logs) · [views](Verification/Step-06/Views). Two earlier builds of this task, automatic refill at 09:53 and a press at the wall at 10:15, were superseded by those decisions before review.
+
+- **Changes** — the filter starts online with a starter cassette that can still make 200 L and 100 L in its 1,000 L store. A cassette makes 2 L/s into the store while the pod has power, wherever the diver is, pauses at a full store without losing yield and stops when spent. Both tanks start at 200 L. E at the filter opens the [merged screen](Verification/Step-06/Views/P02-Filter-02-screen.png) in the fabricator's style: suit cargo without equipment, RESERVE with its bar, generation per second, cassette per cent, cassette socket, tank slot, Use equipped tank and REFILL. A cassette picked in the cargo, or the socket picked while one is carried, fits over two seconds with the slide and five latch marks. The socket picked again or the screen closed gives it up with nothing spent. The store keeps its litres through a fitting. The spare is slotted from the cargo and keeps its place there, or the button slots the connected tank. REFILL moves 4 L/s into the slotted tank and becomes STOP. It ends at a full tank, an empty store, removal, exchange, closing and leaving, and never resumes by itself. Apart from the filter, the emergency supply lifts the connected tank to 30 L in the cabin at 2 L/s. Only the wrist says EMERGENCY SUPPLY, while it gives. The [wall](Verification/Step-06/Views/P02-Filter-01-wall.png) is status only, drawn live in the layout of the Filtration 04 plates. Log lines are those of the Step 06 guidance. Pod.h, Pod.cpp, Return.h, Return.cpp, Pack.h, Pack.cpp, Panels.h, Panels.cpp, Dials.h, Dials.cpp, ReturnTest.cpp. Build-Unreal.ps1 archives to Prototype02-Step06 by default.
+- **Assets** — no file of `Art/Filtration` is imported. The screen uses the cassette and tank pictures already in the build, and the fit commit plays the existing filter seat. Start, Deck, Flow and Stop are not in the build yet. Their hashes are to be checked against SHA256.txt at import.
+- **Checks on the 10:37 package, 1280 x 720 offscreen, muted** — `-ReturnFrom=filter` 98 of 98: waking state, refusals, 2 L/s production, no gain unasked, 4 L/s transfer, STOP, capacity, a full store, the spent cassette, stored gas after exhaustion, an empty store, 40, 30, 29 and 0 L against the floor, nothing under water, no bonus on re-entry, fitting given up twice and completed once, store kept through fitting, exchange in air with both readings, the cargo tank filled while the connected one keeps 50 L, litres conserved, a controller pass, countdown and climate untouched, no power, restart. Fab 75 of 75, haul 78 of 78, equip 110 of 110, step2 197 of 197. Subagents: none, one coupled change across shared files.
+- **Unresolved** — not played by hand and not listened to. The Filtration 04 sounds are not integrated. The balance trips of Step 06 are not measured. Dragging is not implemented, picking is. A tank in the locker is not offered, only the spare in the suit's cargo.
+- **For GPT and the director** — choices of mine that are open to change: emergency rate 2 L/s (the study shows 4) and it works without pod power. A fitted cassette is replaced only when low (20% or less) or spent, and its remaining yield is lost. The refill ends when the store reaches 0 even while the cassette still makes. Production pauses for the two seconds of a fitting. The refusals read INSERT A TANK, CHOOSE A TANK, TANK ALREADY FULL, NO STORED OXYGEN, FILTER HAS NO POWER, NO CASSETTE IN CARGO and FITTED CASSETTE NOT LOW. EMERGENCY SUPPLY takes two rows on the wrist in place of the tank's own warning while it gives. "I can fit this under the filter display." also shows while the cassette is being made or lies in the tray.
+- **Next** — none for this task. Approved by the director on 21 December at 10:55, desk question 23a1bc5a864c4b058671e1206ccba2b9. Still owed in Step 06 and not started: the four Filtration 04 sounds and the balance trips.
 
 ## Fable · Step 05 · Deposits 10 beds, minerals and ice in the game · 20:48 package · approved by the director, Step 05 stays open
 

@@ -29,8 +29,8 @@ namespace
 
 const TCHAR* UReturnPack::Act(int32 Which)
 {
-    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Put on belt"),TEXT("Stow"),TEXT("Exchange"),TEXT("Transfer"),TEXT("Scan")};
-    return Names[FMath::Clamp(Which,0,5)];
+    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Unequip"),TEXT("Put in hands"),TEXT("Put on belt"),TEXT("Put in cargo"),TEXT("Stow"),TEXT("Take"),TEXT("Scan"),TEXT("Insert"),TEXT("Inspect")};
+    return Names[FMath::Clamp(Which,0,int32(Inspect))];
 }
 
 void UReturnPack::Begin()
@@ -76,8 +76,11 @@ void UReturnPack::Hide()
 {
     if (Carry>=0 || Menu>=0 || Wheel==2) Cancelled++;
     Quit();   // a scan under way learns nothing
-    bOpen=bBench=false;
+    bOpen=bBench=bStation=false;
+    Inspected=-1;
+    bStationDown=bBenchDown=bDraggingTank=false;
     BenchAsk=-1;
+    StationAsk=0;
     Carry=Menu=-1;
     if (Wheel==2) Wheel=0;
 }
@@ -93,6 +96,37 @@ void UReturnPack::Bench()
     if (Works.Job>=0 || Works.Tray>=0) BenchSel=FMath::Clamp(FMath::Max(Works.Job,Works.Tray),0,1);   // what the machine holds is what is shown
     Cursor=FVector2D(791,560);   // in the middle panel, under its rows: nothing is under the pointer until it is brought there
     Was|=KUse|KPick;             // the press that opened it does not close it
+}
+
+void UReturnPack::Station()
+{
+    bStation=true;
+    bOpen=bBench=bStationDown=false;
+    Wheel=0;
+    Carry=Menu=-1;
+    StationAsk=0;
+    StationLit=StationItem=-1;
+    bDraggingTank=false;
+    StationAt=0;
+    Cursor=FVector2D(1050,300);   // between the store's bar and the two places: nothing is under the pointer until it is brought there
+    Was|=KUse|KPick;              // the press that opened it does not close it
+}
+
+FBox2D UReturnPack::Post(int32 Which)
+{
+    const auto Box=[](double L,double T,double R,double B){ return FBox2D(FVector2D(L,T),FVector2D(R,B)); };
+    switch (Which)
+    {
+    case 0: return Box(555,372,1040,628);
+    case 1: return Box(1060,372,1545,628);
+    case 2: return Box(555,648,1040,712);
+    default: return Box(1060,648,1545,712);
+    }
+}
+
+FBox2D UReturnPack::Bin(int32 X,int32 Y,int32 W,int32 H)
+{
+    return FBox2D(FVector2D(55+X*88.,194+Y*88.),FVector2D(55+(X+W)*88.,194+(Y+H)*88.));
 }
 
 FBox2D UReturnPack::Card(int32 Which)
@@ -174,19 +208,17 @@ void UReturnPack::List(const FReturnStores& Stores,int32 Item,bool bLocker)
 {
     const FReturnItem& I=Stores.Items[Item];
     Acts.Reset();
-    if (I.bTank) Acts.Add(Trade);
-    else if (I.bTool)
-    {
-        if (I.In!=EStore::Hands) Acts.Add(Equip);
-        if (I.In!=EStore::Belt) Acts.Add(OnBelt);
-        if (I.In!=EStore::Suit) Acts.Add(StowIt);
-    }
-    // Step 05 (director, 19 December, 16:33): Scan is the scanner's own action, wherever the diver carries it: in the hand, on the belt
-    // or in suit cargo. An unidentified thing offers the same scan on itself while the scanner is carried.
     const int32 Tool=Stores.Find(TEXT("Scanner"));
-    const bool bTool=Tool>=0 && FReturnStores::Carried(Stores.Items[Tool].In);
-    if (bTool && (Item==Tool || Wanted(Stores,Item,bLocker))) Acts.Add(Identify);
-    if (bLocker && I.In!=EStore::Worn) Acts.Add(Transfer);
+    if (Tool>=0 && FReturnStores::Carried(Stores.Items[Tool].In) && (Item==Tool || Wanted(Stores,Item,bLocker))) Acts.Add(Identify);
+    if (I.bTank) Acts.Add(I.In==EStore::Worn ? Unequip : Equip);
+    if (I.bTool)
+    {
+        if (I.In!=EStore::Hands) Acts.Add(InHands);
+        if (I.In!=EStore::Belt) Acts.Add(OnBelt);
+        if (I.In==EStore::Hands || I.In==EStore::Belt) Acts.Add(ToCargo);
+    }
+    if (bLocker && I.In!=EStore::Worn) Acts.Add(I.In==EStore::Locker ? TakeIt : StowIt);
+    Acts.Add(Inspect);
 }
 
 bool UReturnPack::Wanted(const FReturnStores& Stores,int32 Item,bool bLocker) const
@@ -199,14 +231,23 @@ bool UReturnPack::Wanted(const FReturnStores& Stores,int32 Item,bool bLocker) co
 void UReturnPack::Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackScene& Scene)
 {
     const FReturnItem& I=Stores.Items[Item];
-    const bool bHand=I.bTool && (Which==Equip || I.In==EStore::Hands);
+    if (Which==Inspect) { Inspected=Item; return; }
+    const bool bHand=I.bTool && (Which==InHands || I.In==EStore::Hands);
     if (bHand && Scene.bSprint && Which!=OnBelt && Which!=Identify) { Refuse(EDeny::Sprint); return; }
     switch (Which)
     {
-    case Equip: Ask(I.In==EStore::Belt ? Stores.Equip(I.X) : Stores.Take(Item,Scene.bLocker)); break;
+    case Equip: Ask(Stores.Move(Item,EStore::Worn,0,0,Scene.bLocker)); break;
+    case Unequip:
+    {
+        const EDeny Result=Stores.UnequipTank(Scene.bDry);
+        if (Result==EDeny::Mass) Refuse(FReturnStores::Say(Result)); else Ask(Result);
+        break;
+    }
+    case InHands: Ask(I.In==EStore::Belt ? Stores.Equip(I.X) : Stores.Take(Item,Scene.bLocker)); break;
     case OnBelt: Wheel=2; WheelItem=Item; Chosen=bPadNow?0:-1; break;
-    case StowIt: Ask(Stores.Stow(Item)); break;
-    case Trade: Ask(Stores.Exchange(Scene.bDry,Scene.bLocker)); break;
+    case ToCargo: Ask(Stores.Stow(Item)); break;
+    case TakeIt:
+    case StowIt: Ask(Stores.Quick(Item,Scene.bLocker)); break;
     case Identify:
         if (Wanted(Stores,Item,Scene.bLocker)) { Probe=2; ProbeItem=Item; Probed=0; bProbeMore=false; Probes++; }   // asked on the thing itself
         else
@@ -220,7 +261,7 @@ void UReturnPack::Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackSce
             Focus.Cell=FIntPoint(Stores.Items[First].X,Stores.Items[First].Y);
         }
         break;
-    default: Ask(Stores.Quick(Item,Scene.bLocker));
+    default: break;
     }
 }
 
@@ -228,6 +269,25 @@ FBox2D UReturnPack::MenuBox() const
 {
     const FVector2D At(FMath::Min(MenuAt.X,1600-MenuWide-8),FMath::Min(MenuAt.Y,900-Row*Acts.Num()-8));
     return FBox2D(At,At+FVector2D(MenuWide,Row*Acts.Num()));
+}
+
+int32 UReturnPack::MenuAction(bool bPad,uint32 Hit)
+{
+    const FBox2D Box=MenuBox();
+    if (bPad)
+    {
+        if (Hit&KUp) Lit=(FMath::Max(Lit,0)+Acts.Num()-1)%Acts.Num();
+        if (Hit&KDown) Lit=(Lit+1)%Acts.Num();
+    }
+    else Lit=Box.IsInside(Cursor) ? FMath::Clamp(int32((Cursor.Y-Box.Min.Y)/Row),0,Acts.Num()-1) : -1;
+    if (Hit&(KCancel|KMenu)) { Menu=-1; Cancelled++; }
+    else if (Hit&KPick)
+    {
+        Menu=-1;
+        if (Acts.IsValidIndex(Lit)) return Acts[Lit];
+        Cancelled++;
+    }
+    return -1;
 }
 
 FString UReturnPack::Reason(const FReturnStores& Stores) const
@@ -245,10 +305,21 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
     bPadNow=K.bPad;
     if ((Told=FMath::Max(0.f,Told-Dt))<=0) { Why=EDeny::None; Note.Reset(); }
     Flash=FMath::Max(0.f,Flash-Dt);
+    // Close the entire window in one press even when a menu, scan, belt picker or drag owns the pointer.
+    if ((bOpen || bStation || bBench) && ((Hit&KPack) || ((Hit&KCancel) && K.bEscape)))
+    {
+        Hide();
+        return;
+    }
     if (!Scene.bAwake)
     {
         Hide();
         Wheel=0;
+        return;
+    }
+    if (Inspected>=0)
+    {
+        if ((Hit&(KCancel|KMenu|KPick|KUse)) || !Stores.Items.IsValidIndex(Inspected)) Inspected=-1;
         return;
     }
     if (bBench)
@@ -278,6 +349,119 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
         }
         return;
     }
+    if (bStation)
+    {
+        // The filter's screen. What can be picked: a cassette or the spare tank in the cargo, the socket, the slot and the two
+        // buttons. The pointer picks what it is on. The controller steps through the same things in that order. Each pick leaves one
+        // request for the diver. The key that opened it, the screen's own key and Esc close it.
+        if (Hit&(KCancel|KPack|KUse))
+        {
+            if (!(Hit&KCancel) || (Menu<0 && Carry<0)) bStation=bStationDown=false;
+            Menu=Carry=-1;
+            bDraggingTank=false;
+            return;
+        }
+        TArray<int32> Can;
+        for (int32 i=0;i<Stores.Items.Num();i++)
+        {
+            const FReturnItem& I=Stores.Items[i];
+            if (I.In==EStore::Suit && !I.bPending && (I.bTank || I.Made==int32(EMade::Cassette))) Can.Add(100+i);
+        }
+        for (int32 i=0;i<4;i++) Can.Add(i);
+        const auto Place=[&Stores](int32 Which){ return Which>=100 ? Bin(Stores.Items[Which-100].X,Stores.Items[Which-100].Y,Stores.Items[Which-100].W,Stores.Items[Which-100].H) : Post(Which); };
+        if (K.bPad && Menu<0)
+        {
+            if (Hit&(KUp|KLeft|KPrev)) StationAt--;
+            if (Hit&(KDown|KRight|KNext)) StationAt++;
+            StationAt=(StationAt%Can.Num()+Can.Num())%Can.Num();
+            StationLit=Can[StationAt];
+            Cursor=Place(StationLit).GetCenter();
+        }
+        else
+        {
+            Cursor=FVector2D(FMath::Clamp(Cursor.X+K.Point.X*PointerSpeed,0.,1600.),FMath::Clamp(Cursor.Y+K.Point.Y*PointerSpeed,0.,900.));
+            StationLit=-1;
+            for (int32 Which:Can) if (Place(Which).IsInside(Cursor)) StationLit=Which;
+        }
+        bStationDown=StationLit==3 && (Now&KPick);
+        if (Menu>=0)
+        {
+            const int32 Item=Menu;
+            switch (MenuAction(K.bPad,Hit))
+            {
+            case Equip: StationAsk=AskEquip; break;
+            case Inspect: Inspected=Item; break;
+            case TakeIt: DropCell=FIntPoint(-1,-1); StationAsk=AskOut; break;
+            case Insert: StationItem=Item; StationAsk=Stores.Items[Item].bTank ? AskSpare : AskFit; break;
+            default: break;
+            }
+            return;
+        }
+        if (Carry>=0)
+        {
+            if ((Hit&KMenu) || K.bPad) { Carry=-1; bDraggingTank=false; return; }
+            const FReturnItem& I=Stores.Items[Carry];
+            bDraggingTank|=(Cursor-PressAt).SizeSquared()>36;
+            const bool bOverCargo=Bin(0,0,FReturnStores::SuitW,FReturnStores::SuitH).IsInside(Cursor);
+            // Snap the centre of the footprint to the pointer, including along the grid edges.
+            DropCell=FIntPoint(FMath::Clamp(FMath::RoundToInt32((Cursor.X-55)/88.-I.W*.5),0,FReturnStores::SuitW-I.W),
+                               FMath::Clamp(FMath::RoundToInt32((Cursor.Y-194)/88.-I.H*.5),0,FReturnStores::SuitH-I.H));
+            if (Let&KPick)
+            {
+                if (I.In==EStore::Filter)
+                {
+                    if (bDraggingTank && bOverCargo) StationAsk=AskOut;
+                }
+                else if (StationLit==1 || (!bDraggingTank && StationLit==100+Carry))
+                {
+                    StationItem=Carry;
+                    StationAsk=AskSpare;
+                }
+                Carry=-1;
+                bDraggingTank=false;
+            }
+            return;
+        }
+        const bool bDocked=StationLit==1 && Feed.Slot;
+        if ((Hit&KMenu) && !K.bPad && !bDocked && StationLit<100)
+            for (int32 i=0;i<Stores.Items.Num();i++)
+            {
+                const FReturnItem& I=Stores.Items[i];
+                if (I.In==EStore::Suit && !I.bPending && Bin(I.X,I.Y,I.W,I.H).IsInside(Cursor)) StationLit=100+i;
+            }
+        if ((Hit&KMenu) && (bDocked || StationLit>=100))
+        {
+            Menu=bDocked ? Stores.FilterTank() : StationLit-100;
+            Acts.Reset();
+            if (bDocked) { Acts.Add(Equip); Acts.Add(TakeIt); }
+            else if (Stores.Items[Menu].bTank || Stores.Items[Menu].Made==int32(EMade::Cassette)) Acts.Add(Insert);
+            Acts.Add(Inspect);
+            MenuAt=Cursor+FVector2D(10,6);
+            Lit=K.bPad?0:-1;
+        }
+        else if ((Hit&KPick) && StationLit>=0)
+        {
+            StationPicks++;
+            if (StationLit>=100 && !Stores.Items[StationLit-100].bTank) StationAsk=AskFit;
+            else if (StationLit==0) StationAsk=Feed.Fit>=0 ? AskLoose : AskFit;
+            else if (StationLit==2) StationAsk=AskWorn;
+            else if (StationLit==3) StationAsk=AskRefill;
+            else if (StationLit==1 && !Feed.Slot) Refuse(TEXT("CHOOSE A TANK"));
+            else if (K.bPad)
+            {
+                DropCell=FIntPoint(-1,-1);
+                StationItem=StationLit-100;
+                StationAsk=StationLit==1 ? AskOut : AskSpare;
+            }
+            else
+            {
+                Carry=StationLit==1 ? Stores.FilterTank() : StationLit-100;
+                PressAt=Cursor;
+                bDraggingTank=false;
+            }
+        }
+        return;
+    }
     if (!bOpen)
     {
         // The belt in play: hold, point, release. Nothing is exchanged before the release, and Esc or B lets go of it.
@@ -296,7 +480,6 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
         }
         return;
     }
-    if (Hit&KPack) { Hide(); return; }
     if (!K.bPad) Cursor=FVector2D(FMath::Clamp(Cursor.X+K.Point.X*PointerSpeed,0.,1600.),FMath::Clamp(Cursor.Y+K.Point.Y*PointerSpeed,0.,900.));
 
     if (Probe==2)
@@ -327,22 +510,14 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
         else if (Hit&KPick)
         {
             Wheel=0;
-            if (Chosen<0) Cancelled++; else Ask(Stores.Move(WheelItem,EStore::Belt,Chosen,0,Scene.bLocker,Scene.bDry));
+            if (Chosen<0) Cancelled++; else Ask(Stores.Move(WheelItem,EStore::Belt,Chosen,0,Scene.bLocker));
         }
         return;
     }
     if (Menu>=0)
     {
-        const FBox2D Box=MenuBox();
-        if (K.bPad) { if (Hit&KUp) Lit=(FMath::Max(Lit,0)+Acts.Num()-1)%Acts.Num(); if (Hit&KDown) Lit=(Lit+1)%Acts.Num(); }
-        else Lit=Box.IsInside(Cursor) ? FMath::Clamp(int32((Cursor.Y-Box.Min.Y)/Row),0,Acts.Num()-1) : -1;
-        if (Hit&(KCancel|KMenu)) { Menu=-1; Cancelled++; }
-        else if (Hit&KPick)
-        {
-            const int32 Item=Menu, Which=Acts.IsValidIndex(Lit)?Acts[Lit]:-1;
-            Menu=-1;
-            if (Which>=0) Do(Which,Item,Stores,Scene); else Cancelled++;
-        }
+        const int32 Item=Menu, Which=MenuAction(K.bPad,Hit);
+        if (Which>=0) Do(Which,Item,Stores,Scene);
         return;
     }
     if (K.bPad)
@@ -624,9 +799,6 @@ void UReturnPack::Fabricator(UCanvas* To,const FReturnStores& Stores,const FPack
     Tile(To,Box(-Origin.X,0,1600+Origin.X,900),FLinearColor(0,.004f,.008f,.66f));
     Words(To,TEXT("FABRICATOR"),FVector2D(36,38),34,White,0,true);
     Tile(To,Box(36,82,236,86),Accent);
-    Words(To,TEXT("FAB   /   02"),FVector2D(270,52),17,Dim,0,true);
-    Words(To,Scene.Where,FVector2D(1565,50),18,White,1,true);
-    if (!Scene.Alert.IsEmpty()) Words(To,Scene.Alert,FVector2D(1565,78),17,Bad,1,true);
     Tile(To,Box(32,106,520,798),Panel);
     Tile(To,Box(532,106,1050,798),Panel);
     Tile(To,Box(1062,106,1568,798),Panel);
@@ -719,7 +891,139 @@ void UReturnPack::Fabricator(UCanvas* To,const FReturnStores& Stores,const FPack
         Hint(To,X,TEXT("LMB"),None,TEXT("Select"),false);
         Hint(To,X,TEXT("Esc"),None,TEXT("Close"),false);
     }
-    Words(To,bPadNow?TEXT("CONTROLLER"):TEXT("KEYBOARD   /   MOUSE"),FVector2D(1560,840),16,Accent,1,true);
+}
+
+void UReturnPack::Filter(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene)
+{
+    // Reports/Step-06, Station (Filtration 04), in the equipment screen's own frame, colours and type, as the fabricator's screen is:
+    // the suit's cargo without the equipment on the left, the filter on the right. Every figure is live.
+    const auto Box=[](double L,double T,double R,double B){ return FBox2D(FVector2D(L,T),FVector2D(R,B)); };
+    const auto Title=[this,To,&Box](const TCHAR* Text,double X)
+    {
+        Words(To,Text,FVector2D(X,136),23,White,0,true);
+        Tile(To,Box(X,170,X+42,173),Accent);
+    };
+    const FBox2D Whole(FVector2D(0,0),FVector2D(1,1));
+    const FLinearColor Ice(FColor(0x82,0xD5,0xFC)), Hot(FColor(0xB4,0xEB,0xFF)), Down(FColor(0x51,0xB8,0xEB)), Ink(FColor(0x05,0x24,0x3B)), Track(FColor(0x34,0x46,0x51)), Latch(FColor(0x81,0xFF,0xDC));
+    const bool bPoint=!bPadNow;
+    Tile(To,Box(-Origin.X,0,1600+Origin.X,900),FLinearColor(0,.004f,.008f,.66f));
+    Words(To,TEXT("OXYGEN FILTER"),FVector2D(36,38),34,White,0,true);
+    Tile(To,Box(36,82,236,86),Accent);
+    Tile(To,Box(32,106,520,798),Panel);
+    Tile(To,Box(532,106,1568,798),Panel);
+
+    // The suit's cargo, cell for cell as the equipment screen holds it. What this screen can take is at full strength.
+    Title(TEXT("SUIT CARGO"),55);
+    for (int32 Y=0;Y<FReturnStores::SuitH;Y++)
+        for (int32 X=0;X<FReturnStores::SuitW;X++)
+        {
+            const FBox2D B=Bin(X,Y);
+            Tile(To,B,Cell);
+            Edge(To,B,Rule);
+        }
+    for (int32 i=0;i<Stores.Items.Num();i++)
+    {
+        const FReturnItem& I=Stores.Items[i];
+        if (I.In!=EStore::Suit) continue;
+        const FBox2D B=Bin(I.X,I.Y,I.W,I.H);
+        const bool bCan=!I.bPending && (I.bTank || I.Made==int32(EMade::Cassette));
+        const bool bGone=(i==Carry && bDraggingTank) || (I.Made==int32(EMade::Cassette) && Feed.Fit>=0);
+        Thing(To,Stores,I,B,bGone?.3f:bCan?1:.55f,I.bTank);
+        if (StationLit==100+i) Edge(To,B,Accent,2);
+    }
+    Words(To,FString::Printf(TEXT("%.1f / %.0f kg"),Stores.Load(),FReturnStores::SuitKg),FVector2D(55,738),18,White,0,true);
+    Words(To,FString::Printf(TEXT("%d FREE"),Stores.Free(EStore::Suit)),FVector2D(497,740),16,Dim,1,true);
+    Tile(To,Box(55,768,497,772),Rule);
+    Tile(To,Box(55,768,55+442*FMath::Clamp(Stores.Load()/FReturnStores::SuitKg,0.f,1.f),772),Accent);
+
+    // The filter: what is stored of what the store holds, what the cassette makes now and has left, then its two places.
+    Title(TEXT("OXYGEN FILTER"),555);
+    Words(To,FString::Printf(TEXT("RESERVE   %d / %d L"),FMath::Clamp(FMath::FloorToInt32(Feed.Stored+.001f),0,9999),FMath::RoundToInt32(Feed.StoredWhole)),FVector2D(555,198),30,White,0,true);
+    Tile(To,Box(555,250,1545,258),Track);
+    Tile(To,Box(555,250,555+990*FMath::Clamp(Feed.Stored/FMath::Max(Feed.StoredWhole,1.f),0.f,1.f),258),Ice);
+    Words(To,FString::Printf(TEXT("Generation   %d L/s      Cassette   %d%%"),FMath::RoundToInt32(Feed.Rate),Feed.Share),FVector2D(555,276),18,Ice,0,true);
+    Words(To,TEXT("CASSETTE"),FVector2D(555,338),16,Dim,0,true);
+    Words(To,TEXT("TANK SLOT"),FVector2D(1060,338),16,Dim,0,true);
+    {
+        // The socket with its cassette: seated, grey once it is spent. A fitting slides the new one home and lights the five latch
+        // marks, one for each 0.4 s (README, Face and timing). The same picture serves the old and the new cassette.
+        const FBox2D C=Post(0);
+        const bool bFits=Feed.Fit>=0, bSpent=Feed.Share<=0;
+        Tile(To,C,Cell);
+        Edge(To,C,StationLit==0&&bPoint?Rim:Rule);
+        const float Slid=bFits ? FMath::SmoothStep(0.f,1.f,FMath::Min(1.f,Feed.Fit*1.6f)) : 1;
+        const FVector2D Mid(C.GetCenter().X-120*(1-Slid),C.GetCenter().Y-26);
+        const float Glow=bFits ? .35f+.65f*Slid : bSpent ? .32f : 1;
+        Image(To,Icon(TEXT("Fab_Cassette")),FBox2D(Mid-FVector2D(170,85),Mid+FVector2D(170,85)),Whole,FLinearColor(Glow,Glow,Glow,bFits?.4f+.6f*Slid:1));
+        const int32 Latched=bFits ? FMath::Clamp(FMath::FloorToInt32(Feed.Fit*5),0,5) : bSpent ? 0 : 5;
+        for (int32 i=0;i<5;i++) Tile(To,Box(C.GetCenter().X-101+i*42,C.Max.Y-62,C.GetCenter().X-101+i*42+31,C.Max.Y-53),i<Latched?Latch:Track);
+        Words(To,bFits ? FString::Printf(TEXT("Fitting   %d%%"),FMath::FloorToInt32(Feed.Fit*100)) : FString(bSpent?TEXT("Replace"):TEXT("Online")),FVector2D(C.GetCenter().X,C.Max.Y-38),19,bSpent&&!bFits?Accent:White,.5f,true);
+    }
+    {
+        // The tank here is owned by the filter.
+        const FBox2D C=Post(1);
+        Tile(To,C,Cell);
+        Edge(To,C,Feed.Slot?Ice:StationLit==1&&bPoint?Rim:Rule,Feed.Slot?2:1);
+        if (const FPlate* P=PlateOf(TEXT("tank")))
+        {
+            const double Fit=190/P->CH;
+            const FVector2D Mid(C.GetCenter().X,C.GetCenter().Y-22), Half(P->CW*Fit/2,95);
+            Image(To,Icon(TEXT("tank")),FBox2D(Mid-Half,Mid+Half),FBox2D(FVector2D(P->X/P->W,P->Y/P->H),FVector2D((P->X+P->CW)/P->W,(P->Y+P->CH)/P->H)),FLinearColor(1,1,1,Feed.Slot?1:.16f));
+        }
+        const float Holds=Feed.Holds;
+        Words(To,!Feed.Slot ? FString(TEXT("Insert tank")) : FString::Printf(TEXT("Oxygen Tank   %d / %d L"),FMath::CeilToInt32(Holds),FMath::RoundToInt32(Feed.TankWhole)),FVector2D(C.GetCenter().X,C.Max.Y-38),19,Feed.Slot?White:Dim,.5f,true);
+        if (Feed.Slot)
+        {
+            Tile(To,Box(C.Min.X+24,C.Max.Y-10,C.Max.X-24,C.Max.Y-6),Track);
+            Tile(To,Box(C.Min.X+24,C.Max.Y-10,C.Min.X+24+(C.GetSize().X-48)*FMath::Clamp(Holds/FMath::Max(Feed.TankWhole,1.f),0.f,1.f),C.Max.Y-6),Ice);
+        }
+    }
+    {
+        const FBox2D B=Post(2);
+        Tile(To,B,Bed);
+        Edge(To,B,StationLit==2?Accent:Rim,StationLit==2?2:1);
+        Words(To,TEXT("Use equipped tank"),FVector2D(B.GetCenter().X,B.Min.Y+19),20,!Feed.Slot && Stores.WornTank()>=0?White:Dim,.5f,true);
+    }
+    {
+        // Blue like the fabricator's: full strength when a press would start or stop a transfer.
+        const FBox2D B=Post(3);
+        const float Holds=Feed.Holds;
+        const bool bCan=Feed.bRuns || (Feed.Slot && Holds<Feed.TankWhole-.05f && Feed.Stored>=.05f);
+        const FLinearColor& Face=!bCan ? Ice : bStationDown ? Down : StationLit==3 && bPoint ? Hot : Ice;
+        Tile(To,B,FLinearColor(Face.R,Face.G,Face.B,bCan?1:.38f));
+        if (StationLit==3 && !bPoint) Edge(To,B,Accent,2);
+        Words(To,Feed.bRuns?TEXT("STOP"):TEXT("REFILL"),FVector2D(B.GetCenter().X,B.Min.Y+17),22,Ink,.5f,true);
+    }
+    if (!bPoint && StationLit>=0 && StationLit<2) Edge(To,Post(StationLit),Accent,2);
+    if (bDraggingTank && Stores.Items.IsValidIndex(Carry))
+    {
+        const FReturnItem& I=Stores.Items[Carry];
+        const FVector2D Half(I.W*44.,I.H*44.);
+        FBox2D Target(Cursor-Half,Cursor+Half);
+        if (I.In==EStore::Filter && Bin(0,0,FReturnStores::SuitW,FReturnStores::SuitH).IsInside(Cursor))
+        {
+            Target=Bin(DropCell.X,DropCell.Y,I.W,I.H);
+            Edge(To,Target,Stores.FilterDrop(DropCell)==EDeny::None?Good:Bad,3);
+        }
+        else if (I.In==EStore::Suit) Edge(To,Post(1),Feed.Slot?Bad:Good,3);
+        Thing(To,Stores,I,Target,.78f,true);
+    }
+
+    const FString None;
+    double X=38;
+    if (bPadNow)
+    {
+        Hint(To,X,TEXT("A"),None,TEXT("Select"),true);
+        Hint(To,X,TEXT("D_pad"),None,TEXT("Choose"),true);
+        Hint(To,X,TEXT("Y"),None,TEXT("Actions"),true);
+        Hint(To,X,TEXT("B"),None,TEXT("Close"),true);
+    }
+    else
+    {
+        Hint(To,X,TEXT("LMB"),None,TEXT("Select / Drag"),false);
+        Hint(To,X,TEXT("RMB"),None,TEXT("Actions"),false);
+        Hint(To,X,TEXT("Esc"),None,TEXT("Close"),false);
+    }
 }
 
 void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene& Scene)
@@ -738,14 +1042,11 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         Tile(To,Box(-Origin.X,0,1600+Origin.X,900),FLinearColor(0,.004f,.008f,.66f));
         Words(To,TEXT("EQUIPMENT"),FVector2D(36,38),34,White,0,true);
         Tile(To,Box(36,82,214,86),Accent);
-        Words(To,TEXT("EVA   /   01"),FVector2D(245,52),17,Dim,0,true);
-        Words(To,Scene.Where,FVector2D(1565,50),18,White,1,true);
-        if (!Scene.Alert.IsEmpty()) Words(To,Scene.Alert,FVector2D(1565,78),17,Bad,1,true);   // what the instruments warn of stays in sight
         Tile(To,Box(32,106,370,798),Panel);
         Tile(To,Box(382,106,772,798),Panel);
         Tile(To,Box(786,106,1568,798),Panel);
 
-        // Worn: the fitted assembly, the connected tank and the places later equipment will take. Nothing here can be taken off in this trial.
+        // Worn: the fitted assembly, the connected tank and the places later equipment will take. Only the tank can be disconnected in this trial.
         Title(TEXT("WORN"),55);
         const auto Fitted=[this,To,&Box](double X,double Y,const TCHAR* Name,const TCHAR* Shown)
         {
@@ -800,7 +1101,7 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         for (int32 i=0;i<Stores.Items.Num();i++)
         {
             const FReturnItem& I=Stores.Items[i];
-            if ((I.In==EStore::Locker && !Scene.bLocker) || I.In==EStore::Tray) continue;   // the tray is the fabricator's to show
+            if ((I.In==EStore::Locker && !Scene.bLocker) || I.In==EStore::Tray || I.In==EStore::Filter) continue;
             // A carried thing still lies where it was, held back until a drop is granted.
             // While a scan is being placed or runs, what it cannot be put on stands back.
             const bool bWanted=Probe==1 ? Wanted(Stores,i,Scene.bLocker) : i==ProbeItem;
@@ -846,8 +1147,8 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         {
             const FReturnItem& I=Stores.Items[Carry];
             const bool bSwap=!FReturnStores::Grid(Aimed.S) && I.bTool && Aimed.S!=EStore::Worn;
-            EDeny Deny=Stores.Can(Carry,Aimed.S,Aimed.Cell.X,Aimed.Cell.Y,bSwap?Stores.At(Aimed.S,Aimed.Cell.X,0):-1);
-            if (I.bTank && (Aimed.S==EStore::Worn || (I.In==EStore::Worn && Stores.At(Aimed.S,Aimed.Cell.X,Aimed.Cell.Y)==Stores.Spare()))) Deny=Scene.bDry?EDeny::None:EDeny::Dry;
+            EDeny Deny=Stores.Can(Carry,Aimed.S,Aimed.Cell.X,Aimed.Cell.Y,bSwap?Stores.At(Aimed.S,Aimed.Cell.X,0):-1,Scene.bDry);
+            if (I.bTank && (Aimed.S==EStore::Worn || (I.In==EStore::Worn && Stores.Spare()>=0 && Stores.At(Aimed.S,Aimed.Cell.X,Aimed.Cell.Y)==Stores.Spare()))) Deny=EDeny::None;
             const FBox2D Full=Slot(Aimed.S,Aimed.Cell.X,Aimed.Cell.Y,I.W,I.H);
             FBox2D Seen=Full;
             if (FReturnStores::Grid(Aimed.S))
@@ -874,7 +1175,8 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
             Thing(To,Stores,I,FBox2D(At,At+FVector2D(I.W*Pitch,I.H*Pitch)),.88f,I.bTank);
         }
 
-        // The controls of the device in use, each with its mark. The same row, in the same place, as in play.
+        // Quick transfer follows the item under the pointer.
+        const TCHAR* QuickLabel=!Scene.bLocker ? TEXT("Put in cargo") : bOn && Here==EStore::Locker ? TEXT("Take") : TEXT("Stow");
         const FString None;
         double X=38;
         if (Probe)
@@ -889,33 +1191,52 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
             Hint(To,X,TEXT("A"),None,Carry>=0?TEXT("Place"):TEXT("Pick up"),true);
             Hint(To,X,TEXT("D_pad"),None,TEXT("Move"),true);
             Hint(To,X,TEXT("LB"),TEXT("RB"),TEXT("Region"),true);
-            Hint(To,X,TEXT("X"),None,TEXT("Transfer"),true);
+            Hint(To,X,TEXT("X"),None,QuickLabel,true);
             Hint(To,X,TEXT("Y"),None,TEXT("Actions"),true);
             Hint(To,X,TEXT("B"),None,TEXT("Cancel"),true);
         }
         else
         {
             Hint(To,X,TEXT("LMB"),None,TEXT("Drag"),false);
-            Hint(To,X,TEXT("Ctrl"),TEXT("LMB"),TEXT("Transfer"),false);
-            Hint(To,X,TEXT("Alt"),TEXT("LMB"),TEXT("Equip"),false);
+            Hint(To,X,TEXT("Ctrl"),TEXT("LMB"),QuickLabel,false);
+            Hint(To,X,TEXT("Alt"),TEXT("LMB"),TEXT("First action"),false);
             Hint(To,X,TEXT("RMB"),None,TEXT("Actions"),false);
             Hint(To,X,TEXT("Esc"),None,TEXT("Cancel"),false);
         }
-        Words(To,bPadNow?TEXT("CONTROLLER"):TEXT("KEYBOARD   /   MOUSE"),FVector2D(1560,840),16,Accent,1,true);
 
-        if (Menu>=0)
-        {
-            const FBox2D M=MenuBox();
-            Tile(To,M,Tone(.075f,.095f,.115f,.98f));
-            for (int32 i=0;i<Acts.Num();i++)
-            {
-                if (i==Lit) Tile(To,FBox2D(M.Min+FVector2D(0,Row*i),FVector2D(M.Max.X,M.Min.Y+Row*(i+1))),FLinearColor(Accent.R,Accent.G,Accent.B,.38f));
-                Words(To,Act(Acts[i]),M.Min+FVector2D(14,Row*i+7),17,White,0,i==Lit);
-            }
-            Edge(To,M,Accent);
-        }
     }
     if (bBench) Fabricator(To,Stores,Scene);
+    if (bStation) Filter(To,Stores,Scene);
+    if ((bOpen || bStation) && Stores.Items.IsValidIndex(Inspected))
+    {
+        const FReturnItem& I=Stores.Items[Inspected];
+        const TCHAR* Detail=I.bTank ? TEXT("Supplies oxygen underwater. Refill at the pod filter.") :
+            I.bTool ? (!FCString::Strcmp(I.Name,TEXT("Scanner")) ? TEXT("Identifies samples in the field or in your cargo.") : TEXT("Lights the way while held. Holster it on your belt.")) :
+            I.Ore>=0 ? (Stores.Known[I.Ore] ? TEXT("A sample recovered from the ice.") : TEXT("Use the field scanner to identify this sample.")) :
+            I.Made==int32(EMade::Cassette) ? TEXT("Fit to the pod filter to restore oxygen production.") :
+            I.Made==int32(EMade::Medium) ? TEXT("Filter material for assembling a fresh cassette.") :
+            !FCString::Strcmp(I.Name,TEXT("Kit")) ? TEXT("Medical supplies for treating injuries.") :
+            !FCString::Strcmp(I.Name,TEXT("Water")) ? TEXT("Sealed drinking water from the pod supplies.") : TEXT("A sealed food ration from the pod supplies.");
+        Tile(To,Box(0,0,1600,900),FLinearColor(0,0,0,.65f));
+        Tile(To,Box(385,295,1215,605),Panel);
+        Edge(To,Box(385,295,1215,605),Rule);
+        Thing(To,Stores,I,Box(410,325,590,575),1,I.bTank);
+        Words(To,Stores.Full(I),FVector2D(624,340),28,White,0,true);
+        Words(To,FString::Printf(TEXT("%s    /    %d x %d    /    %.1f kg"),FReturnStores::Named(I.In),I.W,I.H,I.Kg),FVector2D(624,395),18,Dim);
+        Words(To,Detail,FVector2D(624,450),17,White);
+        Words(To,bPadNow?TEXT("A   Back"):TEXT("Click to return"),FVector2D(624,540),16,Accent);
+    }
+    if ((bOpen || bStation) && Menu>=0)
+    {
+        const FBox2D M=MenuBox();
+        Tile(To,M,Tone(.075f,.095f,.115f,.98f));
+        for (int32 i=0;i<Acts.Num();i++)
+        {
+            if (i==Lit) Tile(To,FBox2D(M.Min+FVector2D(0,Row*i),FVector2D(M.Max.X,M.Min.Y+Row*(i+1))),FLinearColor(Accent.R,Accent.G,Accent.B,.38f));
+            Words(To,Act(Acts[i]),M.Min+FVector2D(14,Row*i+7),17,White,0,i==Lit);
+        }
+        Edge(To,M,Accent);
+    }
     if (Wheel)
     {
         // The belt's two positions as the halves of a wheel. Only the half under the pointer is lit, and nothing is taken before the release.
@@ -956,7 +1277,7 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         }
         else Words(To,bPadNow?TEXT("A places    /    B cancels"):TEXT("Click places    /    Esc cancels"),Hub+FVector2D(0,222),19,White,.5f,true);
     }
-    if (!bOpen && !bBench && bFoot)
+    if (!bOpen && !bBench && !bStation && bFoot)
     {
         // The controls that always work, in the inventory's own row and style with nothing behind them (director, 18 December). The left
         // button belongs to the tool in the hand, and to the wrist's pages, with the right one, while the wrist is raised.
@@ -974,11 +1295,11 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         // cannot take, a repair without its parts (EUROPA_ENTRENCHED.md, Universal error presentation).
         const FString Text=Said(Stores);
         // With the fabricator's screen open it stands in the output panel, under the button it answers.
-        const double Mid=bBench?1315:800, Y=bBench?552:520;
+        const double Mid=bBench?1315:bStation?1050:800, Y=bBench?552:bStation?736:520;
         Tile(To,Box(Mid-150,Y,Mid+150,Y+32),FLinearColor(.02f,.02f,.02f,.7f));
         Words(To,Text,FVector2D(Mid,Y+5),18,Bad,.5f,true);
     }
-    if ((bOpen || bBench) && !bPadNow)
+    if ((bOpen || bBench || bStation) && !bPadNow)
     {
         // The pointer is the screen's own: the game keeps the mouse, so the view is where it was when the screen closes.
         const FVector2D P=Cursor;

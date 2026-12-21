@@ -171,6 +171,20 @@ for draft, (name, size, said) in PICKED.items():
     listed[name] = path
     u.log('P02 sound study {} {}.wav as {}'.format(found, draft, name))
 folder = '/Game/P02/Sound'
+# Refill 01, approved 21 December. Keep the review mix out of the package.
+refill = os.path.join(root, '..', '..', '..', 'Filtration', 'Refill')
+for name, digest in {
+    'Refill_Start': 'd2d24fbdeef7aafd3bd7b800f6317f0d4874307bcd49244ac3a2dee6cdc7da9c',
+    'Refill_Loop': '18e876008acf6e09086162997a5c70c12bab36a11028647091de3e338ac8d78a',
+    'Refill_End': '4c49d49cb3a8b8961c1136a05086203c972bf819749a5cdffad0c81e473783d8',
+}.items():
+    path = os.path.normpath(os.path.join(refill, name + '.wav'))
+    with open(path, 'rb') as source:
+        if hashlib.sha256(source.read()).hexdigest() != digest:
+            raise RuntimeError('Unapproved refill sound ' + name)
+    listed[name] = path
+    station.append(name)
+REPEATED.append('Refill_Loop')
 loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']
 shorts = ['Pod-Beacon-v01', 'Inhale-v02', 'Exhale-v02', 'Inhale-B-v02', 'Exhale-B-v02', 'Helmet-Seal-v01',
@@ -199,7 +213,7 @@ for name, _ in tasks:
     if not isinstance(wave, u.SoundWave):
         raise RuntimeError('Import failed ' + asset)
     wave.set_editor_property('looping', name in loops or name in REPEATED)
-    if name in loops:
+    if name in loops or name == 'Refill_Loop':
         # A silent bed keeps running. Otherwise each one restarts on its own and the approved alignment is lost.
         wave.set_editor_property('virtualization_mode', u.VirtualizationMode.PLAY_WHEN_SILENT)
     wave.set_editor_property('sound_asset_compression_type', u.SoundAssetCompressionType.PCM)

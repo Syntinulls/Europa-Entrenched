@@ -23,9 +23,20 @@ void FReturnPod::Thought(FString& Title,FString& Words) const
     // Step 04 (FIRST_HAUL.md, What the player knows): what is carried comes first once it is enough for the manual repair, then what the ice showed.
     // Step 05 (the same table): with the machine running the cassette is the next thing, and once it exists the housing it fits.
     // The dark band is only mentioned by a diver who has seen it and still needs it.
-    if (bFabricating && (Cassette>0 || Tray==1 || Job==1))
+    // Step 06 (director, 21 December): the housing holds a cassette that is nearly spent. A tank seen to rise with a fresh one fitted is
+    // the last thing said of the filter (FIRST_HAUL.md: only after an observed volume increase), and from then on nothing of it is
+    // advised. The lines are those of PROTOTYPE_02.md, Step 06, Guidance. The emergency supply is named on the wrist alone.
+    if (bCassette && Fits>0)
     {
-        Words=TEXT("THE CASSETTE FITS THE HOUSING\nBY THE TANK LINE.");
+        Words=bFilled ? TEXT("THE TANK IS FILLING.\nI CAN PLAN A LONGER DIVE.") : TEXT("THE CELLS ARE FAILING.\nI NEED NEW CELLS IN THE BANK\nBEFORE THE POD GOES DARK.");
+    }
+    else if (bFabricating && (Cassette>0 || Tray==1 || Job==1))
+    {
+        Words=bCassette ? TEXT("I CAN FIT THIS UNDER\nTHE FILTER DISPLAY.") : TEXT("THE CASSETTE FITS THE HOUSING\nBY THE TANK LINE.");
+    }
+    else if (bCassette && bSpent && !(bFabricating && (Carbon>=2 || Medium>=1 || Tray==0)))
+    {
+        Words=TEXT("THE CASSETTE IS SPENT.\nI NEED A REPLACEMENT.");
     }
     else if (bFabricating)
     {
@@ -44,6 +55,10 @@ void FReturnPod::Thought(FString& Title,FString& Words) const
     {
         Words=TEXT("I NEED RAW STOCK. CHECK THE ICE\nOUTSIDE THE POD.");
         if (bScannerStored) Words+=TEXT(" THERE SHOULD BE\nA SCANNER IN THE LOCKER.");
+    }
+    else if (bKnowsFilter && bCassette)
+    {
+        Words=TEXT("THE FILTER IS TOPPING UP ITS\nRESERVOIR. I SHOULD MAKE\nA SPARE CASSETTE.");
     }
     else if (bKnowsFilter && !bFiltering)
     {

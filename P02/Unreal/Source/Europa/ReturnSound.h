@@ -43,6 +43,7 @@ class UReturnSound : public UActorComponent
 public:
     UReturnSound();
     void Begin();
+    void Refill(float Dt,const FVector& At,bool bRunning,bool bFull);
     void Restart();                                   // a new trial: forget the last one without playing its transitions
     void Advance(float Dt,const FReturnHeard& Now);
     void Page(bool bOpen);                            // the log, dry and close, as it was delivered
@@ -138,7 +139,8 @@ private:
     FString Pick(const TCHAR* Family,int32 Takes);    // another take than last time
     void Hatch(float Dt,const FReturnHeard& Now);
     void Drop(const TCHAR* Family);                   // fade whatever still sounds of it
-    UAudioComponent* Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon);
+    float RefillTime=-1;
+    UAudioComponent* Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon,bool bFilter=false);
     void Breathe(float Dt,const FReturnHeard& Now);
     void Point(const FReturnHeard& Now);
     void Warn(const FReturnHeard& Now);

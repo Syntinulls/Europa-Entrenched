@@ -29,7 +29,7 @@ Start with the suit equipped. Treat P01's helmet, breathing apparatus and connec
 | --- | --- | --- | --- | --- |
 | Flashlight | Locker | 1 × 2 | 1 kg | Right-hand illumination |
 | Scanner | Locker | 1 × 2 | 1 kg | Right-hand identification with a dim local inspection light |
-| Spare tank | Locker | 2 × 3 | 5 kg | Dry swap, retains its own volume |
+| Oxygen Tank | Locker | 2 × 3 | 5 kg | Exchange in air or underwater, keeping its own volume |
 | Food and water rations | Locker, three meals and one drink | 1 × 1 each | 0.5 kg each | Consumable, single use |
 | Medical kit | Locker | 2 × 1 | 1 kg | Emergency supply, injury treatment deferred |
 | Copper ore | Ice | 1 × 1 | 1 kg | Direct repair |
@@ -38,7 +38,7 @@ Start with the suit equipped. Treat P01's helmet, breathing apparatus and connec
 | Filter medium | Fabricator | 1 × 1 | 0.5 kg | Intermediate |
 | Filter cassette | Fabricator | 2 × 1 | 2 kg | Install in housing |
 
-Trial suit grid 5 × 4 with 14 kg of payload, two physical belt storage positions and a single active right-hand tool. The left hand performs interactions. Fixed suit equipment is baseline weight. Loose tanks count against payload. Try a 10 × 6 locker with 60 kg capacity. Use fixed orientation and no stacking for this small set. Display the reason for rejected transfers. A direct dry tank exchange uses the spare's old location for the removed tank. Never discard either.
+Trial suit grid 5 × 4 with 14 kg of payload, two physical belt storage positions and a single active right-hand tool. The left hand performs interactions. Fixed suit equipment is baseline weight. Loose tanks count against payload. Try a 10 × 6 locker with 60 kg capacity. Use fixed orientation and no stacking for this small set. Display the reason for rejected transfers. Exchange puts the removed tank in the spare’s exact location, even underwater with full cargo. Never discard either.
 
 Four loose ice samples each use 1 × 1 and 0.5 kg. See [later materials](FIRST_HOUR.md#proposed-cell-recipe). Keep batteries sufficient for the session. Defer charging and depletion until replacement cells are playable.
 
@@ -64,7 +64,7 @@ Each ore fills one [rock bed](Art/Deposits/README.md) and leaves an empty divot 
 | Manual repair at failed unit | 2 copper + 1 iron | Working fabricator | 3 s |
 | Refine carbon | 2 carbon | 1 filter medium | Immediate |
 | Assemble cassette | 1 medium + 1 iron | 1 cassette | 6 s |
-| Fit cassette at filter | 1 cassette | Working filtration | 2 s |
+| Fit cassette at filter | 1 cassette | Fresh cassette | 2 s |
 
 **Minimum haul** is 2 copper, 2 iron and 2 carbon. Six cells, 6 kg plus 2 kg of tools. With the spare carried as cargo the load is 13 kg. The full minimum fits with or without the spare. After manual repair the exact haul leaves one iron and two carbon. After refining it leaves one iron and one medium. After assembly and installation no required material remains. A second player action cannot spend the same inputs.
 
@@ -73,8 +73,8 @@ Show counts for the diver's inventory and distinguish stored stock. For this tri
 ## Oxygen, temperature and recovery
 
 - Start with 200 L connected and 200 L in the locker. At the P01 measured level cruise of 24.8 L/min, continuous level swimming would last about eight minutes before load, vertical motion or sprinting. Measure the actual outbound, search and return costs. Do not tune range from this estimate alone.
-- Test 4 L/s for the connected tank in the powered, repaired pod. A tank at 80 L should reach 120 L after ten uninterrupted seconds and 200 L after thirty. The spare remains at its previous volume. Separate the cabin's zero tank draw from positive replenishment. Stop refill on detachment or exit. Cap at capacity.
+- Test requested transfer at 4 L/s for the connected tank with sufficient stored gas. Start storage at 100 L and generate 2 L/s up to 1,000 L with 200 L starter yield or 1,000 L fresh. A tank at 80 L should reach 120 L after ten uninterrupted seconds and 200 L after thirty. The spare remains at its previous volume. Separate the cabin's zero tank draw from positive replenishment. Stop refill on detachment or exit. Cap at capacity.
 - No blanket cabin heating before environmental repair. Propose a sheltered cabin temperature that lets an early-return diver recover slowly through starter insulation. Verify a cold return remains survivable during repairs. Keep the normal route clear of the P01 stress-test volumes.
 - **Short haul** — Keep inventory and loose fragments consistent across crossings. Returning with only copper and iron still earns a usable machine. Let the player change tanks and go back for carbon.
-- **Both tanks empty** — Allow completion in breathable air if sufficient materials are present. Otherwise explain the shortage on the tank panel and offer a deliberate trial restart. Never silently refill a tank. Treat ordinary-route dependence on restart as a balance failure.
+- **Both tanks empty** — In the pod automatically restore the equipped tank to 30 L from the independent supply. Show EMERGENCY SUPPLY only on the wrist below 30 L. Request additional gas from filter storage. Swap in air for the second tank. Apply Step 06 recovery checks.
 - **Blackout or manual restart** — For P02 only, explain the reset and rebuild the original session, including locker, discoveries, world pieces, panels and jobs. No campaign death, Trauma increase or persistent save is implied.

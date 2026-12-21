@@ -51,7 +51,9 @@ void UReturnDials::Begin()
 
 // The tank's own state, in water and in cabin air alike. The filter's belongs to the pod (hatch impact delivery).
 FString UReturnDials::Air() const { static const TCHAR* const Said_[]={TEXT(""),TEXT("O2 LOW"),TEXT("CRITICAL"),TEXT("O2 EMPTY")}; return Said_[FMath::Clamp(Stage,0,3)]; }
-FString UReturnDials::Fault() const { return Air(); }   // one wording on both displays
+// One wording on both displays, but for the pod's emergency supply: while it lifts the tank to its floor the wrist alone says so
+// (director, 21 December), in place of the tank's own warning, and stops at the floor.
+FString UReturnDials::Fault() const { return bRescue ? FString(TEXT("EMERGENCY SUPPLY")) : Air(); }
 FString UReturnDials::Heat() const { return bHot ? TEXT("HEAT") : bCold ? TEXT("COLD") : TEXT(""); }
 
 void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
@@ -97,7 +99,7 @@ void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
     if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
     const float Want=FMath::Clamp(float(Size.Y)/720.f,.5f,3.f)*Dial::CornerFine;
     const FIntPoint Fit(FMath::RoundToInt(Dial::CornerSize.X*Want),FMath::RoundToInt(Dial::CornerSize.Y*Want));
-    const FString Now=FString::Printf(TEXT("%s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf+(bPaged?10:0),*Heading,*Lines);
+    const FString Now=FString::Printf(TEXT("%s %s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Fault(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf+(bPaged?10:0),*Heading,*Lines);
     if (Now==Said) return;
     // A picture drawn in the frame its sheet changes size comes out at the old scale (the window was made larger: the tube's dark inside
     // stood twice too large beside the thermometer). So the marks are drawn again in the next frame, and the tube's inside never changes size.
@@ -212,7 +214,8 @@ void UReturnDials::Notes(UCanvas* To)
         const float Wide=FMath::Min(29.14f,1110.f/Longest);
         for (int32 i=0;i<Told.Num();i++) Meter(To,Told[i],FVector2D(80,319+60*i),31,Wide,0,Dial::Plain);
         float X=80;
-        if (Stage) { Meter(To,Fault(),FVector2D(X,600),40,37.6f,0,Dial::Lit*Pulse,Stage>=2); X+=Fault().Len()*37.6f+50; }
+        if (bRescue) { Meter(To,Fault(),FVector2D(X,600),40,37.6f,0,Dial::Lit); X+=Fault().Len()*37.6f+50; }
+        else if (Stage) { Meter(To,Fault(),FVector2D(X,600),40,37.6f,0,Dial::Lit*Pulse,Stage>=2); X+=Fault().Len()*37.6f+50; }
         if (bCold||bHot) Meter(To,Heat(),FVector2D(X,600),40,37.6f,0,Dial::Lit);
         return;
     }
@@ -260,7 +263,13 @@ void UReturnDials::Wrist()
         Meter(To,TEXT("L"),FVector2D(438,234),54,50.76f,0,Dial::Plain);
         const FString Flow=Rate()+TEXT(" L/MIN");
         Meter(To,Flow,FVector2D(292,373),46,FMath::Min(43.24f,453.f/Flow.Len()),.5f,Dial::Plain);
-        if (Stage) Meter(To,Fault(),FVector2D(293,462),56,52.64f,.5f,Dial::Lit*Pulse,Stage>=2);
+        if (bRescue)
+        {
+            // Sixteen letters do not fit the warning's row beside the thermometer at a size that reads: two rows of it.
+            Meter(To,TEXT("EMERGENCY"),FVector2D(293,446),36,33.84f,.5f,Dial::Lit);
+            Meter(To,TEXT("SUPPLY"),FVector2D(293,488),36,33.84f,.5f,Dial::Lit);
+        }
+        else if (Stage) Meter(To,Fault(),FVector2D(293,462),56,52.64f,.5f,Dial::Lit*Pulse,Stage>=2);
         else Meter(To,TEXT("SUIT 07"),FVector2D(293,475),38,35.72f,.5f,Dial::Dim);
     }
     UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);

@@ -1,5 +1,7 @@
 # Step reports
 
+[Step 06 filtration](http://127.0.0.1:48732/reports/06/) · [Open Step 06](Step-06/Open%20Report.cmd)
+
 [Step 05 fabrication](http://127.0.0.1:48732/reports/05/) · [Open Step 05](Step-05/Open%20Report.cmd)
 
 [Step 04 expedition](http://127.0.0.1:49204/Reports/Step-04/index.html) · [Open Step 04](Step-04/Open%20Report.cmd)

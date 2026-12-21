@@ -350,13 +350,23 @@ struct FReturnRoute
     // Step 5 of Prototype 02 (-ReturnFrom=fab): the manual repair short, interrupted, repeated and completed with the exact haul, the two
     // recipes, the one tray, a full and a heavy pack, a job that finishes while the wrist is read, and the restart.
     void Fab();
+    // Step 06 checks a persistent filter tank, the reservoir, production, emergency supply and actual inventory input.
+    void Filter();
+    float Docked() const
+    {
+        const int32 Item=D->Stores.FilterTank();
+        return Item>=0 ? D->Stores.Items[Item].Litres : -1.f;
+    }
+    int32 FreeWas=0;
+    float DockWas=0, ReserveWas=0;
+    float TankWas=0, SpareWas=0, FilterWas=0, GivenWas=0, StoreWas=0, MadeWas=0, SparedWas=0;
     int32 MendsWas=0, BreaksWas=0;
     FVector StoodAt=FVector::ZeroVector;
     double FabAt=0;
     double YawWas=0;
     float SweepWas=0;
     int32 ItemsWas=0;
-    int32 Swaps=0;                          // tank exchanges seen, so the one thing that may raise the connected volume is not taken for a refill
+    int32 LastWorn=-1; // only compare litres on the same worn tank
     int32 PlacedWas=0, BlockWas=0, DeniedWas=0, GrantWas=0, RefuseWas=0, CancelWas=0, ResetsWas=0;
     double Course[2][3]={{0,0,0},{0,0,0}};  // light and heavy: cm swum, litres breathed, the most effort
     double IceLit[4]={0,0,0,0}, IceAt[2]={0,0}; // the ice overhead as the screen shows it: empty hand near, scanner near, scanner far, lamp far. And how far it was
@@ -4535,15 +4545,16 @@ void FReturnRoute::Tick(float InDt)
     TornMost=FMath::Max(TornMost,Torn);
     // Their stripes stand 3 mm proud and the floor covers are 1 cm thick. The tread begins 9 mm in from the edge.
     for (const auto& L:D->Leaf) if (FMath::Abs(L->GetRelativeLocation().Y)>.9 && L->GetRelativeLocation().Z+.3>-1) Scraped++;
-    // SUR-09 rules that must hold on every frame: nothing refills the tank, cabin air spends none of it, health never moves.
-    if (LastOxygen>=0 && D->Resets==LastResets && D->Stores.Exchanges==Swaps)
+    // A docked tank may fill anywhere. The same worn tank may rise only on the cabin emergency supply.
+    if (LastOxygen>=0 && D->Resets==LastResets && D->Stores.WornTank()==LastWorn)
     {
-        if (V()->Oxygen>LastOxygen) Refills++;
+        const bool bFed=D->Place==EReturnPlace::Cabin && D->Pod.bRescue;
+        if (V()->Oxygen>LastOxygen && !bFed) Refills++;
         else if (V()->Oxygen<LastOxygen && !D->OnTank()) Leaks++;
     }
     LastOxygen=V()->Oxygen;
     LastResets=D->Resets;
-    Swaps=D->Stores.Exchanges;
+    LastWorn=D->Stores.WornTank();
     if (V()->Health!=100) HealthLost++;
     if (Step<Steps.Num())
     {
@@ -4554,7 +4565,7 @@ void FReturnRoute::Tick(float InDt)
     {
         bDone=true;
         Check(Breaches==0,FString::Printf(TEXT("whole trial: helmet open under water on %d frames"),Breaches));
-        Check(Refills==0 && Leaks==0,FString::Printf(TEXT("whole trial: the tank refilled on %d frames and drained off the tank on %d"),Refills,Leaks));
+        Check(Refills==0 && Leaks==0,FString::Printf(TEXT("whole trial: the tank rose without the filter's feed on %d frames and drained off the tank on %d"),Refills,Leaks));
         Check(Drift<.5,FString::Printf(TEXT("whole trial: the right hand moved %.2f cm at most while the helmet panes moved, %d times"),Drift,Moves));
         Check(Short==0,FString::Printf(TEXT("whole trial: the helmet opened before the lamp was extended %d times"),Short));
         Check(Loose<.5,FString::Printf(TEXT("whole trial: the helmet left its neck socket by %.2f cm at most"),Loose));
@@ -4590,6 +4601,9 @@ void FReturnRoute::Tick(float InDt)
 // -ReturnFrom=equip runs this alone. Step 03: every thing has one owner and one weight, a refusal moves nothing, and the hand shows what it owns.
 void FReturnRoute::Equip()
 {
+    // Step 06 made the filter fill the connected tank in the cabin. These checks are about the stores, and give the tanks litres of their
+    // own to follow through an exchange, so the feed is held here. The filter has its own route, -ReturnFrom=filter.
+    D->TestFeed=false;
     const auto Head=[this](const TCHAR* Name){ const FReturnItem& I=D->Stores.Items[D->Stores.Find(Name)]; return UReturnPack::Slot(I.In,I.X,I.Y); };   // the first cell of a thing
     const auto Click=[this](const FKey& K){ Do([this,K]{ Key(K,true); }); Wait(.12f); Do([this,K]{ Key(K,false); }); Wait(.15f); };
     const auto Aim=[this](TFunction<FVector2D()> At){ Do([this,At]{ D->Pack->Cursor=At(); }); Wait(.08f); };   // test setup: the pointer put where a hand would bring it
@@ -4621,8 +4635,8 @@ void FReturnRoute::Equip()
         Check(S.Sound(Why) && S.Free(EStore::Locker)==44 && FMath::IsNearlyEqual(S.Mass(EStore::Locker),10.f) && S.Load()==0 && S.Held()<0 && D->Shown==0 && D->bAway && !D->Beam->IsVisible(),
             FString::Printf(TEXT("a new trial: eight things of %.1f kg in %d cells of the locker, %.1f kg carried, the hand empty and no beam %s"),S.Mass(EStore::Locker),60-S.Free(EStore::Locker),S.Load(),*Why));
         Check(S.Move(Meal,EStore::Hands,0,0,true)==EDeny::ToolsOnly && S.Move(Meal,EStore::Belt,1,0,true)==EDeny::ToolsOnly && S.Move(Lamp,EStore::Worn,0,0,true)==EDeny::TankOnly
-            && S.Move(Worn,EStore::Suit,0,0,true)==EDeny::TankOnly && S.Quick(Worn,true)==EDeny::TankOnly && S.Items[Meal].In==EStore::Locker && S.Items[Lamp].In==EStore::Locker && S.WornTank()==Worn,
-            TEXT("wrong slot: a meal is refused by the hand and the belt, a lamp by the tank's place, and the connected tank cannot be set down"));
+            && S.Move(Worn,EStore::Suit,0,0,true,false)==EDeny::Dry && S.Quick(Worn,true)==EDeny::TankOnly && S.Items[Meal].In==EStore::Locker && S.Items[Lamp].In==EStore::Locker && S.WornTank()==Worn,
+            TEXT("wrong slot: a meal is refused by the hand and the belt, a lamp by the tank's place, and the connected tank cannot be set down underwater"));
         Check(S.Move(Tank,EStore::Suit,4,0,true)==EDeny::Outside && S.Move(Tank,EStore::Suit,0,2,true)==EDeny::Outside && S.Items[Tank].In==EStore::Locker,TEXT("off the edge: the spare tank is refused where its footprint leaves the grid"));
         Check(S.Equip(0)==EDeny::BeltEmpty && S.Equip(1)==EDeny::BeltEmpty && S.Held()<0,TEXT("empty belt: either position is refused and the hand stays empty"));
         bool bAll=true;
@@ -4643,6 +4657,33 @@ void FReturnRoute::Equip()
         const bool bHolster=S.Equip(1)==EDeny::None && S.Held()<0 && S.At(EStore::Belt,1,0)==Lamp && S.At(EStore::Belt,0,0)==Scan && S.Free(EStore::Suit)==0 && FMath::IsNearlyEqual(S.Load(),10.f);
         Check(bHolster && S.Equip(1)==EDeny::None && S.Held()==Lamp && S.At(EStore::Belt,1,0)<0 && S.At(EStore::Belt,0,0)==Scan,
             TEXT("full pack: the empty belt position takes the held lamp and gives it back, the other position and the load unchanged"));
+        FReturnStores Full=S;
+        FReturnStores HeavyLoad=Full;
+        HeavyLoad.Items.SetNum(FReturnStores::Fixed);
+        Check(HeavyLoad.Free(EStore::Suit)>=6 && HeavyLoad.UnequipTank(true)==EDeny::Mass && HeavyLoad.WornTank()==Worn,
+            TEXT("Unequip refuses 15 kg even with cargo cells open"));
+        FReturnStores NoRoom=Full;
+        NoRoom.Items[Lamp].Kg=0; // 9 kg plus the tank fits the mass limit, isolating the footprint refusal
+        Check(NoRoom.Free(EStore::Suit)==0 && NoRoom.UnequipTank(true)==EDeny::NoFootprint && NoRoom.WornTank()==Worn,
+            TEXT("full cargo blocks Unequip even at a legal weight"));
+        FReturnStores TestTank;
+        TestTank.Reset(false);
+        const int32 Connected=TestTank.WornTank();
+        Check(TestTank.Move(Connected,EStore::Suit,4,0,true,true)==EDeny::Outside &&
+            TestTank.Move(Connected,EStore::Locker,7,3,false,true)==EDeny::Outside &&
+            TestTank.Move(Connected,EStore::Locker,2,0,true,true)==EDeny::Occupied &&
+            TestTank.WornTank()==Connected && TestTank.Items[Connected].Litres==200 && TestTank.Load()==0,
+            TEXT("outside cargo, closed locker and obstructed locker drops leave the original tank connected"));
+        TestTank.Items[TestTank.Find(TEXT("Lamp"))].Kg=10;
+        TestTank.Quick(TestTank.Find(TEXT("Lamp")),true);
+        Check(TestTank.Move(Connected,EStore::Suit,2,1,false,true)==EDeny::Mass && TestTank.WornTank()==Connected &&
+            TestTank.Load()==10,TEXT("an overweight drag cannot disconnect the tank"));
+        TestTank.Reset(false);
+        Check(TestTank.UnequipTank(false)==EDeny::Dry && TestTank.WornTank()==Connected && TestTank.UnequipTank(true)==EDeny::None &&
+            TestTank.WornTank()<0 && TestTank.Items[Connected].In==EStore::Suit && TestTank.Free(EStore::Suit)==14 && TestTank.Load()==5 &&
+            TestTank.Sound(Why),TEXT("Unequip requires dry air and moves a tank into cargo with its mass and footprint"));
+        Check(Full.Exchange(false)==EDeny::None && Full.WornTank()==Tank && Full.Free(EStore::Suit)==0 && Full.Items[Worn].Litres==200 &&
+            FString(Full.Items[Worn].Label)==TEXT("Oxygen Tank") && FString(Full.Items[Tank].Label)==TEXT("Oxygen Tank"),TEXT("two full Oxygen Tanks exchange with no room in cargo"));
         S.Items.SetNum(9);
         FReturnItem Heavy; Heavy.Name=Heavy.Label=TEXT("Weight"); Heavy.Kg=5;
         S.Move(Lamp,EStore::Suit,0,0,true);   // out of the way
@@ -4651,11 +4692,10 @@ void FReturnRoute::Equip()
         Check(bOver,FString::Printf(TEXT("mass limit: 5 kg more than the 10 carried is refused, %.1f kg over"),S.Excess));
         S.Items.SetNum(9);
         S.Items[Worn].Litres=96;
-        Check(S.Exchange(false,true)==EDeny::Dry && S.WornTank()==Worn && S.Items[Tank].In==EStore::Suit,TEXT("tanks under water: the exchange is refused and neither moves"));
         const int32 X=S.Items[Tank].X, Y=S.Items[Tank].Y;
-        Check(S.Exchange(true,false)==EDeny::None && S.WornTank()==Tank && S.Items[Tank].Litres==200 && S.Items[Worn].Litres==96 && S.Items[Worn].In==EStore::Suit && S.Items[Worn].X==X && S.Items[Worn].Y==Y
-            && FMath::IsNearlyEqual(S.Load(),10.f) && S.Sound(Why),FString::Printf(TEXT("tanks in dry air: the spare is connected with its 200 L, the other lies in its place with its 96 L, and the load is %.1f kg %s"),S.Load(),*Why));
-        Check(S.Exchange(true,false)==EDeny::None && S.WornTank()==Worn && S.Items[Worn].Litres==96 && S.Items[Tank].Litres==200,TEXT("tanks again: each comes back as itself"));
+        Check(S.Exchange(false)==EDeny::None && S.WornTank()==Tank && S.Items[Tank].Litres==200 && S.Items[Worn].Litres==96 && S.Items[Worn].In==EStore::Suit && S.Items[Worn].X==X && S.Items[Worn].Y==Y
+            && FMath::IsNearlyEqual(S.Load(),10.f) && S.Sound(Why),FString::Printf(TEXT("tanks: the spare is connected with its 200 L, the other lies in its place with its 96 L, and the load is %.1f kg %s"),S.Load(),*Why));
+        Check(S.Exchange(false)==EDeny::None && S.WornTank()==Worn && S.Items[Worn].Litres==96 && S.Items[Tank].Litres==200,TEXT("tanks again: each comes back as itself"));
         Note(FString::Printf(TEXT("stores  %d changes and %d refusals asked directly"),S.Changes,S.Refusals));
         // The log follows where the scanner really is, not whether the locker was opened.
         D->Pod.Learn(EPodPart::Fabricator);
@@ -4687,8 +4727,8 @@ void FReturnRoute::Equip()
     Wait(.3f);
     // Put away at the locker, the screen takes the door with it, and one press at the locker brings both back (director, 18 December).
     Do([this]{ Slides[1]=D->Sound->Heard(TEXT("Locker_Close")); });
-    Click(EKeys::Escape);
-    Do([this]{ Check(!D->Pack->bOpen && !D->bOpen && D->Sound->Heard(TEXT("Locker_Close"))==Slides[1]+1,TEXT("Esc at the open locker: the screen goes and the door starts up, once with its cue")); });
+    Click(EKeys::Tab);
+    Do([this]{ Check(!D->Pack->bOpen && !D->bOpen && D->Sound->Heard(TEXT("Locker_Close"))==Slides[1]+1,TEXT("Tab at the open locker: the screen goes and the door starts up, once with its cue")); });
     Until(TEXT("the door rises behind the closed screen and OPEN is offered"),3,[this]{ return D->Slid==0 && D->Cues->Offer==EReturnOffer::Open; });
     Do([this]{ Slides[0]=D->Sound->Heard(TEXT("Locker_Open")); Tap(EKeys::E); });
     Until(TEXT("one press at the shut locker brings the screen back"),3,[this]{ return D->Pack->bOpen; });
@@ -4702,6 +4742,43 @@ void FReturnRoute::Equip()
     Click(FKey(PC->PackKey));
     Do([this,Tally]{ Check(D->Pack->bOpen && D->Scene.bLocker,TEXT("Tab at the open locker brings the screen back with the locker in reach")); Tally(); });
     Wait(.3f);
+    const auto TankSlot=[]{ return UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); };
+    const auto CargoDrop=[]{ return UReturnPack::Slot(EStore::Suit,2,1).GetCenter(); };
+    const auto LockerDrop=[]{ return UReturnPack::Slot(EStore::Locker,7,3).GetCenter(); };
+    Do([this]{ V()->Oxygen=96; LastOxygen=-1; });
+    Drag(TankSlot,CargoDrop);
+    Do([this]{
+        const FReturnStores& S=D->Stores;
+        const int32 Off=S.At(EStore::Suit,2,1);
+        FString Why;
+        Check(Off>=0 && S.Items[Off].Litres==96 && S.WornTank()<0 && V()->Oxygen==0 && S.Free(EStore::Suit)==14 &&
+            S.Load()==5 && S.Sound(Why),TEXT("drag off into cargo at 2,1 disconnects the 96 L tank and uses six cells and 5 kg"));
+        Shot(TEXT("S3-unequipped"));
+    });
+    Wait(.3f);
+    Drag(CargoDrop,TankSlot);
+    Do([this]{
+        const FReturnStores& S=D->Stores;
+        Check(S.WornTank()>=0 && V()->Oxygen==96 && S.Free(EStore::Suit)==20 && S.Load()==0,
+            TEXT("drag from cargo onto the empty slot reconnects 96 L and frees the cargo"));
+    });
+    Drag(TankSlot,LockerDrop);
+    Do([this]{
+        const FReturnStores& S=D->Stores;
+        const int32 Off=S.At(EStore::Locker,7,3), Other=S.At(EStore::Locker,0,0);
+        FString Why;
+        Check(Off>=0 && S.Items[Off].Litres==96 && Other>=0 && S.Items[Other].Litres==200 && S.WornTank()<0 &&
+            V()->Oxygen==0 && S.Mass(EStore::Locker)==15 && S.Load()==0 && S.Sound(Why),
+            TEXT("drag off into locker at 7,3 leaves independent 96 L and 200 L tanks in storage"));
+    });
+    Drag(LockerDrop,TankSlot);
+    Do([this,Tally]{
+        const FReturnStores& S=D->Stores;
+        Check(S.WornTank()>=0 && V()->Oxygen==96 && S.At(EStore::Locker,7,3)<0 && S.Mass(EStore::Locker)==10 &&
+            S.Exchanges==0,TEXT("drag the selected locker tank back onto the empty slot without swapping the spare"));
+        V()->Oxygen=200; LastOxygen=-1;
+        Tally();
+    });
     Drag([Head]{ return Head(TEXT("Lamp")).GetCenter(); },[]{ return UReturnPack::Slot(EStore::Suit,0,0).GetCenter(); });
     Do([this,Tallied,Tally]
     {
@@ -4728,10 +4805,16 @@ void FReturnRoute::Equip()
     Click(EKeys::Escape);
     Do([this]{ Key(EKeys::LeftMouseButton,false); });
     Wait(.15f);
-    Do([this,Tallied,Tally]
+    Do([this,Tallied]
     {
         const FReturnStores& S=D->Stores;
-        Check(S.Items[S.Find(TEXT("Scanner"))].In==EStore::Locker && D->Pack->bOpen && D->Pack->Carry<0 && Tallied()==TEXT("00100"),FString::Printf(TEXT("cancelled: Esc lets go of the scanner, it lies where it was, the screen stays and nothing is heard (%s)"),*Tallied()));
+        Check(S.Items[S.Find(TEXT("Scanner"))].In==EStore::Locker && !D->Pack->Busy() && !D->bOpen && D->Pack->Carry<0 && Tallied()==TEXT("00100"),FString::Printf(TEXT("Esc mid-drag closes storage and leaves the scanner in place (%s)"),*Tallied()));
+    });
+    Until(TEXT("locker ready after cancelling the drag"),3,[this]{ return D->Slid==0 && D->Cues->Offer==EReturnOffer::Open; });
+    Do([this]{ Tap(EKeys::E); });
+    Until(TEXT("locker reopens after Esc"),3,[this]{ return D->Pack->bOpen; });
+    Do([this,Tally]
+    {
         Tally();
         Key(EKeys::LeftControl,true);
     });
@@ -4745,9 +4828,9 @@ void FReturnRoute::Equip()
     {
         const FReturnStores& S=D->Stores;
         const FReturnItem& Kit=S.Items[S.Find(TEXT("Kit"))];
-        const TArray<int32> Want={UReturnPack::Equip,UReturnPack::OnBelt,UReturnPack::StowIt,UReturnPack::Transfer};
+        const TArray<int32> Want={UReturnPack::InHands,UReturnPack::OnBelt,UReturnPack::TakeIt,UReturnPack::Inspect};
         Check(Kit.In==EStore::Suit && Kit.X==1 && Kit.Y==0 && Tallied()==TEXT("10010"),FString::Printf(TEXT("Ctrl and a click: the kit goes to the first free footprint of the cargo, 1,0 (%s)"),*Tallied()));
-        Check(D->Pack->Menu==S.Find(TEXT("Scanner")) && D->Pack->Acts==Want,TEXT("the scanner's actions in the locker: Equip, Put on belt, Stow, Transfer"));
+        Check(D->Pack->Menu==S.Find(TEXT("Scanner")) && D->Pack->Acts==Want,TEXT("the locker scanner offers Put in hands, Put on belt, Take and Inspect"));
         D->Pack->Cursor+=FVector2D(60,6+34*1.5);   // the second row
     });
     Wait(.1f);
@@ -4773,11 +4856,26 @@ void FReturnRoute::Equip()
             FString::Printf(TEXT("Alt and a click: the lamp is in the hand, its cells are free, and the hand's own cue sounds in place of the other (%s, drawn %d)"),*Tallied(),D->Sound->Heard(TEXT("Tool_Draw"))));
     });
     Wait(.6f);
-    // The tanks, by the connected one's own action. 96 L are put in it first.
+    // Inspect the worn tank, then equip the locker tank over it.
     Do([this]{ V()->Oxygen=96; LastOxygen=-1; });
     Aim([]{ return UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); });
     Click(EKeys::RightMouseButton);
-    Do([this]{ const TArray<int32> Want={UReturnPack::Trade}; Check(D->Pack->Acts==Want,TEXT("the connected tank's only action is Exchange")); D->Pack->Cursor+=FVector2D(60,6+17); });
+    Do([this]{
+        const TArray<int32> Want={UReturnPack::Unequip,UReturnPack::Inspect};
+        Check(D->Pack->Acts==Want,TEXT("the worn tank offers Unequip and Inspect"));
+        D->Pack->Cursor+=FVector2D(60,57);
+    });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
+    Do([this]{ Check(D->Pack->Inspected==D->Stores.WornTank() && V()->Oxygen==96,TEXT("Inspect opens details without moving the tank")); Shot(TEXT("S3-inspect")); });
+    Click(EKeys::LeftMouseButton);
+    Aim([Head]{ return Head(TEXT("Tank")).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this]{
+        const TArray<int32> Want={UReturnPack::Equip,UReturnPack::TakeIt,UReturnPack::Inspect};
+        Check(D->Pack->Acts==Want,TEXT("the locker tank offers Equip, Take and Inspect"));
+        D->Pack->Cursor+=FVector2D(60,23);
+    });
     Wait(.1f);
     Click(EKeys::LeftMouseButton);
     Do([this,Tally]
@@ -5049,7 +5147,8 @@ void FReturnRoute::Equip()
         });
     };
     Swim(0,TEXT("light"));
-    Do([this,Tally]{ Tally(); Key(EKeys::W,true); });
+    // Test setup: the spare goes along in the suit's cargo, as if it had been carried out.
+    Do([this,Tally]{ D->Stores.Quick(D->Stores.Spare(),true); SpareWas=D->Stores.Items[D->Stores.Spare()].Litres; Tally(); Key(EKeys::W,true); });
     Wait(1.2f);
     Click(FKey(PC->PackKey));
     Do([this]
@@ -5059,15 +5158,20 @@ void FReturnRoute::Equip()
         Asked=V()->Oxygen;
         LeftWas=D->Pod.Left;
     });
-    Aim([]{ return UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); });
+    Aim([this]{ return UReturnPack::Of(D->Stores.Items[D->Stores.Spare()]).GetCenter(); });
     Click(EKeys::RightMouseButton);
     Do([this]{ D->Pack->Cursor+=FVector2D(60,6+17); });
     Wait(.1f);
     Click(EKeys::LeftMouseButton);
     Do([this,Tallied]
     {
-        Check(D->Pack->Why==EDeny::Dry && D->Stores.Exchanges==1 && Tallied()==TEXT("01001") && V()->Oxygen<Asked && D->Pod.Left<LeftWas && D->Swimmer->Demand==0,
-            FString::Printf(TEXT("exchange under water: Dry air required, neither tank moves, and meanwhile the tank and the clock run on (%s)"),*Tallied()));
+        // Director, 21 December: the tanks change places under water as in the cabin.
+        const FReturnStores& S=D->Stores;
+        const FReturnItem& Off=S.Items[S.Spare()];
+        FString Why;
+        Check(D->Pack->Why==EDeny::None && S.Exchanges==2 && Tallied()==TEXT("10010") && V()->Oxygen<=SpareWas && V()->Oxygen>SpareWas-2 && Off.In==EStore::Suit && Off.Litres<=Asked && Off.Litres>Asked-2
+            && S.Sound(Why) && D->Pod.Left<LeftWas && D->Swimmer->Demand==0,
+            FString::Printf(TEXT("exchange under water: the carried tank is connected with its %.1f L (%.1f now), the one taken off lies in the cargo with %.1f L of the %.1f breathed from, and the clock runs on (%s) %s"),SpareWas,V()->Oxygen,Off.Litres,Asked,*Tallied(),*Why));
         Shot(TEXT("S3-underwater"));
     });
     Wait(.3f);
@@ -5433,8 +5537,8 @@ void FReturnRoute::Haul()
     Do([this]
     {
         const FReturnStores& S=D->Stores;
-        const TArray<int32> Want={UReturnPack::OnBelt,UReturnPack::StowIt,UReturnPack::Identify};
-        Check(S.Held()==S.Find(TEXT("Scanner")) && D->Pack->Acts==Want && FString(UReturnPack::Act(UReturnPack::Identify))==TEXT("Scan"),TEXT("inventory scan: the scanner in the hand offers Put on belt, Stow and Scan"));
+        const TArray<int32> Want={UReturnPack::Identify,UReturnPack::OnBelt,UReturnPack::ToCargo,UReturnPack::Inspect};
+        Check(S.Held()==S.Find(TEXT("Scanner")) && D->Pack->Acts==Want && FString(UReturnPack::Act(UReturnPack::Identify))==TEXT("Scan"),TEXT("inventory scan: the held scanner offers Scan, Put on belt, Put in cargo and Inspect"));
         Check(D->Pack->Probe==1 && D->Pack->Menu<0 && !S.Known[1] && D->Pack->Scanned==0 && D->Sound->Heard(TEXT("Scan_Loop"))==BlockWas,TEXT("inventory scan: Scan asks for a thing to scan. Nothing hums and nothing is known yet"));
     });
     Press(EKeys::LeftMouseButton);   // still on the scanner, which is nothing to scan
@@ -5452,7 +5556,8 @@ void FReturnRoute::Haul()
     });
     Wait(.2f);
     Press(EKeys::Escape);
-    Do([this]{ Check(D->Pack->bOpen && D->Pack->Probe==0 && !D->Stores.Known[1] && D->Pack->Scanned==0 && D->Sound->Heard(TEXT("Scan_Complete"))==1,TEXT("inventory scan: Esc gives the scan up. The screen stays, nothing is known and no cue sounds")); });
+    Do([this]{ Check(!D->Pack->Busy() && D->Pack->Probe==0 && !D->Stores.Known[1] && D->Pack->Scanned==0 && D->Sound->Heard(TEXT("Scan_Complete"))==1,TEXT("inventory scan: Esc gives the scan up. The screen closes, nothing is known and no cue sounds")); });
+    Press(EKeys::Tab);
     AskScan();
     OnSample();
     Press(EKeys::LeftMouseButton);
@@ -5815,10 +5920,14 @@ void FReturnRoute::Fab()
         Check(Said()==TEXT("FABRICATOR BUSY") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+2 && D->Sound->Heard(TEXT("Item_Denied"))==DeniedWas+1 && D->Pod.Jobs==2 && D->Pod.Collected==1 && Carries(0,0,0,0,0) && Sane(),TEXT("pressed twice more while it works: FABRICATOR BUSY, nothing spent, and nothing to collect yet"));
         Check(Screen()<=-1100 && Screen()>-1200,TEXT("the machine's own screen reads WORKING with the cassette and its seconds"));
         Shot(TEXT("Fab-07-working"));
-        Tap(EKeys::Escape);
+        Tap(EKeys::Tab);
     });
     Wait(.4f);
-    Do([this]{ Check(!D->Pack->bBench && D->Pod.Job==1,TEXT("Esc closes the screen, and the job goes on")); Tap(EKeys::Q); });
+    Do([this]{ Check(!D->Pack->Busy() && D->Pod.Job==1,TEXT("Tab closes fabrication without opening inventory or interrupting the job")); Tap(EKeys::E); });
+    Wait(.4f);
+    Do([this]{ Check(D->Pack->bBench && D->Pod.Job==1,TEXT("the busy fabricator reopens")); Tap(EKeys::Escape); });
+    Wait(.4f);
+    Do([this]{ Check(!D->Pack->Busy() && D->Pod.Job==1,TEXT("Esc closes fabrication and the job goes on")); Tap(EKeys::Q); });
     Until(TEXT("the job finishes while the wrist is read"),8,[this]{ return D->Pod.Tray==1; });
     Do([this]
     {
@@ -5849,7 +5958,8 @@ void FReturnRoute::Fab()
     Do([this,Carries]
     {
         Check(!D->Pack->bBench && !D->Pack->Busy(),TEXT("B closes the screen"));
-        Check(D->Pod.bFabricating && !D->Pod.bFiltering,TEXT("the fabricator runs, and filtration stays offline until the cassette is installed"));
+        // Step 06: the filter works from the start on its worn cassette. Making a new one changes nothing there until it is fitted.
+        Check(D->Pod.bFabricating && D->Pod.Fits==0 && D->Pod.Share()<=20 && FMath::IsNearlyEqual(D->Pod.Filter+D->Pod.Made,200.f,.05f),FString::Printf(TEXT("the fabricator runs, and the filter still has its old cassette, at %d%%, until the new one is fitted"),D->Pod.Share()));
         // The diver leaves the panel.
         Put(FVector(-200,0,P02::StandHalf+2),0,0);
     });
@@ -5859,7 +5969,7 @@ void FReturnRoute::Fab()
         FString Title,Words;
         D->Pod.Thought(Title,Words);
         Check(D->Pod.bFabricating && D->Pod.Repairs==1 && Screen()==-2 && D->Aimed!=EPodPart::Fabricator,TEXT("away from the panel the machine stays repaired and idle"));
-        Check(Words.Contains(TEXT("CASSETTE FITS")),FString::Printf(TEXT("the log: %s"),*Words.Replace(TEXT("\n"),TEXT(" / "))));
+        Check(Words.Contains(TEXT("FIT THIS UNDER")),FString::Printf(TEXT("the log: %s"),*Words.Replace(TEXT("\n"),TEXT(" / "))));
     });
 
     // A full pack: the cassette needs two cells side by side. The job frees two that are apart.
@@ -5909,6 +6019,562 @@ void FReturnRoute::Fab()
     Wait(.3f);
 }
 
+// -ReturnFrom=filter runs this alone. Step 06 (director, 21 December): the filter works from the start on a worn cassette, which makes
+// gas by itself into the filter's store. The wall only reports. E opens the filter's screen, merged with the suit's cargo: a carried
+// cassette is fitted there, a tank is put in its slot and REFILL moves stored gas into it. Apart from all of that the emergency supply
+// lifts the connected tank to 30 L in the cabin. Every litre a tank gains comes through the refill or the emergency supply, in the
+// filter or at the emergency supply. The watch on every frame checks the worn tank separately.
+void FReturnRoute::Filter()
+{
+    const auto Give=[this](std::initializer_list<EOre> Kinds){ for (EOre K:Kinds) { int32 Item=-1; D->Stores.Reserve(K,Item); if (Item>=0) D->Stores.Keep(Item); } };
+    const auto Said=[this]{ return D->Pack->Said(D->Stores); };
+    const auto Thought=[this]{ FString Title,Words; D->Pod.Thought(Title,Words); return Words.Replace(TEXT("\n"),TEXT(" ")); };
+    // The filter's wall is drawn for what the pod holds now: the cassette's per cent and the whole litres stored.
+    const auto Shows=[this]{ return D->Panels->Told[UReturnPanels::Filter]==UReturnPanels::Key(D->Pod); };
+    const auto Tank=[this](float Litres){ V()->Oxygen=Litres; LastOxygen=-1; };   // test setup: the connected tank as a dive would have left it
+    const auto Look=[this]{ Until(TEXT("look at the filter"),4,[this]{ return FaceAt(Sight(EPodPart::Filter)) && D->Aimed==EPodPart::Filter; }); Wait(.3f); };
+    const auto Open=[this,Look]{ Look(); Do([this]{ Tap(EKeys::E); }); Wait(.4f); };
+    const auto Close=[this]{ Do([this]{ Tap(EKeys::Escape); }); Wait(.4f); };
+    const auto Click=[this](const FKey& K){ Do([this,K]{ Key(K,true); }); Wait(.12f); Do([this,K]{ Key(K,false); }); Wait(.25f); };
+    // Test setup: the pointer put where a hand would bring it, then one click. 0 the socket, 1 the slot, 2 the connected tank's button,
+    // 3 REFILL, 10 the spare tank in the cargo, 11 the cassette in the cargo.
+    const auto Pick=[this,Click](int32 What)
+    {
+        Do([this,What]
+        {
+            FBox2D At=UReturnPack::Post(FMath::Min(What,3));
+            if (What>=10) for (const FReturnItem& I:D->Stores.Items) if (I.In==EStore::Suit && (What==10 ? I.bTank : I.Made==int32(EMade::Cassette))) At=UReturnPack::Bin(I.X,I.Y,I.W,I.H);
+            D->Pack->Cursor=At.GetCenter();
+        });
+        Wait(.1f);
+        Click(EKeys::LeftMouseButton);
+    };
+    const auto Rescued=[this]{ return D->Dials->Fault()==TEXT("EMERGENCY SUPPLY"); };
+    const auto Spare=[this]{ const int32 Item=D->Stores.Spare(); return Item>=0 ? D->Stores.Items[Item].Litres : -1.f; };
+    const auto TankMenu=[this,Click](bool bInsert)
+    {
+        Do([this,bInsert]{
+            D->Pack->Cursor=UReturnPack::Post(1).GetCenter();
+            if (bInsert) for (const auto& I:D->Stores.Items) if (I.In==EStore::Suit && I.bTank) D->Pack->Cursor=UReturnPack::Bin(I.X,I.Y,I.W,I.H).GetCenter();
+        });
+        Click(EKeys::RightMouseButton);
+        Do([this,bInsert]{
+            const TArray<int32> Want=bInsert ? TArray<int32>{UReturnPack::Insert,UReturnPack::Inspect} : TArray<int32>{UReturnPack::Equip,UReturnPack::TakeIt,UReturnPack::Inspect};
+            Check(D->Pack->Menu>=0 && D->Pack->Acts==Want,bInsert ? TEXT("cargo tank offers Insert and Inspect") : TEXT("docked tank offers Equip, Take and Inspect"));
+        });
+    };
+    const auto ChooseTank=[this,TankMenu,Click](int32 What)
+    {
+        TankMenu(What==UReturnPack::Insert);
+        Do([this,What]{ D->Pack->Cursor+=FVector2D(60,What==UReturnPack::TakeIt?57:23); });
+        Wait(.1f);
+        Click(EKeys::LeftMouseButton);
+    };
+    const auto EquipSlot=[ChooseTank]{ ChooseTank(UReturnPack::Equip); };
+    const auto DragOut=[this]
+    {
+        Do([this]{ D->Pack->Cursor=UReturnPack::Post(1).GetCenter(); Key(EKeys::LeftMouseButton,true); });
+        Wait(.2f);
+        Do([this]{ D->Pack->Cursor=UReturnPack::Bin(3,1,2,3).GetCenter(); });
+        Wait(.2f);
+        Do([this]{ Key(EKeys::LeftMouseButton,false); });
+        Wait(.25f);
+    };
+    // Test setup: a cassette made by the machine from carried materials, as -ReturnFrom=fab checks it, and collected.
+    const auto Cassette=[this,Give]
+    {
+        Do([this,Give]{ D->Pod.bFabricating=true; Give({EOre::Carbon,EOre::Carbon}); D->Make(EMade::Medium); D->Take(); Give({EOre::Iron}); D->Make(EMade::Cassette); });
+        Until(TEXT("the cassette is made"),8,[this]{ return D->Pod.Tray==1; });
+        Do([this]{ D->Take(); });
+    };
+    const float Whole=V()->TankLitres;
+
+    if (FParse::Param(FCommandLine::Get(),TEXT("RefillAudio")))
+    {
+        // Record the game mix across a full loop with the window shut. No time scaling.
+        Do([this,Tank]{ Waking(); Put(Spot(EPodPart::Filter),0,0); Tank(168); });
+        Open();
+        Pick(2);
+        Tape(TEXT("P02-Refill"),13);
+        Wait(.5f);
+        Pick(3);
+        Close();
+        Wait(6);
+        Do([this]{
+            const auto* Voice=D->Sound->Last.Find(TEXT("Refill_Loop"));
+            Check(!D->Pack->Busy() && D->Pod.bAsked && Voice && Voice->IsValid() && (*Voice)->IsPlaying() &&
+                FVector::Dist((*Voice)->GetComponentLocation(),D->FilterFace->Bounds.Origin)<1 && D->Sound->Heard(TEXT("Refill_Loop"))==1,
+                TEXT("one live flow loop at the filter with the screen shut"));
+        });
+        Wait(3);
+        Do([this]{ Check(Docked()==200 && !D->Pod.bAsked && !D->Sound->Live(TEXT("Refill_Loop")) &&
+            D->Sound->Heard(TEXT("Refill_Start"))==1 && D->Sound->Heard(TEXT("Refill_End"))==1,TEXT("one compression and one full-tank alert, no remaining loop")); });
+        Tape(TEXT("P02-Refill"));
+        return;
+    }
+    // Waking: online, a fifth of the cassette left, 100 L stored, both tanks full, nothing given to a tank by itself.
+    Do([this]{ Waking(); Put(Spot(EPodPart::Filter),0,0); });
+    Look();
+    Do([this,Shows,Thought,Whole,Rescued]
+    {
+        const FReturnStores& S=D->Stores;
+        const FReturnPod& P=D->Pod;
+        Check(P.bCassette && P.bFiltering && P.Fits==0 && P.Made>0 && P.Made<2*D->Elapsed+1 && FMath::IsNearlyEqual(P.Filter+P.Made,200.f,.01f) && FMath::IsNearlyEqual(P.Stored-P.Made,100.f,.01f) && P.StoredWhole==1000 && P.Low(),
+            FString::Printf(TEXT("the filter woke on a cassette with 200 L left to make and 100 L in a store of 1000 L: %.1f s on, %.1f L made, %d%% left and low, %.1f L stored"),D->Elapsed,P.Made,P.Share(),P.Stored));
+        Check(V()->Oxygen==Whole && S.Items[S.Spare()].Litres==Whole && P.Feed==2 && !P.bAsked && P.Slot==0 && P.Given==0 && P.Spared==0,TEXT("both tanks are full, and nothing is moved without being asked for"));
+        Check(Shows() && D->Dials->Volume()==TEXT("200") && !Rescued(),FString::Printf(TEXT("the wall is drawn for LOW %d%% and RESERVE %d / 1000 L, and the wrist reads %s"),P.Share(),P.Hold(),*D->Dials->Volume()));
+        Check(D->Cues->Offer==EReturnOffer::Interact && D->Cues->Row!=FVector2D(0,UReturnCues::OfferRow+13),FString::Printf(TEXT("the aim offers INTERACT, clear of the screen and its readings (%.0f, %.0f from the aim)"),D->Cues->Row.X,D->Cues->Row.Y));
+        Check(P.Failing() && !P.bClimate && !P.bFabricating && Thought().Contains(TEXT("CELLS ARE FAILING")),FString::Printf(TEXT("power, climate and fabricator are as damaged as before, and the log: %s"),*Thought()));
+        Shot(TEXT("Filter-01-wall"));
+        Tap(EKeys::E);
+    });
+    Wait(.5f);
+    Do([this,Thought]
+    {
+        Check(D->Pack->bStation && D->Pack->Busy() && D->Pack->StationLit<0 && D->Pack->StationPicks==0 && D->Pod.Slot==0 && D->Cues->Offer==EReturnOffer::None,TEXT("E opens the filter's screen, with nothing picked and no tank in the slot"));
+        Check(D->Pod.bKnowsFilter && Thought().Contains(TEXT("TOPPING UP ITS RESERVOIR")),FString::Printf(TEXT("and the log: %s"),*Thought()));
+        Check(FMath::IsNearlyEqual(D->Pack->Feed.Stored,D->Pod.Stored,.2f) && D->Pack->Feed.Rate==2 && D->Pack->Feed.Share==D->Pod.Share() && D->Pack->Feed.Fit<0,FString::Printf(TEXT("it shows the store at %.0f L, 2 L a second being made and the cassette at %d%%"),D->Pack->Feed.Stored,D->Pack->Feed.Share));
+        Shot(TEXT("Filter-02-screen"));
+        DeniedWas=D->Sound->Heard(TEXT("Item_Denied")); BlockWas=D->Sound->Heard(TEXT("Item_Blocked"));
+    });
+    Pick(3);
+    Do([this,Said]{ Check(Said()==TEXT("INSERT A TANK") && D->Sound->Heard(TEXT("Item_Denied"))==DeniedWas+1 && !D->Pod.bAsked,TEXT("REFILL with no tank in the slot: INSERT A TANK once, and nothing begun")); });
+    Pick(1);
+    Do([this,Said]{ Check(Said()==TEXT("CHOOSE A TANK") && D->Pod.Slot==0,TEXT("the empty slot picked: CHOOSE A TANK")); });
+    Pick(2);
+    Do([this]{ Check(D->Pod.Slot==1 && D->Pack->Feed.Slot==1 && !D->Pod.bAsked,TEXT("the button puts the connected tank in the slot, and nothing flows yet")); });
+    Pick(3);
+    Do([this,Said]{ Check(Said()==TEXT("TANK ALREADY FULL") && D->Sound->Heard(TEXT("Item_Blocked"))>BlockWas && !D->Pod.bAsked && D->Asks==0 && D->Pod.Given==0,TEXT("REFILL with a full tank: TANK ALREADY FULL, and nothing begun")); });
+    Pick(1);
+    Do([this]{ Check(Docked()==200 && D->Stores.WornTank()<0 && V()->Oxygen==0 && !D->Pod.bRescue,TEXT("plain click leaves the full tank docked and equipment empty without emergency oxygen")); });
+    EquipSlot();
+    Close();
+    Do([this]{ Check(!D->Pack->bStation && !D->Pack->Busy() && D->Pod.Slot==0 && V()->Oxygen==200,TEXT("Equip reconnects the tank and clears the slot")); MadeWas=D->Pod.Made; FabAt=D->Elapsed; });
+
+    // Passive production: 2 L a second into the store, and a tank that is not full gains nothing until a refill is asked for.
+    Wait(3);
+    Do([this,Tank]{ Tank(80); });
+    Wait(7);
+    Do([this]
+    {
+        const float Made=D->Pod.Made-MadeWas, Due=2*float(D->Elapsed-FabAt);
+        Check(FMath::Abs(Made-Due)<.3f && FMath::IsNearlyEqual(D->Pod.Stored,100+D->Pod.Made,.02f) && FMath::IsNearlyEqual(D->Pod.Filter,200-D->Pod.Made,.02f),
+            FString::Printf(TEXT("in %.1f s the cassette made %.1f L of the %.1f due at 2 L a second, all of it into the store: %.1f L stored, %.1f L left to make"),D->Elapsed-FabAt,Made,Due,D->Pod.Stored,D->Pod.Filter));
+        Check(V()->Oxygen==80 && D->Pod.Given==0 && D->Pod.Feed==2,TEXT("a tank at 80 L has stood by the working filter for seven seconds and still holds 80 L: nothing is given unasked"));
+    });
+
+    // The refill asked for: 4 L a second from the store, the spare untouched. STOP holds it, and it stops by itself at capacity.
+    Open();
+    Pick(2);
+    Do([this]{ TankWas=Docked(); });
+    Wait(1);
+    Do([this]{ Check(D->Pod.Slot==1 && Docked()==TankWas && !D->Pod.bAsked,TEXT("a tank in the slot gains nothing until REFILL is pressed")); });
+    Pick(3);
+    Do([this]{ FabAt=D->Elapsed; TankWas=Docked(); });
+    Wait(10);
+    Do([this,Spare]
+    {
+        const float Rose=Docked()-TankWas, Due=4*float(D->Elapsed-FabAt);
+        Check(D->Asks==1 && D->Pod.bAsked && D->Pack->Feed.bRuns && D->Pod.Feed==1 && FMath::Abs(Rose-Due)<.6f && Docked()>118 && Docked()<125,
+            FString::Printf(TEXT("REFILL starts the transfer: %.1f s on the tank has gained %.1f L of the %.1f due at 4 L a second and holds %.1f L"),D->Elapsed-FabAt,Rose,Due,Docked()));
+        Check(FMath::Abs(D->Pod.Given-(Docked()-80))<.02f && FMath::Abs(D->Pod.Stored-(100+D->Pod.Made-D->Pod.Given))<.05f && Spare()==200,
+            FString::Printf(TEXT("the store gave exactly that (%.1f L) and holds %.1f L, 100 L and the %.1f L made less what it gave. The spare still holds %.0f L"),D->Pod.Given,D->Pod.Stored,D->Pod.Made,Spare()));
+        Shot(TEXT("Filter-03-refilling"));
+    });
+    Pick(3);
+    Do([this]{ Check(!D->Pod.bAsked && D->Pod.Slot==1,TEXT("the same button, now STOP, ends the transfer and the tank stays in the slot")); TankWas=Docked(); });
+    Wait(1.5f);
+    Do([this]{ Check(Docked()==TankWas && D->Pod.Feed==2,FString::Printf(TEXT("stopped, the tank keeps exactly %.1f L: nothing resumes by itself"),Docked())); });
+    Pick(3);
+    Do([this]{ Check(D->Pod.bAsked && D->Asks==2,TEXT("pressed again it runs again")); Pace(4); });
+    Until(TEXT("the tank is full"),40,[this]{ return D->Pod.Feed==2; });
+    Do([this,Whole]
+    {
+        Pace(1);
+        Check(Docked()==Whole && !D->Pod.bAsked && D->Pod.Slot==1 && FMath::Abs(D->Pod.Given-120)<.05f,FString::Printf(TEXT("the refill stops by itself at capacity: %.1f L in the tank, %.1f L taken from the store"),Docked(),D->Pod.Given));
+        Check(D->Sound->Heard(TEXT("Refill_Start"))==2 && D->Sound->Heard(TEXT("Refill_Loop"))==2 &&
+            D->Sound->Heard(TEXT("Refill_End"))==1,TEXT("STOP and resume give two starts and loops but only one completion"));
+        Shot(TEXT("Filter-04-full"));
+    });
+    EquipSlot();
+    Close();
+    Wait(.3f);
+    Do([this,Shows]{ Check(Shows() && D->Dials->Volume()==TEXT("200"),TEXT("the wall is drawn for what is stored now, and the wrist reads 200")); });
+
+    // A full store stops the cassette and costs it nothing. Then the cassette is spent: what is stored stays.
+    Do([this]{ D->Pod.Stored=D->Pod.StoredWhole-10; D->Pod.Filter=50; });   // test setup: 990 L stored, 50 L left to make
+    Wait(8);
+    Do([this,Shows]
+    {
+        Check(D->Pod.Stored==D->Pod.StoredWhole && FMath::Abs(D->Pod.Filter-40)<.05f && Shows(),FString::Printf(TEXT("with 990 L stored and 50 L left to make, eight seconds fill the store to %.0f L and stop there: the cassette still has %.1f L"),D->Pod.Stored,D->Pod.Filter));
+        Shot(TEXT("Filter-05-store-full"));
+        D->Pod.Stored=40; D->Pod.Filter=10;   // test setup: the last 10 L of the cassette
+    });
+    Wait(7);
+    Do([this,Shows,Thought,Rescued]
+    {
+        Check(D->Pod.Filter==0 && D->Pod.Share()==0 && D->Pod.bSpent && FMath::Abs(D->Pod.Stored-50)<.05f && Shows() && !Rescued(),FString::Printf(TEXT("the cassette's last 10 L go into the store and it is spent: %.1f L stored, the wall drawn for EMPTY"),D->Pod.Stored));
+        Check(Thought().Contains(TEXT("CASSETTE IS SPENT")),FString::Printf(TEXT("the log: %s"),*Thought()));
+        Shot(TEXT("Filter-06-spent"));
+    });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.8f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.5f);
+    Do([this]{ Check(D->bWristUp && D->WristPage==1 && D->Words.Contains(TEXT("CASSETTE IS SPENT")),TEXT("and the wrist's log page carries it")); Shot(TEXT("Filter-06-log")); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.2f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.8f);
+
+    // Stored gas is still given after the cassette is spent, to the last litre, and then the press is refused.
+    Do([this,Tank]{ Tank(100); GivenWas=D->Pod.Given; });
+    Open();
+    Pick(2);
+    Pick(3);
+    Do([this]{ Check(D->Pod.bAsked && D->Pod.Feed==1 && D->Pack->Feed.Rate==0,TEXT("with the cassette spent the screen shows nothing being made, and a refill is still granted from the store")); Pace(4); });
+    Until(TEXT("the store is empty"),30,[this]{ return D->Pod.Feed==2; });
+    Do([this]
+    {
+        Pace(1);
+        Check(D->Pod.Stored==0 && !D->Pod.bAsked && FMath::Abs(Docked()-150)<.1f && FMath::Abs(D->Pod.Given-GivenWas-50)<.1f,FString::Printf(TEXT("it ends when the store is empty: the tank holds %.1f L, the 100 L it had and the 50 L stored"),Docked()));
+        DeniedWas=D->Sound->Heard(TEXT("Item_Denied"));
+    });
+    Pick(3);
+    Do([this,Said]{ Check(Said()==TEXT("NO STORED OXYGEN") && D->Sound->Heard(TEXT("Item_Denied"))==DeniedWas+1 && !D->Pod.bAsked && FMath::Abs(Docked()-150)<.1f,TEXT("pressed again: NO STORED OXYGEN once, and nothing begun")); Shot(TEXT("Filter-07-empty")); });
+    Pick(0);
+    Do([this,Said]{ Check(Said()==TEXT("NO CASSETTE IN CARGO") && D->Pod.Fitting<0 && D->Seats==0,TEXT("the socket picked with no cassette carried: NO CASSETTE IN CARGO, and nothing begun")); });
+    EquipSlot();
+    Close();
+
+    // The emergency supply, whatever the cassette and the store: 40 L and 30 L are left alone, 29 L and 0 L are lifted to 30 L.
+    Do([this,Tank]{ Tank(40); SparedWas=D->Pod.Spared; });
+    Wait(3);
+    Do([this,Tank,Rescued]{ Check(V()->Oxygen==40 && D->Pod.Spared==SparedWas && !D->Pod.bRescue && !Rescued() && D->Pod.Feed==2,TEXT("a tank at 40 L keeps exactly 40 L for three seconds: nothing is added and nothing taken")); Tank(30); });
+    Wait(3);
+    Do([this,Tank,Rescued]{ Check(V()->Oxygen==30 && D->Pod.Spared==SparedWas && !D->Pod.bRescue && !Rescued(),TEXT("a tank at 30 L keeps exactly 30 L, and the wrist says nothing of the emergency supply")); Tank(29); });
+    Wait(.2f);
+    Do([this,Rescued]{ Check(D->Pod.bRescue && Rescued() && D->Pod.Feed==3 && V()->Oxygen>29 && V()->Oxygen<30,FString::Printf(TEXT("a tank at 29 L is being lifted, %.2f L, and the wrist reads EMERGENCY SUPPLY"),V()->Oxygen)); });
+    Wait(1.5f);
+    Do([this,Tank,Rescued]
+    {
+        Check(FMath::Abs(V()->Oxygen-30)<.01f && FMath::Abs(D->Pod.Spared-SparedWas-1)<.01f && !D->Pod.bRescue && !Rescued() && D->Dials->Volume()==TEXT("030"),FString::Printf(TEXT("it stops at %.1f L with 1 L given, and the wrist's words are gone at 30"),V()->Oxygen));
+        Tank(0); FabAt=D->Elapsed; SparedWas=D->Pod.Spared;
+    });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.9f);
+    Do([this,Shows,Rescued]
+    {
+        Check(D->bWristUp && D->Pod.bRescue && Rescued() && D->Pod.Feed==3 && V()->Oxygen>0 && V()->Oxygen<30 && Shows() && D->Pod.Stored==0 && D->Pod.Filter==0,
+            FString::Printf(TEXT("an empty tank, with the cassette spent and nothing stored: the emergency supply is giving, %.1f L, the wrist reads EMERGENCY SUPPLY and the wall only its own figures"),V()->Oxygen));
+        Shot(TEXT("Filter-08-emergency"));
+    });
+    Until(TEXT("the emergency supply stops"),25,[this]{ return !D->Pod.bRescue; });
+    Do([this,Rescued]
+    {
+        Check(FMath::Abs(V()->Oxygen-30)<.01f && FMath::Abs(D->Pod.Spared-SparedWas-30)<.05f && FMath::Abs(D->Elapsed-FabAt-15)<.8 && !Rescued(),
+            FString::Printf(TEXT("it lifts the tank to %.1f L, 15%% of 200, in %.1f s with %.1f L of its own, and the wrist's words are gone"),V()->Oxygen,D->Elapsed-FabAt,D->Pod.Spared-SparedWas));
+        TankWas=V()->Oxygen;
+    });
+    Wait(3);
+    Do([this,Shows]{ Check(V()->Oxygen==TankWas && Shows() && D->Dials->Volume()==TEXT("030") && D->Pod.Feed==2,FString::Printf(TEXT("three seconds on it still holds %.1f L, and the wrist reads 30"),V()->Oxygen)); Tap(EKeys::Q); });
+    Wait(.8f);
+    Do([this]{ Put(FVector(-96,0,P02::StandHalf+2),0,-40); });
+
+    // No litre under water, and the supply lifts the tank again on the return.
+    Dive();
+    Do([this,Tank]{ Tank(10); TankWas=10; SparedWas=D->Pod.Spared; });
+    Wait(3);
+    Do([this,Rescued]{ Check(D->Place==EReturnPlace::Water && V()->Oxygen<TankWas && D->Pod.Feed==0 && D->Pod.Spared==SparedWas && !Rescued(),FString::Printf(TEXT("under water with 10 L nothing is given and the wrist says nothing of it: %.1f L after three seconds"),V()->Oxygen)); });
+    Home();
+    Until(TEXT("the emergency supply stops again"),25,[this]{ return D->Place==EReturnPlace::Cabin && D->Pod.Feed==2; });
+    Do([this]{ Check(FMath::Abs(V()->Oxygen-30)<.01f && D->Pod.Spared>SparedWas+15,FString::Printf(TEXT("back in the cabin it lifts the tank to %.1f L again, and no further"),V()->Oxygen)); D->Pod.Stored=120; });   // test setup: 120 L stored
+
+    // A cassette from the fabricator, fitted in the screen: picked in the cargo, two seconds, taken once on completion. The socket
+    // picked again or the screen closed gives it up with nothing spent. The store keeps its litres.
+    Cassette();
+    Do([this,Thought]{ Check(D->Stores.Has(EMade::Cassette)==1 && Thought().Contains(TEXT("FIT THIS UNDER")),FString::Printf(TEXT("test setup: one cassette carried, and the log: %s"),*Thought())); Put(Spot(EPodPart::Filter),0,0); });
+    Open();
+    Do([this]{ CueWas[0]=D->Sound->Heard(TEXT("Filter_Seat")); });
+    Pick(11);
+    Wait(.5f);
+    Do([this]
+    {
+        Check(D->Pod.Fitting>.5f && D->Seats==1 && D->Pack->Feed.Fit>.25f && D->Stores.Has(EMade::Cassette)==1 && D->Pod.Filter==0 && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0],
+            TEXT("the cassette picked in the cargo begins the fitting: it runs on by itself, the cassette is still carried and the seat is not heard yet"));
+        Shot(TEXT("Filter-09-fitting"));
+    });
+    Pick(0);
+    Do([this]{ Check(D->Pod.Fitting<0 && D->Slips==1 && D->Pod.Fits==0 && D->Pod.Filter==0 && D->Stores.Has(EMade::Cassette)==1 && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0],TEXT("the socket picked after a second gives it up: nothing fitted, no seat heard and the cassette still carried")); });
+    Wait(2.5f);
+    Do([this]{ Check(D->Pod.Fits==0 && D->Pod.Fitting<0 && D->Stores.Has(EMade::Cassette)==1,TEXT("left alone afterwards nothing is fitted: a given-up fitting needs a new pick")); });
+    Pick(11);
+    Wait(.6f);
+    Close();
+    Do([this]{ Check(!D->Pack->bStation && D->Pod.Fitting<0 && D->Slips==2 && D->Seats==2 && D->Pod.Fits==0 && D->Stores.Has(EMade::Cassette)==1,TEXT("closing the screen during a fitting gives it up the same way")); });
+    Open();
+    Pick(0);
+    Wait(2.2f);
+    Do([this,Thought,Shows]
+    {
+        const FReturnPod& P=D->Pod;
+        Check(P.Fits==1 && D->Seats==3 && D->Stores.Has(EMade::Cassette)==0 && D->Stores.Items.Num()==FReturnStores::Fixed && D->Sound->Heard(TEXT("Filter_Seat"))==CueWas[0]+1 && !P.bSpent,
+            TEXT("the socket picked with the cassette carried, and left alone for two seconds: one cassette is taken, once, with the seat heard once, and nothing made or gathered is left"));
+        Check(P.Filter>990 && P.Share()>=99 && !P.Low() && P.Stored>=120 && P.Stored<123 && FMath::Abs((P.Stored-120)-(1000-P.Filter))<.05f && D->Pack->Feed.Rate==2,
+            FString::Printf(TEXT("the store kept its 120 L through the fitting and the fresh cassette, 1000 L, is making again: %.1f L stored, %.1f L left to make"),P.Stored,P.Filter));
+        Check(FMath::Abs(V()->Oxygen-30)<.01f && !P.bAsked && P.Slot==0 && !P.bFilled && Thought().Contains(TEXT("CELLS ARE FAILING")),
+            FString::Printf(TEXT("fitting by itself fills no tank, %.1f L, and the filter's advice is gone from the log: %s"),V()->Oxygen,*Thought()));
+        Shot(TEXT("Filter-10-fitted"));
+        // Test setup: the spare is carried, with 50 L of its own, and 400 L are stored.
+        FReturnStores& S=D->Stores;
+        S.Quick(S.Spare(),true);
+        S.Items[S.Spare()].Litres=50;
+        D->Pod.Stored=StoreWas=400; MadeWas=P.Made; GivenWas=P.Given;
+    });
+    Pick(2);
+    Pick(3);
+    Wait(1.5f);
+    Do([this,Thought]
+    {
+        Check(D->Pod.bAsked && D->Pod.Feed==1 && Docked()>31 && D->Pod.bFilled && Thought().Contains(TEXT("TANK IS FILLING")),FString::Printf(TEXT("a refill asked for with the fresh cassette fitted: %.1f L in the tank and rising, and the log: %s"),Docked(),*Thought()));
+        Pace(4);
+    });
+
+    Until(TEXT("the docked tank is half full"),40,[this]{ return Docked()>=110; });
+    Do([this]{ Pace(1); });
+    Close();
+    Do([this]{
+        DockWas=Docked(); ReserveWas=D->Pod.Stored; FabAt=D->Elapsed;
+        Check(!D->Pack->Busy() && D->Pod.bAsked && D->Stores.WornTank()<0 && V()->Oxygen==0 && !D->Pod.bRescue,TEXT("close keeps the refill active, with no connected tank and no emergency supply"));
+    });
+    Wait(5);
+    Do([this]{
+        const float Seconds=D->Elapsed-FabAt, Rise=Docked()-DockWas, Draw=ReserveWas-D->Pod.Stored;
+        Check(D->Pod.bAsked && D->Panels->Told[UReturnPanels::Filter]==20000000+FMath::FloorToInt32(Docked()+.001f)*10000+D->Pod.Hold(),
+            TEXT("REFILLING on the wall uses docked litres and reserve with the window closed"));
+        Shot(TEXT("Filter-refilling-wall"));
+        Check(FMath::Abs(Rise-4*Seconds)<.3f && FMath::Abs(Draw-2*Seconds)<.3f && V()->Oxygen==0 && !D->Pod.bRescue,
+            FString::Printf(TEXT("closed for %.2f s: tank gained %.2f L, reserve fell %.2f L after generation"),Seconds,Rise,Draw));
+    });
+    Open();
+    Do([this]{ Check(D->Pack->Feed.bRuns && FMath::Abs(D->Pack->Feed.Holds-Docked())<.3f,TEXT("reopening shows live litres and STOP")); Shot(TEXT("Filter-reopen")); });
+    EquipSlot();
+    Do([this]{ Check(D->Panels->Told[UReturnPanels::Filter]==10000000+D->Pod.Share()*10000+D->Pod.Hold(),TEXT("removal restores cassette status and reserve on the wall")); });
+    Do([this]{ TankWas=V()->Oxygen; Check(!D->Pod.bAsked && Docked()<0 && TankWas>DockWas+19,TEXT("Equip stops the active transfer and retains the gain")); });
+    Close();
+    Do([this]{ Tap(FKey(PC->PackKey)); });
+    Wait(.5f);
+    Do([this]{ Check(D->Pack->bOpen && V()->Oxygen==TankWas,TEXT("equipment shows the retrieved tank")); D->Pack->Cursor=UReturnPack::Of(D->Stores.Items[D->Stores.Spare()]).GetCenter(); });
+    Wait(.1f);
+    Click(EKeys::RightMouseButton);
+    Click(EKeys::Escape);
+    Do([this]{ Check(!D->Pack->Busy() && D->Pack->Menu<0 && V()->Oxygen==TankWas && D->Stores.Exchanges==0,TEXT("Esc closes inventory directly from the spare menu without an exchange")); });
+    Click(EKeys::Tab);
+    Do([this]{ D->Pack->Cursor=UReturnPack::Of(D->Stores.Items[D->Stores.Spare()]).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this]{ D->Pack->Cursor+=FVector2D(60,6+17); });
+    Wait(.1f);
+    Click(EKeys::LeftMouseButton);
+    Do([this,Spare]
+    {
+        SpareWas=Spare();
+        Check(D->Stores.Exchanges==1 && SpareWas==TankWas && V()->Oxygen==50,FString::Printf(TEXT("exchanged halfway: the tank taken off holds its %.1f L and the one connected its own %.1f L"),SpareWas,V()->Oxygen));
+    });
+    Wait(3);
+    Do([this,Spare]
+    {
+        Check(Spare()==SpareWas && V()->Oxygen==50,FString::Printf(TEXT("three seconds on the tank set down holds exactly %.1f L still and the connected one exactly %.1f L"),Spare(),V()->Oxygen));
+        Tap(FKey(PC->PackKey));
+    });
+    Wait(.5f);
+
+    Open();
+    Do([this]{ FreeWas=D->Stores.Free(EStore::Suit); LoadWas=D->Stores.Load(); });
+    TankMenu(true);
+    Do([this]{ Shot(TEXT("Filter-Insert")); });
+    Click(EKeys::Tab);
+    Do([this]{ Check(!D->Pack->Busy() && D->Pack->Menu<0 && Docked()<0,TEXT("Tab from Insert closes the entire filter and leaves cargo untouched")); });
+    Open();
+    ChooseTank(UReturnPack::Insert);
+    Do([this]{
+        FReturnStores& S=D->Stores;
+        FString Why;
+        Check(S.Free(EStore::Suit)==FreeWas+6 && FMath::IsNearlyEqual(S.Load(),LoadWas-5) && S.Spare()<0 && Docked()==SpareWas && S.Sound(Why),
+            TEXT("docking from cargo frees six cells and 5 kg, excluding the tank from Exchange"));
+        Check(S.Exchange(false)!=EDeny::None && Docked()==SpareWas && V()->Oxygen==50,TEXT("remote Exchange cannot take a docked tank"));
+    });
+    TankMenu(false);
+    Do([this]{ Shot(TEXT("Filter-Equip-Take")); });
+    Click(EKeys::Escape);
+    Do([this]{ Check(!D->Pack->Busy() && D->Pack->Menu<0 && Docked()==SpareWas,TEXT("Esc from the tank menu closes the whole filter without moving the tank")); });
+    Open();
+    ChooseTank(UReturnPack::TakeIt);
+    Do([this,Spare]{ Check(Docked()<0 && Spare()==SpareWas && D->Stores.Free(EStore::Suit)==FreeWas,TEXT("Take returns the docked tank to free cargo with its original volume")); });
+    ChooseTank(UReturnPack::Insert);
+    Pick(3);
+    Click(EKeys::Tab);
+    Do([this]{ Check(!D->Pack->Busy() && D->Pod.bAsked,TEXT("Tab leaves no window open and the refill continues")); DockWas=Docked(); });
+    Wait(5);
+    Open();
+    Do([this]{ Check(D->Pod.bAsked && Docked()>DockWas+19 && V()->Oxygen==50,TEXT("cargo refill continues while closed without changing the worn tank")); Shot(TEXT("Filter-11-cargo-tank")); DockWas=Docked(); });
+    EquipSlot();
+    Do([this]{
+        Check(D->Sound->Heard(TEXT("Refill_End"))==1,TEXT("empty reserve, retrieval and exchange give no false completion cue"));
+        Check(!D->Pod.bAsked && Docked()==50 && V()->Oxygen>=DockWas,TEXT("Equip exchanges with the worn tank and stops transfer"));
+        TankWas=V()->Oxygen;
+    });
+    Wait(1);
+    EquipSlot();
+    Do([this]{ Check(Docked()==TankWas && V()->Oxygen==50 && !D->Pod.bAsked,TEXT("reverse exchange keeps both volumes without restarting the refill")); });
+    Pick(3);
+    Do([this]{ Pace(4); });
+    Until(TEXT("the cargo tank is full"),60,[this]{ return D->Pod.Feed==2; });
+    Do([this,Whole]{
+        Pace(1);
+        Check(Docked()==Whole && V()->Oxygen==50 && !D->Pod.bAsked && D->Stores.FilterTank()>=0,TEXT("full cargo tank remains docked with 50 L still worn"));
+        FReturnStores& S=D->Stores;
+        ItemsWas=S.Items.Num();
+        for (int32 Y=0;Y<FReturnStores::SuitH;Y++) for (int32 X=0;X<FReturnStores::SuitW;X++)
+            if (S.At(EStore::Suit,X,Y)<0) { FReturnItem F; F.In=EStore::Suit; F.X=X; F.Y=Y; F.Ore=int32(EOre::Ice); S.Items.Add(F); }
+    });
+    ChooseTank(UReturnPack::TakeIt);
+    Do([this,Whole]{ Check(Docked()==Whole && D->Stores.Spare()<0 && D->Stores.Free(EStore::Suit)==0,TEXT("Take with no free cargo leaves the tank docked")); });
+    DragOut();
+    Do([this,Whole]{
+        Check(Docked()==Whole && D->Stores.Spare()<0 && D->Stores.Free(EStore::Suit)==0,TEXT("dragging to full cargo leaves the entire tank safe in the filter"));
+        D->Stores.Items.SetNum(ItemsWas);
+    });
+    DragOut();
+    Do([this,Whole,Spare]{
+        FString Why;
+        Check(Docked()<0 && Spare()==Whole && D->Stores.At(EStore::Suit,3,1)==D->Stores.Spare() && D->Stores.Free(EStore::Suit)==FreeWas && FMath::IsNearlyEqual(D->Stores.Load(),LoadWas) && D->Stores.Sound(Why),TEXT("drag returns one full tank to the chosen footprint, restoring mass and cells"));
+    });
+    Pick(2);
+    Pick(3);
+    Do([this]{ Check(D->Pod.Slot==1 && D->Pod.bAsked,TEXT("then the connected tank is put in and refilled")); Pace(4); });
+    Until(TEXT("the connected tank is full"),60,[this]{ return D->Pod.Feed==2; });
+    Do([this,Whole]
+    {
+        Pace(1);
+        const float Moved=D->Pod.Given-GivenWas, Gained=(SpareWas-30)+(Whole-SpareWas)+(Whole-50), Due=StoreWas+(D->Pod.Made-MadeWas)-Moved;
+        Check(Docked()==Whole && FMath::Abs(Moved-Gained)<.2f && FMath::Abs(D->Pod.Stored-Due)<.3f,
+            FString::Printf(TEXT("both full at %.0f L: the two tanks gained %.1f L between them, the store gave %.1f L and holds %.1f L of the %.1f L due"),Docked(),Gained,Moved,D->Pod.Stored,Due));
+        Shot(TEXT("Filter-12-full"));
+    });
+    EquipSlot();
+    Close();
+    Wait(.3f);
+    Do([this,Shows]{ Check(Shows() && D->Dials->Volume()==TEXT("200") && !D->Pod.Low(),FString::Printf(TEXT("the wall is drawn for %d%% and %d L stored, and the wrist reads 200"),D->Pod.Share(),D->Pod.Hold())); Shot(TEXT("Filter-13-wall")); });
+    Wait(.3f);
+
+    // Leave the cargo tank at the filter while breathing from a different tank outside.
+    Do([this,Tank]{ Tank(100); D->Stores.Items[D->Stores.Spare()].Litres=40; });
+    Open();
+    Pick(10);
+    Pick(3);
+    Close();
+    Do([this]{ Check(D->Pod.bAsked,TEXT("leaving the screen does not stop the transfer")); Put(FVector(-96,0,P02::StandHalf+2),0,-40); });
+    Dive();
+    Do([this]{ TankWas=V()->Oxygen; DockWas=Docked(); });
+    Wait(2);
+    Do([this]{ Check(D->Place==EReturnPlace::Water && Docked()>DockWas+7 && V()->Oxygen<TankWas,TEXT("the filter fills its own tank while the worn tank drains underwater")); });
+    Home();
+    Do([this]{ Put(Spot(EPodPart::Filter),0,0); });
+    Open();
+    DragOut();
+    Do([this]{ Check(!D->Pod.bAsked && Docked()<0 && V()->Oxygen>30,TEXT("dragging out stops the running refill without touching the worn tank")); });
+    Close();
+    Look();
+    Do([this]{ Tap(EKeys::Gamepad_FaceButton_Left); });
+    Wait(.5f);
+    Do([this]{ Check(D->Pack->bStation,TEXT("controller: X opens the filter's screen")); });
+    for (int32 i=0;i<6;i++) { Do([this]{ if (D->Pack->StationLit!=2) Tap(EKeys::Gamepad_DPad_Down); }); Wait(.3f); }
+    Do([this]{ Check(D->Pack->StationLit==2,TEXT("down steps through what can be picked to the connected tank's button")); Tap(EKeys::Gamepad_FaceButton_Bottom); });
+    Wait(.4f);
+    Do([this]{ Check(D->Pod.Slot==1,TEXT("A puts the connected tank in the slot")); Tap(EKeys::Gamepad_DPad_Down); });
+    Wait(.3f);
+    Do([this]{ Check(D->Pack->StationLit==3,TEXT("down again reaches REFILL")); Shot(TEXT("Filter-14-controller")); Tap(EKeys::Gamepad_FaceButton_Bottom); });
+    Wait(.4f);
+    Do([this]{ Check(D->Pod.bAsked && D->Pod.Feed==1,TEXT("A starts the refill again")); Pace(4); });
+    Until(TEXT("the tank is full again"),60,[this]{ return D->Pod.Feed==2; });
+    Do([this]{ Pace(1); Tap(EKeys::Gamepad_DPad_Up); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Gamepad_DPad_Up); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Gamepad_FaceButton_Top); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Gamepad_FaceButton_Bottom); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::Gamepad_FaceButton_Right); });
+    Wait(.4f);
+    Do([this,Thought,Whole]
+    {
+        Check(!D->Pack->bStation && !D->Pack->Busy(),TEXT("B closes the screen"));
+        Check(V()->Oxygen==Whole && D->Pod.Failing() && D->Pod.Left<FReturnPod::Whole-60 && !D->Pod.bClimate && !D->Pod.Cell[0] && !D->Pod.Cell[1],FString::Printf(TEXT("full again, and filtration alone leaves the countdown running at %s, and the cells and the climate as they were"),*D->Pod.Clock()));
+        Check(Thought().Contains(TEXT("TANK IS FILLING")),FString::Printf(TEXT("the log: %s"),*Thought()));
+        Tap(EKeys::Q);
+    });
+    Wait(.8f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.5f);
+    Do([this]{ Check(D->bWristUp && D->WristPage==1 && D->Words.Contains(TEXT("TANK IS FILLING")),TEXT("and the wrist's log page says so")); Shot(TEXT("Filter-15-log")); });
+    Wait(.3f);
+    Do([this]{ Tap(EKeys::RightMouseButton); });
+    Wait(.2f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(.8f);
+
+    // Exercise the actual inventory menu while there is room beside the spare.
+    Click(EKeys::Tab);
+    Do([this]{ D->Pack->Cursor=UReturnPack::Slot(EStore::Worn,0,0).GetCenter(); });
+    Click(EKeys::RightMouseButton);
+    Do([this]{ D->Pack->Cursor+=FVector2D(60,23); });
+    Click(EKeys::LeftMouseButton);
+    Do([this,Whole]{
+        FReturnStores& S=D->Stores;
+        const int32 Removed=S.At(EStore::Suit,0,0);
+        Check(S.WornTank()<0 && Removed>=0 && S.Items[Removed].bTank && S.Items[Removed].Litres==Whole &&
+            V()->Oxygen==0 && !D->Pod.bRescue,TEXT("Unequip leaves the worn slot empty and the full tank in cargo alongside the spare"));
+        if (Removed>=0) D->Pack->Cursor=UReturnPack::Of(S.Items[Removed]).GetCenter();
+    });
+    Click(EKeys::RightMouseButton);
+    Do([this]{ D->Pack->Cursor+=FVector2D(60,23); });
+    Click(EKeys::LeftMouseButton);
+    Do([this,Whole]{ Check(D->Stores.WornTank()>=0 && V()->Oxygen==Whole && D->Stores.At(EStore::Suit,0,0)<0,TEXT("Equip reconnects the selected tank with its own litres")); });
+    Close();
+
+    // A cassette that is not low is not thrown away for another. Without power nothing is made and nothing moved. A restart puts the worn
+    // cassette and the first 100 L back.
+    Cassette();
+    Do([this]{ D->Pod.Filter=D->Pod.FilterWhole; Put(Spot(EPodPart::Filter),0,0); });   // test setup: the fitted one as new
+    Open();
+    Do([this]{ BlockWas=D->Sound->Heard(TEXT("Item_Blocked")); });
+    Pick(11);
+    Do([this,Said,Tank]
+    {
+        Check(Said()==TEXT("FITTED CASSETTE NOT LOW") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+1 && D->Pod.Fitting<0 && D->Pod.Fits==1 && D->Stores.Has(EMade::Cassette)==1,TEXT("with a cassette fitted that is not low the pick is refused with FITTED CASSETTE NOT LOW, and the carried one is kept"));
+    });
+    Close();
+    Do([this,Tank]
+    {
+        Tank(100);
+        D->Pod.Left=0;   // test setup: the clock at zero
+        MadeWas=D->Pod.Made; StoreWas=D->Pod.Stored;
+    });
+    Wait(1);
+    Do([this]{ Check(V()->Oxygen==100 && D->Pod.Made==MadeWas && D->Pod.Stored==StoreWas,TEXT("with the pod's power gone the filter makes nothing and gives nothing")); });
+    Do([this,Whole]
+    {
+        Waking();
+        const FReturnPod& P=D->Pod;
+        Check(P.Share()==20 && P.Stored==100 && P.Fits==0 && P.Made==0 && P.Given==0 && P.Spared==0 && !P.bAsked && P.Slot==0 && P.Fitting<0 && V()->Oxygen==Whole && D->Stores.Items.Num()==FReturnStores::Fixed,TEXT("restart: the worn cassette is back at 20% with 100 L stored, both tanks are full and nothing made is carried"));
+    });
+    Wait(.3f);
+}
+
 void AReturnDiver::Route(float Dt)
 {
     if (!Script)
@@ -5932,7 +6598,7 @@ void AReturnDiver::Route(float Dt)
         // equip is Step 03: the stores, the equipment screen, the belt, the tanks and a loaded swim. It alone starts with the lamp in the locker.
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:From==TEXT("haul")?25:From==TEXT("fab")?26:From==TEXT("rocks")?27:0;
+        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:From==TEXT("haul")?25:From==TEXT("fab")?26:From==TEXT("rocks")?27:From==TEXT("filter")?28:0;
         Script->bQuiet=FParse::Param(FCommandLine::Get(),TEXT("ReturnQuiet"));
         if (First==0) { Script->Cabin(); Script->Hatch(); }
         else if (First==5) Script->Wait(60);   // a minute standing in the cabin: the frame pacing baseline for this machine
@@ -5970,6 +6636,7 @@ void AReturnDiver::Route(float Dt)
         if (First==25) Script->Haul();
         if (First==26) Script->Fab();
         if (First==27) Script->Rocks();
+        if (First==28) Script->Filter();
         if (First==16) Script->Step3();   // for this step's changes only, not part of the whole trial
         UE_LOG(LogTemp,Display,TEXT("P02 route begins  %d steps"),Script->Steps.Num());
     }
