@@ -59,7 +59,7 @@ void UReturnSound::Begin()
     for (const TCHAR* Name:{TEXT("IceShift"),TEXT("FarStrain"),TEXT("Pod_Beacon_v01"),TEXT("Inhale_v02"),TEXT("Exhale_v02"),TEXT("Inhale_B_v02"),TEXT("Exhale_B_v02"),
         TEXT("Helmet_Seal_v01"),TEXT("Helmet_Release_v01"),TEXT("Lamp_Switch_v01"),TEXT("Wrist_Raise_v01"),
         TEXT("Wrist_Alert"),TEXT("Low_Air"),TEXT("Effort_In_A"),TEXT("Effort_Out_A"),TEXT("Effort_In_B"),TEXT("Effort_Out_B"),TEXT("Stroke_A"),TEXT("Stroke_B"),TEXT("Stroke_C"),TEXT("Distant_Call"),
-        TEXT("Refill_Start"),TEXT("Refill_Loop"),TEXT("Refill_End"),TEXT("Filter_Seat"),TEXT("Fabricator_Stall"),TEXT("Log_Open"),TEXT("Log_Close"),TEXT("Shutdown_Warning"),TEXT("Locker_Open"),TEXT("Locker_Close")}) Wave(Name);
+        TEXT("Refill_Start"),TEXT("Refill_Loop"),TEXT("Refill_End"),TEXT("Filter_Seat"),TEXT("Fabricator_Stall"),TEXT("Log_Open"),TEXT("Log_Close"),TEXT("Shutdown_Warning"),TEXT("Locker_Open"),TEXT("Locker_Close"),TEXT("Exert"),TEXT("Recover"),TEXT("Eat"),TEXT("Drink")}) Wave(Name);
     if (bSpeak) for (const TCHAR* Name:{TEXT("Helmet_Low"),TEXT("Helmet_Critical"),TEXT("Helmet_Depleted")}) Wave(Name);
     for (const auto& H:Hatchway)
         for (int32 i=0;i<H.Takes;i++) Wave(*FString::Printf(TEXT("%s_%s"),H.Family,Letters[i]));
@@ -116,6 +116,8 @@ void UReturnSound::Restart()
     CallIn=-1;
     Quiet=CallClear;
     Kicks=Told=0;
+    SinceStrain=1e6f;
+    Relief=-1;
     bCalled=false;
 }
 
@@ -140,16 +142,24 @@ void UReturnSound::Warn(const FReturnHeard& Now)
         if ((bWorse || !Now.bSealed) && Speech.IsValid()) { Speech->FadeOut(Cut,0); Speech.Reset(); }
         if (bWorse)
         {
+            for (const TCHAR* Mouth:{TEXT("Exert"),TEXT("Recover"),TEXT("Eat"),TEXT("Drink")}) Drop(Mouth);   // nothing is breathed or chewed over the oxygen voice (Vitals 01, priority study)
             static const TCHAR* Words[]={TEXT("Helmet_Low"),TEXT("Helmet_Critical"),TEXT("Helmet_Depleted")};
             Speech=Strike(Words[Now.Air-1],SpeakGain);
             Said=Now.Air;
         }
     }
-    Told&=Urgent;
+    Told&=Urgent|(Now.Need<<3);
     if (!Now.bClosing && !Now.bSealed && (Urgent&~Told))
     {
         Strike(TEXT("Wrist_Alert"),AlertGain);
         Told|=Urgent;
+    }
+    // Step 07: food, hydration and health are the wrist's to tell, with the helmet on as well. It waits for the spoken air warning, so
+    // the two are never heard at once, and tells each stage once.
+    if (const int32 Need=Now.Need<<3; !Now.bClosing && (Need&~Told) && !(Speech.IsValid() && Speech->IsPlaying()))
+    {
+        Strike(TEXT("Wrist_Alert"),AlertGain);
+        Told|=Need;
     }
 }
 
@@ -157,6 +167,15 @@ void UReturnSound::Page(bool bOpen)
 {
     Drop(bOpen?TEXT("Log_Close"):TEXT("Log_Open"));
     Strike(bOpen?TEXT("Log_Open"):TEXT("Log_Close"),1);
+}
+
+void UReturnSound::Ration(bool bMeal)
+{
+    const TCHAR* Name=bMeal ? TEXT("Eat") : TEXT("Drink");
+    const USoundWave* W=Wave(Name);
+    if (!W) return;
+    // Strike makes up for a mono cue being spread over two speakers. The meal was recorded in stereo and loses nothing there.
+    Strike(Name,RationGain*(Warning()?ScanDuck:1.f)/(W->NumChannels>1?ReturnCentre():1.f));
 }
 
 void UReturnSound::Hum(bool bOn,float Dt)
@@ -284,6 +303,18 @@ void UReturnSound::Breathe(float Dt,const FReturnHeard& Now)
     // Breath follows effort with a delay and takes longer to settle than to build (D37).
     const float Want=FMath::Max(FMath::Clamp(Now.Effort*.55f+Now.Fatigue*.25f,0.f,.85f),Now.Breathless>0?.75f+.25f*Now.Breathless:0.f);
     Rate=FMath::Lerp(Rate,Want,1-FMath::Exp(-Dt/(Want>Rate?3.f:7.f)));
+    // Step 07: a sigh once the hand has left the helmet after a meal or a drink, on deck or under water. Never over the oxygen voice.
+    const bool bVoice=Speech.IsValid() && Speech->IsPlaying(), bHeld=Now.bOut || (Solo && Solo!=3);
+    SinceStrain+=Dt;
+    if (Now.bRelief) Relief=1.6f;
+    if (Relief>=0 && (Relief-=Dt)<0 && !bVoice && !bHeld)
+    {
+        if (Breath.IsValid()) Breath->FadeOut(Cut,0);
+        Strike(TEXT("Recover"),1);
+        Phase=2;
+        Turn=1.23f;
+        return;
+    }
     if (!Now.bSealed) { Phase=3; Turn=.25f; return; }
 
     Clock+=Dt;
@@ -296,6 +327,15 @@ void UReturnSound::Breathe(float Dt,const FReturnHeard& Now)
     if (Phase==3) bHard=Rate>=EffortFrom;
     const float Pitch=bHard?1.f:FMath::Lerp(1.f,QuickPitch,Quick), Keep=bHard?1.f:FMath::Lerp(1.f,QuickTrim,Quick);
     const float Gain=Now.bOut||(Solo&&Solo!=3) ? 0.f : BreathGain*FMath::Lerp(1.f,LoudAtMost,FMath::Clamp((Rate-.7f)/.3f,0.f,1.f));
+    // A weakened diver at work is heard now and then: one strained breath in place of a whole ordinary one.
+    if (Phase==3 && Now.Strain>.3f && Now.Effort>.35f && SinceStrain>=FMath::Lerp(20.f,9.f,Now.Strain) && !bVoice && !bHeld)
+    {
+        SinceStrain=0;
+        Strike(TEXT("Exert"),1);
+        Phase=2;
+        Turn=1.18f;
+        return;
+    }
     const auto Blow=[&](const TCHAR* Name)
     {
         const USoundWave* W=Wave(Name);

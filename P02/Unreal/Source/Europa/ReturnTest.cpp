@@ -73,7 +73,7 @@ struct FReturnRoute
     int32 Leaks=0, Refills=0, HealthLost=0, LastResets=0, Before=0;   // survival rules watched on every frame
     float LastOxygen=-1;
     double PeakBeam=0, Entry=0, TFrost=0, TWeak=0, THalf=0, Half=0;
-    bool bQuiet=false;
+    bool bQuiet=false, bNeedful=false;
     TMap<FString,double> Result;
     FString Undo;
     FRandomStream Random{7};
@@ -352,6 +352,8 @@ struct FReturnRoute
     void Fab();
     // Step 06 checks a persistent filter tank, the reservoir, production, emergency supply and actual inventory input.
     void Filter();
+    // Step 7 of Prototype 02 (-ReturnFrom=vitals): food and hydration on a fast clock, each want alone, the rations and the water recipe
+    void Needs();
     float Docked() const
     {
         const int32 Item=D->Stores.FilterTank();
@@ -1119,6 +1121,14 @@ void FReturnRoute::Rocks()
             Do([this,Group,k]{ Shot(*FString::Printf(TEXT("Rocks-%d-%s"),Group+1,Names[k])); });
             Wait(.4f);
         }
+    }
+    // The scattered ice as it is come upon between two clusters: swimming outbound, the lamp turned up at the crust.
+    for (int32 Metres:{17,52,82,120,168})
+    {
+        Do([this,Metres]{ Float(FVector(Metres*100,0,-300-P02::SwimEye),0,30,V()->TankLitres); });
+        Wait(1.4f);
+        Do([this,Metres]{ Shot(*FString::Printf(TEXT("Rocks-ice-%d-m"),Metres)); });
+        Wait(.4f);
     }
 }
 
@@ -4555,7 +4565,7 @@ void FReturnRoute::Tick(float InDt)
     LastOxygen=V()->Oxygen;
     LastResets=D->Resets;
     LastWorn=D->Stores.WornTank();
-    if (V()->Health!=100) HealthLost++;
+    if (!bNeedful && V()->Health!=100) HealthLost++;   // Step 07 alone starves the diver, on purpose
     if (Step<Steps.Num())
     {
         Since+=Dt;
@@ -5176,11 +5186,12 @@ void FReturnRoute::Equip()
     });
     Wait(.3f);
     // The visor's tank dial stands where the screen's WORN panel ends. The screen lies over it (director, 18 December).
+    // Looked for at the dial's own figures, above the green NO CONDITIONS of Step 07, which is the screen's.
     Look();
     Do([this]
     {
         int32 Green=0;
-        for (const FLinearColor& C:Part(.07,.81,.15,.88)) if (C.G>.25f && C.G>1.8f*C.R && C.G>1.5f*C.B) Green++;
+        for (const FLinearColor& C:Part(.07,.76,.15,.83)) if (C.G>.25f && C.G>1.8f*C.R && C.G>1.5f*C.B) Green++;
         Check(D->Seal>=1 && D->Pack->bOpen && Green==0,FString::Printf(TEXT("the screen under water covers the visor's tank dial: %d phosphor pixels show within its WORN panel"),Green));
     });
     Click(FKey(PC->PackKey));
@@ -5314,7 +5325,7 @@ void FReturnRoute::Haul()
     const auto Aimed=[this,Piece](int32 i,float Limit=3){ Until(TEXT("aim at the piece"),Limit,[this,Piece,i]{ return FaceAt(Piece(i).At) && D->Haul->Aimed==i; }); Wait(.15f); };
     const auto Hold=[this](bool bDown){ Do([this,bDown]{ Key(EKeys::LeftMouseButton,bDown); }); };
     // The first copper, the first iron, the first loose ice and an iron of the second iron cluster, as UReturnHaul lays its clusters out:
-    // five copper, five iron, five carbon, five copper, four ice, five iron, five carbon.
+    // five copper, five iron, five carbon, five copper, four ice, five iron, five carbon. The scattered ice comes after them all.
     const int32 Cu=0, Fe=5, Ice=20, RidgeFe=25;
 
     Do([this,Piece]
@@ -5333,10 +5344,11 @@ void FReturnRoute::Haul()
             bSeated&=H->Pieces[i].Loose.IsValid() && H->Pieces[i].Loose->IsVisible() && H->Pieces[i].At.Z>-450 && (H->Pieces[i].Kind==EOre::Ice || H->Pieces[i].Rock.IsValid());
             for (int32 k=0;k<i;k++) bApart&=FVector::Dist(H->Pieces[i].At,H->Pieces[k].At)>=30;
         }
-        Check(H->Pieces.Num()==34 && H->Left(EOre::Copper)==10 && H->Left(EOre::Iron)==10 && H->Left(EOre::Carbon)==10 && H->Left(EOre::Ice)==4,
+        Check(H->Pieces.Num()==30+H->Left(EOre::Ice) && H->Left(EOre::Copper)==10 && H->Left(EOre::Iron)==10 && H->Left(EOre::Carbon)==10 && H->Left(EOre::Ice)>=54,
             FString::Printf(TEXT("authored placements: %d pieces, %d copper, %d iron, %d carbon and %d ice in the ice"),H->Pieces.Num(),H->Left(EOre::Copper),H->Left(EOre::Iron),H->Left(EOre::Carbon),H->Left(EOre::Ice)));
         // Re-placed (director, 19 December, 19:25): more common, each cluster of one kind, and no cluster within the lamp's sight of another.
         // The lamp's light ends at its attenuation radius, so nothing of one cluster may lie that near to anything of another, rock included.
+        // Loose ice is excepted (director, 22 December): it lies between them all.
         {
             bool bPure=true, bInside=true;
             double Nearest=1e9, Widest=0, Rock=0;
@@ -5345,13 +5357,16 @@ void FReturnRoute::Haul()
             for (int32 i=0;i<H->Pieces.Num();i++)
             {
                 const FHaulPiece& P=H->Pieces[i];
+                bInside&=D->Swimmer->Limits.ExpandBy(FVector(-100,-100,0)).IsInsideXY(P.At);
+                if (P.Landmark<0) { bPure&=P.Kind==EOre::Ice; continue; }
                 if (!First.IsValidIndex(P.Landmark)) { First.SetNum(P.Landmark+1); First[P.Landmark]=i; Of[int32(P.Kind)]++; }
                 bPure&=P.Kind==H->Pieces[First[P.Landmark]].Kind;
-                bInside&=D->Swimmer->Limits.ExpandBy(FVector(-100,-100,0)).IsInsideXY(P.At);
+                if (P.Kind==EOre::Ice) continue;
                 if (P.Rock.IsValid()) Rock=FMath::Max(Rock,P.Rock->Bounds.SphereRadius);
                 for (int32 k=0;k<i;k++)
                 {
                     const double Far=FVector::Dist(P.At,H->Pieces[k].At);
+                    if (H->Pieces[k].Kind==EOre::Ice) continue;
                     if (H->Pieces[k].Landmark==P.Landmark) Widest=FMath::Max(Widest,Far); else Nearest=FMath::Min(Nearest,Far);
                 }
             }
@@ -5359,7 +5374,71 @@ void FReturnRoute::Haul()
             Check(First.Num()==H->Clusters && H->Clusters==7 && bPure && Of[0]>=1 && Of[1]>=1 && Of[2]>=1 && Of[3]>=1,
                 FString::Printf(TEXT("clusters by kind: %d clusters, each of one kind only: %d of copper, %d of iron, %d of carbon and %d of ice"),First.Num(),Of[0],Of[1],Of[2],Of[3]));
             Check(Nearest-2*Rock>=Reach && bInside,
-                FString::Printf(TEXT("out of the lamp's sight: the nearest pieces of two clusters lie %.1f m apart and their rocks %.1f m at the least, the lamp reaches %.0f m. A cluster is %.1f m across at most, and all lie inside the swimmer's water"),Nearest/100,(Nearest-2*Rock)/100,Reach/100,Widest/100));
+                FString::Printf(TEXT("out of the lamp's sight: the nearest pieces of two ore clusters lie %.1f m apart and their rocks %.1f m at the least, the lamp reaches %.0f m. A cluster is %.1f m across at most, and all lie inside the swimmer's water"),Nearest/100,(Nearest-2*Rock)/100,Reach/100,Widest/100));
+        }
+        // Loose ice between the clusters (director, 22 December): its group near home, and single pieces strewn sparsely all the way out.
+        {
+            double Home=1e9, Step=0, Close=1e9, Rocky=1e9;
+            int32 Strewn=0, Between[5]={0,0,0,0,0};
+            TArray<double> Out;
+            TArray<double> Ores;                          // the middle of each ore cluster along the way, outbound
+            for (int32 g=0;g<H->Clusters;g++)
+            {
+                double Sum=0;
+                int32 Count=0;
+                for (const FHaulPiece& P:H->Pieces) if (P.Landmark==g && P.Kind!=EOre::Ice) { Sum+=P.At.X; Count++; }
+                if (Count) Ores.Add(Sum/Count);
+            }
+            Ores.Sort();
+            for (const FHaulPiece& P:H->Pieces)
+            {
+                if (P.Kind!=EOre::Ice) continue;
+                Home=FMath::Min(Home,P.At.X);
+                Out.Add(P.At.X);
+                for (int32 k=0;k+1<Ores.Num() && k<5;k++) Between[k]+=P.At.X>Ores[k] && P.At.X<Ores[k+1];
+                if (P.Landmark>=0) continue;
+                Strewn++;
+                for (const FHaulPiece& Q:H->Pieces)
+                {
+                    if (&Q==&P) continue;
+                    double& Least=Q.Kind==EOre::Ice ? Close : Rocky;
+                    Least=FMath::Min(Least,FVector::Dist2D(P.At,Q.At));
+                }
+            }
+            Out.Sort();
+            for (int32 k=1;k<Out.Num();k++) Step=FMath::Max(Step,Out[k]-Out[k-1]);
+            Check(Ores.Num()==6 && Strewn>=50 && Between[0]>=8 && Between[1]>=8 && Between[2]>=8 && Between[3]>=16 && Between[4]>=8,
+                FString::Printf(TEXT("loose ice between the ore clusters: %d scattered pieces and the group, %d, %d, %d, %d and %d from one cluster to the next, the first %.1f m out"),Strewn,Between[0],Between[1],Between[2],Between[3],Between[4],Home/100));
+            Check(Close>=350 && Rocky>=220 && Step<=1000,
+                FString::Printf(TEXT("scattered sparsely: a piece lies %.1f m or more from other ice and %.1f m or more from any ore, and never more than %.1f m farther out than the last"),Close/100,Rocky/100,Step/100));
+        }
+        // Solid to the swimmer (director, 22 December): a body's line meets each sample, and the bed behind it, and the swimmer's own round
+        // is stopped by what stands there while the piece is still within the hand's reach.
+        {
+            UWorld* World=D->GetWorld();
+            TSet<const UPrimitiveComponent*> Rocks;
+            for (const FHaulPiece& P:H->Pieces) if (P.Rock.IsValid()) Rocks.Add(P.Rock.Get());
+            int32 Soft=0, Hollow=0, Far=0;
+            double Worst=0;
+            for (const FHaulPiece& P:H->Pieces)
+            {
+                FHitResult Met;
+                FCollisionQueryParams Body;
+                Body.AddIgnoredActor(D);
+                // Through to the foot of the sample: on the axis of copper B and C the surface lies 3 cm behind the middle.
+                Soft+=!World->LineTraceSingleByChannel(Met,P.At+P.Out*90,P.At-P.Out*18,ECC_Pawn,Body) || Met.GetComponent()!=P.Loose.Get();
+                double Stands=1e9;
+                for (const FVector& Way:{P.Out,FVector(0,0,-1)})
+                    if (World->SweepSingleByChannel(Met,P.At+Way*300,P.At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(float(P02::Radius)),Body))
+                        Stands=FMath::Min(Stands,FVector::Dist(Met.Location+FVector(0,0,P02::SwimEye),P.At));
+                Far+=Stands>120;
+                Worst=FMath::Max(Worst,Stands);
+                if (!P.Rock.IsValid()) continue;
+                Body.AddIgnoredComponent(P.Loose.Get());
+                Hollow+=!World->LineTraceSingleByChannel(Met,P.At+P.Out*90,P.At-P.Out*60,ECC_Pawn,Body) || !Rocks.Contains(Met.GetComponent());
+            }
+            Check(Soft==0 && Hollow==0,FString::Printf(TEXT("solid: of %d pieces %d do not stop a body, and %d beds of rock do not"),H->Pieces.Num(),Soft,Hollow));
+            Check(Far==0,FString::Printf(TEXT("solid and still in reach: a swimmer is stopped with the eye %.0f cm from a piece at most, %d out of the hand's reach"),Worst,Far));
         }
         Check(bSeated && bApart,TEXT("every piece sits under ice that was found over its place, the ores each with a rock, apart from the others"));
         // Deposits 10 (director, 19 December, 19:55): each ore is one of three beds of rock at the size it was modelled, 2.49 to 2.72 m
@@ -5482,7 +5561,8 @@ void FReturnRoute::Haul()
         FString Why;
         Check(D->Haul->Taken==1 && D->Stores.Count(EOre::Copper)==1 && D->Stores.Items.Num()==ItemsWas+1 && !D->Stores.Items.Last().bPending && FMath::IsNearlyEqual(D->Stores.Load(),LoadWas+1) && D->Stores.Sound(Why)
             && D->Sound->Heard(TEXT("Item_Pickup"))==1 && D->Haul->Refused==0,FString::Printf(TEXT("repeated input: two presses take one fragment of 1 kg, with one quiet cue. %.1f kg carried %s"),D->Stores.Load(),*Why));
-        Check(Piece(Cu).bTaken && !Piece(Cu).Loose->IsVisible() && Piece(Cu).Rock->IsVisible() && D->Haul->Left(EOre::Copper)==9 && D->Haul->Aimed!=Cu,TEXT("local depletion: the fragment is gone, its rock stays, and the place offers nothing more"));
+        Check(Piece(Cu).bTaken && !Piece(Cu).Loose->IsVisible() && Piece(Cu).Rock->IsVisible() && D->Haul->Left(EOre::Copper)==9 && D->Haul->Aimed!=Cu
+            && Piece(Cu).Loose->GetCollisionEnabled()==ECollisionEnabled::NoCollision && Piece(Cu).Rock->GetCollisionEnabled()==ECollisionEnabled::QueryOnly,TEXT("local depletion: the fragment is gone and stops nobody, its rock stays and is solid, and the place offers nothing more"));
         Shot(TEXT("Haul-05-depleted"));
     });
     Wait(.3f);
@@ -5661,6 +5741,27 @@ void FReturnRoute::Haul()
     Do([this]{ Check(D->WristPage==0 && D->Beam->IsVisible(),TEXT("and the right button turns it back")); Tap(EKeys::Q); });
     Wait(.6f);
 
+    // Swum straight at with the key held, an ore in its bed and a loose piece of ice both stop the body, and stay within reach.
+    for (int32 i:{RidgeFe,Ice})
+    {
+        const TSharedRef<double> Least=MakeShared<double>(1e9);
+        Do([this,Piece,i]
+        {
+            const FVector At=Piece(i).At+Piece(i).Out*220-FVector(0,0,P02::SwimEye);
+            const FRotator Look=(Piece(i).At-At).Rotation();
+            Float(At,Look.Yaw,FMath::Min(Look.Pitch,85.),V()->TankLitres);
+            Forward(0,true);
+        });
+        Run(4,[this,Piece,i,Least](float){ FaceAt(Piece(i).At); *Least=FMath::Min(*Least,FVector::Dist(D->GetActorLocation(),Piece(i).At)); });
+        Do([this,Piece,i,Least]
+        {
+            Forward(0,false);
+            const bool bIce=Piece(i).Kind==EOre::Ice;
+            Check(Swim()->Bumps>0 && *Least>=(bIce ? 33 : 40) && *Least<=115,FString::Printf(TEXT("swum into: the %s stops the body, whose middle comes no nearer than %.0f cm to its own, %d contacts"),bIce?TEXT("loose ice"):TEXT("iron in its bed"),*Least,Swim()->Bumps));
+        });
+        Wait(.3f);
+    }
+
     // Fresh cargo for two distinct presses within one Gather clip.
     Do([this,Piece,Cu]
     {
@@ -5699,7 +5800,7 @@ void FReturnRoute::Haul()
     {
         Waking();
         D->Time=12;
-        Check(D->Haul->Taken==0 && D->Haul->Left(EOre::Copper)==10 && D->Haul->Left(EOre::Iron)==10 && D->Haul->Pieces[0].Loose->IsVisible() && !D->Stores.Known[0] && !D->Stores.Known[1] && D->Stores.Items.Num()==FReturnStores::Fixed,
+        Check(D->Haul->Taken==0 && D->Haul->Left(EOre::Copper)==10 && D->Haul->Left(EOre::Iron)==10 && D->Haul->Pieces[0].Loose->IsVisible() && D->Haul->Pieces[0].Loose->GetCollisionEnabled()==ECollisionEnabled::QueryOnly && !D->Stores.Known[0] && !D->Stores.Known[1] && D->Stores.Items.Num()==FReturnStores::Fixed,
             TEXT("restart: every fragment is back in its pocket, nothing is known and nothing gathered is carried"));
         Put(Spot(EPodPart::Fabricator),0,0);
     });
@@ -5790,7 +5891,7 @@ void FReturnRoute::Fab()
     const auto Said=[this]{ return D->Pack->Said(D->Stores); };
     const auto Screen=[this]{ return D->Panels->Told[UReturnPanels::Fabricator]; };
     const auto Click=[this](const FKey& K){ Do([this,K]{ Key(K,true); }); Wait(.12f); Do([this,K]{ Key(K,false); }); Wait(.25f); };
-    const auto Point=[this](int32 Which){ Do([this,Which]{ D->Pack->Cursor=UReturnPack::Card(Which).GetCenter(); }); Wait(.1f); };   // test setup: the pointer put where a hand would bring it
+    const auto Point=[this](int32 Which){ Do([this,Which]{ D->Pack->Cursor=UReturnPack::Card(Which==2?UReturnPack::Button:Which).GetCenter(); }); Wait(.1f); };   // test setup: the pointer put where a hand would bring it
     const auto Look=[this]{ Until(TEXT("look at the fabricator"),4,[this]{ return FaceAt(Sight(EPodPart::Fabricator)) && D->Aimed==EPodPart::Fabricator; }); Wait(.3f); };
 
     // Short by one fragment, then the exact haul (FIRST_HAUL.md: 2 copper, 2 iron and 2 carbon).
@@ -6063,6 +6164,263 @@ void FReturnRoute::Fab()
     Wait(.5f);
     Do([this,Screen]{ Check(Screen()==0 && D->Scar->IsVisible(),TEXT("and its screen and casing say so")); });
     Wait(.3f);
+}
+
+// -ReturnFrom=vitals runs this alone. Step 07: the arithmetic of a whole hour on a body of its own, then the rations in the diver's hands.
+void FReturnRoute::Needs()
+{
+    const auto Give=[this](std::initializer_list<EOre> Kinds){ for (EOre K:Kinds) { int32 Item=-1; D->Stores.Reserve(K,Item); if (Item>=0) D->Stores.Keep(Item); } };
+    const auto Rations=[this](int32 What){ int32 Sum=0; for (const FReturnItem& I:D->Stores.Items) Sum+=I.Feeds==What && !I.bPending; return Sum; };
+    const auto First=[this](int32 What){ for (int32 i=0;i<D->Stores.Items.Num();i++) if (D->Stores.Items[i].Feeds==What && D->Stores.Items[i].In==EStore::Suit) return i; return -1; };
+    // Alt and a click on a thing do the first of its actions, which is Eat or Drink for a carried ration.
+    const auto Use=[this,First](int32 What)
+    {
+        Do([this,First,What]{ const int32 i=First(What); if (i>=0) D->Pack->Cursor=UReturnPack::Of(D->Stores.Items[i]).GetCenter(); Key(EKeys::LeftAlt,true); });
+        Wait(.12f);
+        Do([this]{ Key(EKeys::LeftMouseButton,true); });
+        Wait(.12f);
+        Do([this]{ Key(EKeys::LeftMouseButton,false); Key(EKeys::LeftAlt,false); });
+        Wait(.25f);
+    };
+
+    Do([this]
+    {
+        bNeedful=true;
+        Waking();
+        // A body apart from the diver's, stepped by the second. Two minutes of cabin and two of swimming in turn, on a full tank in mild water.
+        const auto Fresh=[this]{ auto* B=NewObject<UReturnVitals>(D); B->Restore(B->TankLitres); return B; };
+        const auto Second=[](UReturnVitals* B,int32 S)
+        {
+            const bool bOut=(S/120)%2==1;
+            B->Oxygen=B->TankLitres;
+            B->Body=B->CabinTarget;
+            B->Advance(1,bOut,!bOut,bOut?.7f:0.f,FVector::ZeroVector);
+        };
+        {
+            UReturnVitals* B=Fresh();
+            TArray<double> Meals, Drinks;
+            float Least=100;
+            for (int32 S=0;S<3600 && B->Collapse==EReturnCollapse::None;S++)
+            {
+                Second(B,S);
+                if (B->FoodStage()) { B->Eat(); Meals.Add(S/60.); }
+                if (B->DrinkStage()) { B->Quench(); Drinks.Add(S/60.); }
+                Least=FMath::Min(Least,B->Health);
+            }
+            const auto By=[](const TArray<double>& Of,double Minute){ int32 n=0; for (double M:Of) n+=M<=Minute; return n; };
+            Check(Drinks.Num() && Meals.Num() && Drinks[0]>=8 && Drinks[0]<=12.5 && Meals[0]>=12 && Meals[0]<=16,FString::Printf(TEXT("normal run: the first drink is due at %.1f min and the first meal at %.1f"),Drinks.Num()?Drinks[0]:-1,Meals.Num()?Meals[0]:-1));
+            Check(By(Meals,40)==2 && By(Drinks,40)==2,FString::Printf(TEXT("normal run: %d meals and %d drinks before the target finish at 40 min"),By(Meals,40),By(Drinks,40)));
+            Check(Meals.Num()<=3 && Drinks.Num()<=5 && Least==100 && B->Collapse==EReturnCollapse::None,FString::Printf(TEXT("the whole hour: %d meals of 3 and %d drinks of 5 keep health at %.0f"),Meals.Num(),Drinks.Num(),Least));
+        }
+        {
+            // A player who reads: every warning waits five minutes for an answer, as it would behind the log or the fabricator's screen.
+            UReturnVitals* B=Fresh();
+            int32 Meals=0, Drinks=0, Hungry=0, Thirsty=0;
+            float Least=100, Weakest=1;
+            for (int32 S=0;S<3600 && B->Collapse==EReturnCollapse::None;S++)
+            {
+                Second(B,S);
+                Hungry=B->FoodStage() ? Hungry+1 : 0;
+                Thirsty=B->DrinkStage() ? Thirsty+1 : 0;
+                Least=FMath::Min(Least,B->Health);
+                Weakest=FMath::Min(Weakest,B->Stroke());
+                if (Hungry>300) { B->Eat(); Meals++; }
+                if (Thirsty>300) { B->Quench(); Drinks++; }
+            }
+            Check(B->Collapse==EReturnCollapse::None && Least==100 && Weakest>.8f && Meals<=3 && Drinks<=5,
+                FString::Printf(TEXT("reading: each warning answered five minutes late, the hour still ends with health never under %.0f and the stroke never under %.0f%%, on %d meals and %d drinks"),Least,Weakest*100,Meals,Drinks));
+        }
+        {
+            // Forgotten provisions: one meal and one drink by minute 45, then out to the ice and back at the speed that is left, and the machine's
+            // seconds. Steps 08 and 09 do not exist yet, so what remains of the hour stands in for their repairs.
+            UReturnVitals* B=Fresh();
+            bool bAte=false, bDrank=false;
+            int32 S=0;
+            for (;S<45*60 && B->Collapse==EReturnCollapse::None;S++)
+            {
+                Second(B,S);
+                if (!bAte && B->FoodStage()) { B->Eat(); bAte=true; }
+                if (!bDrank && B->DrinkStage()) { B->Quench(); bDrank=true; }
+            }
+            const float Before45=B->Health, Air45=B->Oxygen=B->TankLitres;
+            double Metres=2*26;                           // to the group of loose ice and back (moved in from 126 m by the director, 22 December)
+            for (;Metres>0 && S<3600 && B->Collapse==EReturnCollapse::None;S++) { B->Advance(1,true,false,.7f,FVector::ZeroVector); Metres-=Swim()->Cruise*B->Stroke()/100; }
+            const float Used=Air45-B->Oxygen;
+            for (const int32 Done=S+int32(FReturnStores::Recipe(EMade::Ration).Seconds)+30;S<Done && B->Collapse==EReturnCollapse::None;S++) B->Advance(1,false,true,0,FVector::ZeroVector);
+            B->Quench();
+            Check(B->Collapse==EReturnCollapse::None && Metres<=0 && S<55*60 && B->Health>0 && Used<B->TankLitres*.75f,
+                FString::Printf(TEXT("late diversion: from minute 45 with health %.0f, ice is fetched and drunk by %.1f min on %.0f L, health %.0f, leaving %.1f min of the hour"),Before45,S/60.,Used,B->Health,60-S/60.));
+        }
+        // Each want alone, and both. What is not being watched is kept full.
+        struct FWant { const TCHAR* Name; bool bFood, bDrink; EReturnCollapse End; };
+        for (const FWant& W:{FWant{TEXT("hungry"),true,false,EReturnCollapse::Hunger},FWant{TEXT("thirsty"),false,true,EReturnCollapse::Thirst},FWant{TEXT("neither eaten nor drunk"),true,true,EReturnCollapse::Thirst}})
+        {
+            UReturnVitals* B=Fresh();
+            double Warned=-1, Bare=-1, Died=-1;
+            float AtBare=0, Toil=0, Stroke=0;
+            for (int32 S=0;S<7200 && B->Collapse==EReturnCollapse::None;S++)
+            {
+                Second(B,S);
+                if (!W.bFood) B->Food=80;
+                if (!W.bDrink) B->Drink=80;
+                if (Warned<0 && (B->FoodStage() || B->DrinkStage())) Warned=S/60.;
+                if (Bare<0 && (B->FoodStage()==2 || B->DrinkStage()==2)) { Bare=S/60.; AtBare=B->Health; Toil=B->Toil(); Stroke=B->Stroke(); }
+                Died=S/60.;
+            }
+            Check(B->Collapse==W.End && B->Health<=0 && Warned>0 && Bare>Warned+8 && AtBare>99 && Died>Bare+8,
+                FString::Printf(TEXT("%s: warned at %.1f min, empty at %.1f with health %.0f, effort %.0f%% and stroke %.0f%%, health gone at %.1f"),W.Name,Warned,Bare,AtBare,Toil*100,Stroke*100,Died));
+            Check((W.bFood ? Toil>1.1f : FMath::IsNearlyEqual(Toil,1.f)) && (W.bDrink ? Stroke<.85f : Stroke>.99f),FString::Printf(TEXT("%s: hunger costs effort, thirst costs the stroke, and neither does the other's part"),W.Name));
+        }
+        // Oxygen and temperature end a run by themselves and take no health (D41).
+        {
+            UReturnVitals* B=Fresh();
+            B->Oxygen=0;
+            for (int32 S=0;S<60 && B->Collapse==EReturnCollapse::None;S++) B->Advance(1,true,false,.7f,FVector::ZeroVector);
+            Check(B->Collapse==EReturnCollapse::Oxygen && B->Health==100,TEXT("oxygen-starved: a blackout with health untouched"));
+            B=Fresh();
+            for (int32 S=0;S<1800 && B->Collapse==EReturnCollapse::None;S++) { B->Oxygen=B->TankLitres; B->Food=B->Drink=80; B->Advance(1,true,false,0,B->ColdAt); }
+            Check(B->Collapse==EReturnCollapse::Cold && B->Health==100,TEXT("cold: a collapse with health untouched"));
+        }
+        // Healing is slow, and only for a diver who is fed, hydrated, warm and breathing.
+        const auto Heals=[&Fresh](TFunctionRef<void(UReturnVitals*)> With)
+        {
+            UReturnVitals* B=Fresh();
+            B->Food=B->Drink=80; B->Health=60;
+            With(B);
+            B->Advance(1,false,true,0,FVector::ZeroVector);
+            return B->Health-60;
+        };
+        const float Well=Heals([](UReturnVitals*){});
+        Check(Well>0 && Well<.1f && Heals([](UReturnVitals* B){ B->Food=20; })==0 && Heals([](UReturnVitals* B){ B->Drink=20; })==0
+            && Heals([](UReturnVitals* B){ B->Body=34; })==0 && Heals([](UReturnVitals* B){ B->Breathless=.9f; })==0,FString::Printf(TEXT("health returns at %.1f a minute to a diver who is well, and not to one hungry, thirsty, cold or out of breath"),Well*60));
+
+        // The rations in the stores: carried or in the open locker, once each, and nothing else can be eaten.
+        FReturnStores S;
+        S.Reset(false);
+        FString Why;
+        const int32 Meal=S.Find(TEXT("Meal_2"));
+        Check(!S.Edible(Meal,false) && S.Edible(Meal,true) && !S.Edible(S.Find(TEXT("Kit")),true) && S.Feed(Meal,false)==0 && S.Items.Num()==FReturnStores::Fixed,TEXT("a meal in the shut locker and the medical kit are refused, and nothing is lost"));
+        Check(S.Feed(Meal,true)==1 && S.Find(TEXT("Meal_2"))<0 && S.Items.Num()==FReturnStores::Fixed-1 && S.Sound(Why),FString::Printf(TEXT("one meal eaten is one thing fewer %s"),*Why));
+        Waking();
+    });
+
+    // In the cabin, by the screen. Time goes on behind it.
+    const TSharedRef<int32> PickupWas=MakeShared<int32>(0);   // pickup cues before the first ration. Eating and drinking add none
+    Do([this,PickupWas]
+    {
+        *PickupWas=D->Sound->Heard(TEXT("Item_Pickup"));
+        D->Stores.Quick(D->Stores.Find(TEXT("Meal_1")),true);   // test setup: carried, as the locker would give them
+        D->Stores.Quick(D->Stores.Find(TEXT("Water")),true);
+        V()->Food=20; V()->Drink=20;
+        Tap(EKeys::Tab);
+    });
+    Wait(.5f);
+    Do([this]{ Check(D->Pack->bOpen && D->Pack->Conditions.Num()==2,FString::Printf(TEXT("the screen is open and names %d conditions"),D->Pack->Conditions.Num())); Shot(TEXT("Vitals-01-conditions")); Half=V()->Drink; });
+    Wait(2);
+    Do([this]{ Check(V()->Drink<Half,TEXT("hydration goes on falling behind the open screen")); });
+    Use(1);
+    Do([this,Rations]
+    {
+        FString Why;
+        Check(Rations(1)==2 && Rations(2)==1 && V()->Food>60 && V()->Food<66 && D->Stores.Fed[1]==1 && D->Stores.Sound(Why),FString::Printf(TEXT("Eat uses one meal, food is %.0f and two meals are left %s"),V()->Food,*Why));
+        // Vitals 02: the clip puts the screen away, moves the left arm alone and lets go of it by itself.
+        Check(D->FeedClip && !FCString::Strcmp(D->FeedClip,TEXT("Eat")) && !D->Pack->bOpen,TEXT("the left hand brings the meal to the helmet, with the screen out of its way"));
+    });
+    // The glove is over the lower edge of the view from .5 s into the clip to 1 s, and highest at .75. Before that it is still coming up.
+    Until(TEXT("the glove is raised to eat"),2,[this]{ return D->FeedClip && D->FeedAt>=.72f; });
+    Do([this,PickupWas]{ Check(D->Sound->Heard(TEXT("Eat"))==1 && D->Sound->Heard(TEXT("Drink"))==0 && D->Sound->Heard(TEXT("Item_Pickup"))==*PickupWas,TEXT("one meal is heard once, without the pickup cue")); Shot(TEXT("Vitals-09-eat")); });
+    Wait(1.4f);
+    Do([this]{ Check(!D->FeedClip,TEXT("and is free again when the clip has ended")); if (!D->Pack->bOpen) Tap(EKeys::Tab); });
+    Wait(.7f);
+    Use(2);
+    Do([this]{ Check(D->FeedClip && !FCString::Strcmp(D->FeedClip,TEXT("Drink")),TEXT("the drink has a movement of its own")); });
+    Until(TEXT("the glove is raised to drink"),2,[this]{ return D->FeedClip && D->FeedAt>=.85f; });
+    Do([this,PickupWas]{ Check(D->Sound->Heard(TEXT("Drink"))==1 && D->Sound->Heard(TEXT("Eat"))==1 && D->Sound->Heard(TEXT("Item_Pickup"))==*PickupWas,TEXT("one drink is heard once, without the pickup cue")); Shot(TEXT("Vitals-10-drink")); });
+    Do([this,Rations]{ Check(Rations(2)==0 && V()->Drink>65 && V()->Drink<71 && D->Stores.Fed[2]==1,FString::Printf(TEXT("Drink uses the one water ration, hydration is %.0f"),V()->Drink)); });
+    Wait(2.5f);
+    Do([this]{ if (!D->Pack->bOpen) Tap(EKeys::Tab); D->Stores.Quick(D->Stores.Find(TEXT("Meal_2")),true); V()->Food=95; });
+    Wait(.5f);
+    Use(1);
+    Do([this,Rations]{ Check(Rations(1)==2 && !D->FeedClip && !D->bFeedDue && D->Sound->Heard(TEXT("Eat"))==1 && D->Pack->Said(D->Stores)==TEXT("NOT HUNGRY"),TEXT("a full diver keeps the meal, hears no eating and is told NOT HUNGRY")); Tap(EKeys::Escape); });
+    Wait(.5f);
+
+    // Time and the body go on behind the fabricator's screen and the log on the wrist.
+    Do([this]{ Waking(); D->Pod.bFabricating=true; D->Pack->Bench(); Half=V()->Drink; Peak=D->Pod.Left; });   // test setup: the machine already runs
+    Wait(2);
+    Do([this]
+    {
+        Check(D->Pack->bBench && V()->Drink<Half-.05 && D->Pod.Left<Peak-1.5,TEXT("two seconds at the fabricator's screen cost two seconds of clock and body"));
+        Tap(EKeys::Escape);
+    });
+    Wait(.4f);
+    Do([this]{ Tap(EKeys::Q); });
+    Wait(1);
+    Do([this]{ D->WristPage=1; Half=V()->Drink; Peak=D->Pod.Left; });
+    Wait(2);
+    Do([this]{ Check(D->bWristUp && D->WristPage==1 && V()->Drink<Half-.05 && D->Pod.Left<Peak-1.5,TEXT("and so do two seconds of reading the log")); D->WristPage=0; });
+    // All five readings at once, on the wrist and on the glass under frost, for comparing with the approved sheet.
+    const auto Both=[this](const TCHAR* OnWrist,const TCHAR* OnGlass,float Litres,float Body,float Health,float Food,float Drink)
+    {
+        Do([this,Litres,Body,Health,Food,Drink]{ Float(FVector(2880,0,-580),180,0,Litres); V()->Body=Body; V()->Health=Health; V()->Food=Food; V()->Drink=Drink; if (!D->bWristUp) Tap(EKeys::Q); });
+        Wait(1.2f);
+        Do([this,OnWrist]
+        {
+            const UReturnDials* G=D->Dials;
+            Check(G->Reserve[0]==FMath::CeilToInt32(V()->Health) && G->Reserve[1]==FMath::CeilToInt32(V()->Food) && G->Reserve[2]==FMath::CeilToInt32(V()->Drink)
+                && G->Alarm[0]==V()->HealthStage() && G->Alarm[1]==V()->FoodStage() && G->Alarm[2]==V()->DrinkStage(),
+                FString::Printf(TEXT("the dials tell health %d %s, food %d %s, water %d %s"),G->Reserve[0],UReturnDials::Trouble(0,G->Alarm[0]),G->Reserve[1],UReturnDials::Trouble(1,G->Alarm[1]),G->Reserve[2],UReturnDials::Trouble(2,G->Alarm[2])));
+            Shot(OnWrist);
+        });
+        Wait(.3f);
+        Do([this]{ Tap(EKeys::Q); });
+        Wait(.9f);
+        Do([this,OnGlass]{ Shot(OnGlass); });
+        Wait(.3f);
+    };
+    Both(TEXT("Vitals-03-wrist-cruise"),TEXT("Vitals-04-visor-cruise"),148,37,100,78,65);
+    Both(TEXT("Vitals-05-wrist-low"),TEXT("Vitals-06-visor-low"),50,36,32,21,29);
+    Both(TEXT("Vitals-07-wrist-frost"),TEXT("Vitals-08-visor-frost"),20,34,18,0,0);
+
+    // Water from ice, by the machine: one sample, one ration, one drink.
+    Do([this,Give]
+    {
+        Waking();
+        D->Pod.bFabricating=true;   // test setup: the machine already runs
+        Check(D->Make(EMade::Ration)==EDeny::Short,TEXT("no ice, no water"));
+        Give({EOre::Ice,EOre::Ice});
+        Check(D->Make(EMade::Ration)==EDeny::None && D->Stores.Count(EOre::Ice)==1 && D->Pod.Job==int32(EMade::Ration),TEXT("one ice sample starts one water ration"));
+    });
+    Until(TEXT("the water ration is finished"),9,[this]{ return D->Pod.Tray==int32(EMade::Ration); });
+    Do([this,First]
+    {
+        FString Why;
+        Check(D->Take()==EDeny::None && D->Stores.Has(EMade::Ration)==1 && D->Stores.Sound(Why),FString::Printf(TEXT("collected into the pack %s"),*Why));
+        V()->Drink=10;
+        Check(D->Consume(First(2)) && D->Stores.Has(EMade::Ration)==0 && FMath::IsNearlyEqual(V()->Drink,60.f,.5f) && D->Stores.Sound(Why),FString::Printf(TEXT("and drunk, once: hydration %.0f %s"),V()->Drink,*Why));
+        Check(!D->Consume(First(2)),TEXT("there is no second drink in it"));
+    });
+    Wait(2.5f);
+
+    // Under water, sealed: the same screen feeds the diver.
+    Do([this]
+    {
+        Float(FVector(2880,0,-580),180,0,150);
+        D->Stores.Quick(D->Stores.Find(TEXT("Meal_1")),true);
+        V()->Food=10;
+        Tap(EKeys::Tab);
+    });
+    Wait(.5f);
+    Use(1);
+    Do([this,Rations]{ Check(D->Place==EReturnPlace::Water && Rations(1)==2 && V()->Food>50,FString::Printf(TEXT("a meal is eaten under water, food is %.0f"),V()->Food)); Shot(TEXT("Vitals-02-underwater")); if (D->Pack->bOpen) Tap(EKeys::Escape); });
+    Wait(2.5f);
+
+    // Health runs out: its own cause, then a new trial with everything back.
+    Do([this]{ V()->Oxygen=150; LastOxygen=-1; V()->Food=80; V()->Drink=0; V()->Health=.1f; Before=D->Blackouts; });
+    Until(TEXT("dehydration ends the run"),5,[this]{ return D->Ended>=0; });
+    Do([this]{ Check(D->Cause==EReturnCollapse::Thirst && D->Blackouts==Before+1,TEXT("the run ends from dehydration and says so")); });
+    Until(TEXT("the trial restarts"),8,[this]{ return D->Ended<0; });
+    Wait(.3f);
+    Do([this,Rations]{ Check(V()->Health==100 && V()->Food>69 && V()->Drink>69 && Rations(1)==3 && Rations(2)==1 && D->Stores.Eaten==0,TEXT("a new trial: health, food, hydration and all four rations are back")); });
 }
 
 // -ReturnFrom=filter runs this alone. Step 06 (director, 21 December): the filter works from the start on a worn cassette, which makes
@@ -6686,7 +7044,7 @@ void AReturnDiver::Route(float Dt)
         // equip is Step 03: the stores, the equipment screen, the belt, the tanks and a loaded swim. It alone starts with the lamp in the locker.
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:From==TEXT("haul")?25:From==TEXT("fab")?26:From==TEXT("rocks")?27:From==TEXT("filter")?28:0;
+        const int32 First=From==TEXT("swim")?1:From==TEXT("sway")?2:From==TEXT("return")?3:From==TEXT("survival")?4:From==TEXT("idle")?5:From==TEXT("sound")?6:From==TEXT("pacing")?7:From==TEXT("look")?8:From==TEXT("assets")?9:From==TEXT("suit")?10:From==TEXT("surface")?11:From==TEXT("readout")?12:From==TEXT("pane")?13:From==TEXT("impact")?14:From==TEXT("water")?15:From==TEXT("step3")?16:From==TEXT("step4")?17:From==TEXT("arrows")?18:From==TEXT("baseline")?19:From==TEXT("step2")?20:From==TEXT("wrist")?21:From==TEXT("clock")?22:From==TEXT("lens")?23:From==TEXT("equip")?24:From==TEXT("haul")?25:From==TEXT("fab")?26:From==TEXT("rocks")?27:From==TEXT("filter")?28:From==TEXT("vitals")?29:0;
         Script->bQuiet=FParse::Param(FCommandLine::Get(),TEXT("ReturnQuiet"));
         if (First==0) { Script->Cabin(); Script->Hatch(); }
         else if (First==5) Script->Wait(60);   // a minute standing in the cabin: the frame pacing baseline for this machine
@@ -6725,6 +7083,7 @@ void AReturnDiver::Route(float Dt)
         if (First==26) Script->Fab();
         if (First==27) Script->Rocks();
         if (First==28) Script->Filter();
+        if (First==29) Script->Needs();
         if (First==16) Script->Step3();   // for this step's changes only, not part of the whole trial
         UE_LOG(LogTemp,Display,TEXT("P02 route begins  %d steps"),Script->Steps.Num());
     }

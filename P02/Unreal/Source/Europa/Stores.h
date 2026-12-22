@@ -23,20 +23,21 @@ struct FReturnItem
     int32 Ore=-1;                      // Step 04: a fragment gathered from the ice, by EOre. Its name is told by what is known of its kind
     bool bPending=false;               // reserved until pickup commits or fabrication completes
     int32 Made=-1;                     // Step 05: a part the fabricator made, by EMade
+    int32 Feeds=0;                     // Step 07: a ration, used up at once and whole. 1 a meal, 2 drinking water
 };
 
 // Step 04. The three families of the first haul and the loose ice beside the practice seam (FIRST_HAUL.md, Locker and handling; Art/Expedition): each 1 x 1.
 enum class EOre : uint8 { Copper, Iron, Carbon, Ice, Kinds };
 
 // Step 05. What the fabricator makes in the first haul (FIRST_HAUL.md, Locker and handling; Transactions and expected result).
-enum class EMade : uint8 { Medium, Cassette, Kinds };
+enum class EMade : uint8 { Medium, Cassette, Ration, Kinds };   // Ration, Step 07: drinking water from one ice sample
 
 // What a transaction takes from the diver's own cargo, and for a recipe what it gives and how long the machine works on it.
 struct FReturnRecipe
 {
     const TCHAR* Name=TEXT("");
     int32 Ore[int32(EOre::Kinds)]={0,0,0,0};
-    int32 Part[int32(EMade::Kinds)]={0,0};
+    int32 Part[int32(EMade::Kinds)]={0,0,0};
     float Seconds=0;                   // 0: at once
 };
 
@@ -84,6 +85,10 @@ struct FReturnStores
     // Step 04. What is known of each kind is shared by every piece of it, in the ice or carried, for the whole trial (D34a).
     bool Known[int32(EOre::Kinds)]={false,false,false,false};
     static constexpr int32 Fixed=9;                           // the things of Step 03. Whatever follows them was gathered
+    int32 Eaten=0;                                            // of those, the rations used up
+    int32 Fed[3]={0,0,0};                                     // rations used up so far, by FReturnItem::Feeds
+    bool Edible(int32 Item,bool bLocker) const;               // a ration carried, or in the locker while it stands open
+    int32 Feed(int32 Item,bool bLocker);                      // uses one up: gone in the same moment. Returns what it was, 0 if refused
     static float OreKg(EOre Kind);
     static const TCHAR* OreName(EOre Kind);                   // once identified
     static const TCHAR* OreIcon(EOre Kind);                   // its picture, Icon_<Family> (Art/Expedition/Geology/Icons)

@@ -2,7 +2,7 @@ param(
     [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.9",
     [ValidateSet("All","Editor","Sound","Art","Package","Repack")][string]$Step = "All",
     # Folder under Builds. Each step has its own, so an approved build stays as it was.
-    [string]$Archive = "Prototype02-Step06"
+    [string]$Archive = "Prototype02-Step07"
 )
 # Builds Prototype 02 from this folder alone. Every path below starts at $PSScriptRoot, so the folder can be moved or copied.
 $ErrorActionPreference = "Stop"
@@ -52,16 +52,18 @@ if ($Step -in 'All','Sound') {
         @(Get-Listed '.' '*.wav' $bench -column File) +
         @(Get-Listed '.' '*.wav' (Join-Path $PSScriptRoot 'Art\Interaction') -column File) +   # Step 05: the refusal cue and seventeen louder masters
         @('Refill_Start','Refill_Loop','Refill_End' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Filtration\Refill\$_.wav")}) +
+        @('Exert','Recover' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Vitals\$_.wav")}) +   # Step 07
+        @('Eat','Drink' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Vitals\Provisions\$_.wav")}) +
         @('B-Cycle','A-Select','A-Press','A-Engage','A-Lock','A-Ready','A-Denied','A-Blocked' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Reports\Step-05\$_.wav")})   # the director's picks from sound study 08c
-    if ($Step -eq 'Sound' -or !$made -or !(Test-Path (Join-Path $out 'Refill_Loop.uasset')) -or $made.LastWriteTime -lt (Get-Newest $cues)) {
+    if ($Step -eq 'Sound' -or !$made -or !(Test-Path (Join-Path $out 'Refill_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Recover.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
-        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
+        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }
 }
 if ($Step -in 'All','Art') {
     # Skipped when no source is newer than the last import.
     $done = Join-Path $PSScriptRoot 'Unreal\Intermediate\P02\Imported.txt'
-    $there = Test-Path (Join-Path $PSScriptRoot 'Unreal\Content\P02\Art\Pod_Shell.uasset')
+    $there = (Test-Path (Join-Path $PSScriptRoot 'Unreal\Content\P02\Art\Pod_Shell.uasset')) -and (Test-Path (Join-Path $PSScriptRoot 'Unreal\Content\P02\Art\Vital_Food_Normal.uasset'))
     $files = @(Get-Listed 'P01-Final' '*') + @(Get-Listed 'P01-Impact' 'Water/*') + (Get-Item $art) + @(Get-ChildItem (Join-Path $kept 'Instruments\PNG\*.png'), (Join-Path $kept 'Fonts\IBM-Plex-Mono\*')) +
         @('Candidates.csv','Wrist\Diver.glb','Pod\Plate.png' | ForEach-Object {Get-Item (Join-Path $kept "P01-Step3\$_")}) +
         @('Import.csv','Models\Bays-R2.glb' | ForEach-Object {Get-Item (Join-Path $cabin $_)}) +
@@ -72,7 +74,8 @@ if ($Step -in 'All','Art') {
         @(Get-Listed '.' '*' $trip -column File) +    # and all of this list, as art.py checks all of it
         (Get-Item (Join-Path $trip 'Gather\Gather.glb')) +   # the raised pickup clip, delivered after the list
         @(Get-Listed '.' '*.png' $bench -column File) +
-        @(Get-Listed '.' '*.glb' (Join-Path $PSScriptRoot 'Art\Deposits') 'Dimensions.csv' -column File)   # Step 05, Deposits 10: three beds and twelve samples
+        @(Get-Listed '.' '*.glb' (Join-Path $PSScriptRoot 'Art\Deposits') 'Dimensions.csv' -column File) +   # Step 05, Deposits 10: three beds and twelve samples
+        @(Get-Listed '.' '*' (Join-Path $PSScriptRoot 'Art\Vitals') 'Review02.csv' '*.wav' -column File)   # Step 07: the dials' symbols, three pictures and the two clips
     if ($Step -eq 'Art' -or !$there -or !(Test-Path $done) -or (Get-Item $done).LastWriteTime -lt (Get-Newest $files)) {
         Remove-Item $done -ErrorAction SilentlyContinue
         & $editor $project -run=pythonscript "-script=$art" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
@@ -87,6 +90,7 @@ if ($Step -in 'All','Package','Repack') {
     # EuropaP02.exe alone opens Prototype 02 as well. The launcher adds the window size.
     $play = '@echo off', 'start "" /D "%~dp0" "%~dp0EuropaP02.exe" "/Engine/Maps/Entry?game=P02" -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 120" %*'
     Copy-Item (Join-Path $kept 'Fonts\IBM-Plex-Mono\OFL.txt') (Join-Path $dest 'Windows\IBM Plex Mono license.txt')
+    Copy-Item (Join-Path $PSScriptRoot 'Art\Vitals\Provisions\Audio-Credits.txt') (Join-Path $dest 'Windows\Audio-Credits.txt')   # CC BY 4.0 asks for it wherever the sounds go
     Set-Content -Path (Join-Path $dest 'Windows\Play Prototype 02.cmd') -Value $play -Encoding ascii
 }
 [IO.File]::WriteAllBytes($ini, $before)

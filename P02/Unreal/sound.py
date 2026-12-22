@@ -185,6 +185,28 @@ for name, digest in {
     listed[name] = path
     station.append(name)
 REPEATED.append('Refill_Loop')
+# The two breaths of Vitals 01, approved 22 December (Step 07): a strained one for a weakened diver at work, and one of relief.
+for name, digest in {
+    'Exert': 'a07c1e296bd41055b9fadbd9377d2f1be2debd7d7fc7553a8d846ea0de03fc5a',
+    'Recover': 'c7e1d312a41cdc3aa0fe6b64818d7310ea30bc3cd1df10f19ad373f052647956',
+}.items():
+    path = os.path.normpath(os.path.join(root, '..', '..', '..', 'Vitals', name + '.wav'))
+    with open(path, 'rb') as source:
+        if hashlib.sha256(source.read()).hexdigest() != digest:
+            raise RuntimeError('Unapproved breath ' + name)
+    listed[name] = path
+    station.append(name)
+# The meal and the drink of Provisions 01, approved 22 December for Step 07. Recordings under CC BY 4.0: their credits ship beside the game.
+for name, digest in {
+    'Eat': '4a0ae863b3e6240edf880702cfb0557dd5df183427794c3b08fec0232c4df205',
+    'Drink': 'e3d7db9c00a66c01cac7b85b22c807f7215dce478bc54e1c7115cbac9ae602e1',
+}.items():
+    path = os.path.normpath(os.path.join(root, '..', '..', '..', 'Vitals', 'Provisions', name + '.wav'))
+    with open(path, 'rb') as source:
+        if hashlib.sha256(source.read()).hexdigest() != digest:
+            raise RuntimeError('Unapproved ration sound ' + name)
+    listed[name] = path
+    station.append(name)
 loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']
 shorts = ['Pod-Beacon-v01', 'Inhale-v02', 'Exhale-v02', 'Inhale-B-v02', 'Exhale-B-v02', 'Helmet-Seal-v01',

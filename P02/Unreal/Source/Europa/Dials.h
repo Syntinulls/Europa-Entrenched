@@ -42,12 +42,19 @@ public:
     float Lean=0;                                                  // temperature, -1 cold collapse to 1 heat collapse, beyond a half once warned
     int32 Trend=0;                                                 // 1 while the body keeps warming, -1 while it keeps cooling, 0 when steady
     int32 Speed=0;                                                 // arrows shown: 0 steady, 1 slow, 2 from a degree a minute, 3 from two
+    // Step 07 (Art/Vitals/Dials, Vitals 01, approved 22 December): health, food and hydration, on the wrist beside the first two instruments and
+    // on the visor as a group of their own at the right edge (director, the same day). Oxygen and temperature stay where they were. Shown with bPaged.
+    int32 Reserve[3]={100,100,100};                                // 0 to 100, as told. An empty one alone reads 0
+    int32 Alarm[3]={0,0,0};                                        // 0 fine, 1 low, 2 danger or empty
+    static const TCHAR* Trouble(int32 Which,int32 Grade);
     float Shine(int32 Arrow) const;                                // brightness of one arrow now, counted from the tail. The light runs from the tail to the tip, then rests
     float Cap() const;                                             // where the column ends, in the 100 x 100 gauge: 81 at cold collapse, 45 neutral, 9 at heat collapse
 
 private:
     friend struct FReturnRoute;
     void Wrist();
+    void Needs(UCanvas* To,int32 Which,FVector2D Middle,float Radius,float Tall,FVector2D Symbol,float Lift);   // one new dial: its arc, value and symbol
+    void Squeeze(UCanvas* To,const FString& Text,FVector2D At,float Tall,float Wide,float Strength,bool bReversed=false);   // centred, no wider than Wide
     void Notes(UCanvas* To);                                       // the wrist's second page
     void Tank(FVector2D Middle,FVector2D Radius,float Width,float Rest);   // the oxygen arc: all of it at Rest, what is left of the tank lit
     void Gauge(UCanvas* To,FVector2D At,float Size);               // the thermometer, the same on both displays. At: upper left of its square
@@ -61,6 +68,9 @@ private:
     bool bWell=false;                                              // the tube's dark inside is drawn
     FString Said;
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Corner;         // visor marks, sharp
+    UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Trio;           // the visor's right-hand group, sharp
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> OverTrio;
+    UPROPERTY() TObjectPtr<UTexture2D> Symbols[9];                 // Vital_<which>_<stage>, three stages of each
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Well;           // the dark inside of the tube, under the visor marks
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Plain;          // wrist marks, sharp
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Lit;            // wrist with bleed and raster

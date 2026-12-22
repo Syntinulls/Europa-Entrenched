@@ -294,6 +294,16 @@ private:
     int32 Identified=0;                                                   // carried samples scanned in the equipment screen, as last heard
     float Grasp=-1;                                                   // seconds into the left hand's reach for a fragment, negative when it rests
     int32 QueuedGrasps=0;
+    // Step 07: a ration from the pack. It is used up and does its good at once, and the left hand's clip only shows it.
+    bool Consume(int32 Item);
+    const TCHAR* FeedClip=nullptr;                                    // Eat or Drink while one plays. A package without the clips shows none
+    int32 FedWas=0;                                                   // rations used up, as last heard
+    float FeedAt=0;                                                   // seconds into it
+    bool bFeedDue=false;                                              // its sound is still to come
+    // Seconds into the clip at which the sound begins, so the bite and the sip meet the raised glove (over the view from .5 to 1 s).
+    // Both sounds end before the sigh of relief at 1.6 s.
+    UPROPERTY(Config) float EatSoundAt=.2f;
+    UPROPERTY(Config) float DrinkSoundAt=.5f;
     // Step 05: the fabricator. Mended by hand from what is carried, it then takes one job at a time and lays what it made in its tray.
     void Fabricate(float Dt);                                         // the repair under the hand, and the job in the machine
     EDeny Make(EMade What);                                           // asks the machine for a part. Refused, nothing is spent and the reason is told

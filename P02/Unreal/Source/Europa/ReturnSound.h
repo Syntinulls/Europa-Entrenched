@@ -18,6 +18,9 @@ struct FReturnHeard
     float Effort=0, Fatigue=0, Breathless=0;
     int32 Strokes=0;        // propulsive fin strokes so far
     int32 Air=0;            // 0 fine, 1 low, 2 critical, 3 empty
+    float Strain=0;         // Step 07: how far hunger, thirst or lost health weigh on the diver, 0 to 1
+    bool bRelief=false;     // a ration was taken this frame
+    int32 Need=0;           // Step 07: food, hydration and health warnings that stand, one bit each
     bool bExposed=false;    // cold or heat has begun to weaken the diver
     FVector Call=FVector::ZeroVector;
     bool bCall=false;       // far enough out for the distant call
@@ -49,6 +52,7 @@ public:
     void Page(bool bOpen);                            // the log, dry and close, as it was delivered
     void Cue(const TCHAR* Name) { Strike(Name,1); }   // Step 03: a hand or equipment cue, close and at its delivered level. A repeat replaces itself
     void Soft(const TCHAR* Name,float Gain) { Strike(Name,Gain); }   // Step 04: the same, quieter
+    void Ration(bool bMeal);                          // Step 07: one meal or drink taken (Provisions 01)
     void Hum(bool bOn,float Dt);                      // Step 04: the scanner's loop, up and down over ScanFade while the sweep fills
     void Machine(const TCHAR* Name,const FVector& At,bool bFades);   // something in the cabin answers, from where it stands
     bool Warning() const { return (Speech.IsValid() && Speech->IsPlaying()) || Live(TEXT("Wrist_Alert")); }
@@ -107,6 +111,9 @@ public:
     UPROPERTY(Config) float ScanDuck=.35f;
     UPROPERTY(Config) float PickupGain=.6f;           // quiet
 
+    // Step 07, Provisions 01. Below unity: the drink peaks at -0.3 dB as delivered and is heard over the beds.
+    UPROPERTY(Config) float RationGain=.8f;
+
     UPROPERTY(Config) float MachineNear=150;          // cm at which a station is at its delivered level. It loses a little across the cabin
 
     UPROPERTY(Config) float EventGain=.9f;
@@ -150,6 +157,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Beds;   // cabin, depth, current, drift, hull
     TMap<FName,TWeakObjectPtr<UAudioComponent>> Last;
     TWeakObjectPtr<UAudioComponent> Breath, Pulse, Speech;
+    float SinceStrain=1e6f, Relief=-1;   // seconds since the last strained breath, and until one of relief. Negative: none is due
     UPROPERTY() TObjectPtr<UAudioComponent> Sweep;    // the scanner's loop, silent until asked for
     float SweepLevel=0;
     bool bSweeping=false;

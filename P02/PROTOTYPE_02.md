@@ -2,7 +2,7 @@
 
 **Plan approved by the director · 17 December 2026.** Windows PC, solo, Unreal 5.9. P02 establishes core survival during the first hour. Manage oxygen, temperature, health, hunger and hydration. Use the complete inventory foundation, gather, craft and explore a limited part of the Barrens. Restore oxygen filtration and replace the pod's failing power cells before shutdown. Saving and loading first enter scope in P03.
 
-**Current responsibilities · 21 December 2026.** [GPT](../EUROPA_ENTRENCHED.md#project-responsibilities) owns all builds, testing, documentation and other work outside Unreal programming across every step. Fable’s deliverables below cover Unreal code and scripts only. Completed steps retain their historical credits.
+**Assignments** follow [Team responsibilities](../EUROPA_ENTRENCHED.md#project-responsibilities). Legacy field names are retained for the running desk parser. Read the two categories as design and production, then implementation. They assign no work. See the handoff for historical credits.
 
 ## What the player should experience
 
@@ -77,7 +77,7 @@ Director direction, 18 December. Hold LMB on an unknown target for about two sec
 
 #### Pod displays and wrist controls
 
-Before the first dive, let players read the fault, its consequence and the next action at the device. Keep the approved icons and fonts. GPT supplies the revised faces, physical damage cues, prompts and bottom control strip in the Step 04 study. Fable connects the displays to device states, inventory and active bindings.
+Before the first dive, let players read the fault, its consequence and the next action at the device. Keep the approved icons and fonts. Supply the revised faces, physical damage cues, prompts and bottom control strip in the Step 04 study. Connect the displays to device states, inventory and active bindings.
 
 | Where | What the player sees and can do |
 | --- | --- |
@@ -180,8 +180,8 @@ Playtest the packaged hour, review player ratings and preserve the accepted buil
 
 - **GPT delivers** the [numeric player test](Playtests/README.md), aggregated ratings with sample counts, a review of the hardest decisions, recommended fixes and an explicit recommendation to revise or close. Record asset effort, integration iterations and outstanding rights questions for M2 planning. Deliver the exact Windows candidate, controls, hardware and performance record, test results, known limits and any source/package differences. Repackage only for approved fixes. Identify the build the director actually played.
 - **Fable delivers** any approved Unreal code fixes and identifies the revision ready for GPT to package.
-- **Pass when** the director accepts a specific package. GPT updates the design register and handoff, verifies archive contents and hash, preserves current evidence and records exceptions. Keep build products out of Git. A completed P02 leaves the remaining M2 requirements visible.
+- **Pass when** the director accepts a specific package. Update the design register and handoff, verify archive contents and hash, preserve current evidence and record exceptions. Keep build products out of Git. A completed P02 leaves the remaining M2 requirements visible.
 
 ## Sequencing
 
-While Fable establishes 01, GPT can prepare the layout, item silhouettes and inventory studies. After reach points and grid sizes agree, the locker and resource artwork can proceed in parallel. GPT can test repair transactions with temporary inputs before route placement is final. Review the first haul before tuning recipes. Block out the descent early, then measure the fully loaded cave round trip before fixing travel distances or timing. Do not certify later steps from mockups.
+During 01, prepare the layout, item silhouettes and inventory studies. After reach points and grid sizes agree, the locker and resource artwork can proceed in parallel. Test repair transactions with temporary inputs before route placement is final. Review the first haul before tuning recipes. Block out the descent early, then measure the fully loaded cave round trip before fixing travel distances or timing. Do not certify later steps from mockups.

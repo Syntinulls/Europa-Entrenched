@@ -22,17 +22,21 @@ This is the source of truth for design decisions, outstanding work and release r
 
 ### Project responsibilities
 
-- **The creative director** owns the vision and final design decisions, approves scope and release, and gives playtest feedback.
-- **GPT (Codex)** is the director's primary project contact. GPT owns all project work outside Unreal programming, including planning, milestones, design, documentation, the register, ReviewDesk development and explicitly authorized Git operations. All new ideas go through GPT for creative development, validation against existing systems and a recommendation to the director. GPT owns creation of every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. GPT may write, run, test and maintain code and scripts in any suitable language for artwork and project organization. For every new step GPT presents its own creative work in a [full webpage review](README.md#step-reports) and manages feature feedback. The director reviews Fable’s work in the playable build.
-- **Claude Fable 5.2** alone writes and changes game and engine code, including Unreal C++, Blueprint logic, runtime shaders, gameplay scripts, plugins, import and integration code, build tools and build scripts. Fable reports code changes, dependencies and readiness to GPT through desk progress.
+**The creative director** owns the vision and final design decisions, approves scope and release, and gives playtest feedback.
 
-**[Unreal builds and packaging](README.md#unreal-builds-and-packaging).** GPT runs existing tools for authorized builds. On shared work, Fable hands off the ready revision. GPT runs the packaged game, performs gameplay checks and records results and outstanding issues against the specific build. GPT sends failure evidence to Fable for code fixes and retests after a fresh handoff.
+Use [Development → Team](ReviewDesk/README.md#configure-the-team) to identify each lead by name and responsibility. For shared work use the assignments and elected coordinator recorded when the request was sent. The roles below describe responsibilities that may be distributed across leads. A name, provider, model or coordinator designation grants no additional permissions. Existing tool permissions, Git authorization requirements and director approvals still apply.
 
-**Editor work.** GPT owns noncoding Unreal Editor work and may assemble scenes, configure Unreal settings and wire existing Blueprint components and exposed events to existing behavior in Unreal Editor. New or changed logic goes to Fable. Both leads check the director’s approval and file hash for each new art revision before game use. GPT retains responsibility for ReviewDesk and other project tools.
+- **Project management** is the director’s primary contact for planning, milestones, design, documentation, the register, ReviewDesk, project tools and explicitly authorized Git operations. The project owner evaluates new ideas against existing systems and recommends a direction to the director.
+- **Art and design** covers every game asset, including Blender models, textures, materials, animation, environments, lighting, scene composition, effects, cinematics, UI, music and sound. The art owner presents creative deliveries in a [full webpage review](README.md#step-reports) for each new step and manages feature feedback. The director reviews engine work in the playable build. Leads assigned artwork or project organization may write, run, test and maintain code and scripts in any suitable language for those purposes.
+- Only the **Unreal programming owner** writes and changes game and engine code, including Unreal C++, Blueprint logic, runtime shaders, gameplay scripts, plugins, import and integration code, build tools and build scripts. That owner reports code changes, dependencies and readiness to dependent owners through desk progress.
 
-**Shared tasks.** A **Both** assignment on the [private project desk](ReviewDesk/README.md) has one outcome. Before editing, the leads share a plan dividing work by role, naming one owner at a time for each deliverable, file and Unreal asset, and identifying dependencies. Independent work can proceed in parallel. The owner records changes and readiness in a handoff before the other lead makes dependent edits or takes ownership.
+**[Unreal builds and packaging](README.md#unreal-builds-and-packaging).** The build owner runs existing tools for authorized builds. On shared work, the Unreal programming owner hands off the ready revision. The verification owner runs the packaged game, performs gameplay checks and records results and outstanding issues against the specific build. The verification owner sends failure evidence to the Unreal programming owner for code fixes and retests after a fresh handoff.
 
-Every agent follows the [private five-minute reporting rule](ReviewDesk/README.md#standing-five-minute-rule), including child status, image evidence and director task pickup.
+**Editor work.** The noncoding Unreal Editor owner may assemble scenes, configure Unreal settings and wire existing Blueprint components and exposed events to existing behavior in Unreal Editor. New or changed logic goes to the Unreal programming owner. All involved leads check the director’s approval and file hash for each new art revision before game use.
+
+**Shared tasks.** The elected coordinator owns the shared parent task, agrees a plan with participants before edits and coordinates dependencies, integration and completion. Name one owner at a time for each deliverable, file and Unreal asset. Each participant coordinates their own subtask through completion, reports progress, asks the director their own questions and obtains approval for their contribution. Independent work can proceed in parallel. Wait for the owner’s handoff describing changes and readiness before making dependent edits or taking ownership.
+
+Follow the desk’s [live status rules](ReviewDesk/README.md#live-status). Report progress and minutes remaining when scoping queued work and whenever it advances.
 
 See [responsibilities and current work](HANDOFF.md) for examples and task status. Engine selection remains joint with the director. Supported PC operating systems, budget and release date remain open. Both technical trials are complete. Full production awaits scope review.
 
@@ -878,7 +882,7 @@ Mapping is a major exploration activity. Link each step to devices and structure
 
 The [v02 industrial studies](P01/Art/P01-Gallery.html) are the approved reference for player technology throughout the game, including vehicles and structures. Shape equipment around gloved operation, impact protection and field repairs. Show moderate wear where hands, boots and tools make contact. Follow the [industrial construction guidance](P01/Art/ART-DIRECTION.md#industrial-construction). Terrain models, surface textures and living organisms remain open for separate refinement.
 
-**Confirmed.** GPT creates all visual assets, using Blender for 3D models. Keep editable source files alongside game exports. Record export requirements with Fable before integration.
+**Confirmed.** The art owner creates all visual assets, using Blender for 3D models. Keep editable source files alongside game exports. Record export requirements with the Unreal programming owner before integration.
 
 - [ ] ART-01 — Approve a visual guide with scale references, shape language, materials, color, lighting and example views inside the pod, at its light boundary and in a living biome.
 - [ ] ART-02 — Prove the Blender workflow with a pod component and animated organism. Verify units, axes, pivots, UVs, textures, materials, rig, animation, collision, detail levels and reimport in the selected engine.
@@ -893,7 +897,7 @@ The [v02 industrial studies](P01/Art/P01-Gallery.html) are the approved referenc
 
 **D07b · Open water.** Build an immense, dark space through very low, slowly shifting water rumble, soft currents and rare distant movements of uncertain origin. Keep the acoustic environment natural and detailed even when the equipment looks retro. See the [sound guide and original listening study](P01/Art/Audio/SOUND-DIRECTION.md).
 
-**Confirmed.** GPT creates all music and sound effects. The opening requires alarms, stressed machinery, tremors, the unexplained wail and the violent transition to isolation.
+**Confirmed.** The art owner creates all music and sound effects. The opening requires alarms, stressed machinery, tremors, the unexplained wail and the violent transition to isolation.
 
 - [x] AUD-01 — [Sound guide](P01/Art/Audio/SOUND-DIRECTION.md) defines pod air, suit interior, open water, distance, direction, obstruction and changes of space.
 - [ ] AUD-02 — Create and integrate loops and variations for machinery, hatches, breathing, movement, life support, alarms, equipment, gathering, crafting, building, combat and interface feedback. [First prototype mix](P01/Art/Audio/P01-Listening.html) integrated with eight offline checks passed. Listening approval and live device testing remain open.

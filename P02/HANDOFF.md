@@ -1,3 +1,27 @@
+# Survive the full hour
+
+**22 December 2026 · In review** · Opus confirmed E10 and D4 integration at 14:36 for task 6e09fdb3fed14b38a1dcde22f27bdf3d. Successful consumption uses the chosen recording, with oxygen voice priority. Astra resumed the interrupted build using All and verified the [Windows package](Builds/Prototype02-Step07/Windows/Play%20Prototype%2002.cmd) at 15:22. [61/61 vitals checks and matching credits](Verification/Step-07/README.md#provisions-01) supersede the pending integration below. No Step 07 report feedback was outstanding. Listening balance and the later repair route remain unverified. The broader sound audit stays paused.
+
+Director requested separate meal and drink sounds in 6999cbd2121e4facbe8a16562f355207. The two synthetic trials were declined. [Freesound review](Reports/Step-07/index.html#seconds) lists five original choices per action and five additional eating options. Director selected D4 in db1b2c220c6e49dea3a6e6e18ba0d380. E10 selected in cdbe10aa903a457080a9066b51d56bb2. Provisions 01 approved for game use in e154702a3cbd48ec9cf5af78fda6da69. [Manifest](Art/Vitals/Provisions/Import.csv) SHA-256 `7EA6AC76861F5F0711B4F63707EE163F720BE2421806BF260E790077365B0F6F`. [External sound credits](../AUDIO_CREDITS.md) are tracked for the future screen. Fable must replace Item_Pickup in Return.cpp on successful consumption only, import the cues and include Audio-Credits.txt. The collision build predates these changes.
+
+[Ice and collision builds](Verification/Step-07/README.md#additional-step-07-builds) supersede the single ice group described below. Fable delivered scatter at 13:33, collision at 13:38 and the test correction at 13:45. GPT verified 60 pieces of ice beginning at 15.6 m and all 90 solids plus rock beds. The latest collision build is 5010DEC8.
+
+Earlier handoff · Fable confirmed completion at 12:48:57 against 5A5578D8 and reports the only ice source is 126 m out. The late diversion is modeled. Manual pacing and audio remain open.
+
+22 December 2026 · Director start f455e060c247444190f860dc2498b398. [Creative report](Reports/Step-07/index.html). No Step 07 comments at start. GPT owns artwork, sound, documentation, packaging and gameplay verification. Fable confirmed ownership of Unreal source and scripts at 12:09 and requested Art/Vitals/Import.csv. Fable handed back the approved animation integration at 12:29, the equipment test correction at 12:34 and the capture timing change at 12:40. GPT built and ran the [Windows package](Builds/Prototype02-Step07/Windows/Play%20Prototype%2002.cmd). [Results, logs and screenshots](Verification/Step-07/README.md) cover 476/476 checks, then 59/59 repeated on the timing repack. Both gestures are visible. All 15 approved files matched. No local report comments at final check. Editor ice errors were absent from the package. Sound was disabled for the runs. Later repairs remain outside this step.
+
+## Vitals 02 approved for game use
+
+Director answer 02a02afbafc5461f9e44778f4d8d4367 approves the split visor and palm-up gestures. [Review02.csv](Art/Vitals/Review02.csv) SHA-256 `3E9238E0E27B568313C957344259D99AEF3BE3B6AEB55CD1DCBC9F8E2B555542`. Consume.glb `E1E0E619FC968C63D7AE504D713DCA3AA6E93A7D53A0EFF84470F62C0DFB085A` replaces Vitals 01. Other 14 files unchanged.
+
+## Step 07 gameplay checks
+
+Fable handed over Vitals, Stores, Pack, Panels, Return, ReturnSound, ReturnTest and Step 07 build selection at 12:15. GPT reported one failed torso check. Fable revised Return and ReturnTest at 12:18. [Editor verification](Verification/Step-07/README.md) records the original failure and successful retest. Director note 1 supersedes the release of the original Consume.glb. Fable disabled those clips before the 12:23 display and sound handoff.
+
+## Step 07 creative release
+
+Director decision d7eb8ac5c34e4707a4fb4c38a903b751 at 12:19 approved Vitals 01 for game use with a placement instruction. Keep oxygen and temperature fixed. Isolate health, food and water on the right of the visor. Retain the reviewed wrist. This overrides the visor extension in Dials 01. [Manifest](Art/Vitals/Review.csv) SHA-256 `3F20E8FECF79DEBB9CA39C0588AAF0166828B17D8847EA127660AB969D28B39E`, 15 files including Consume.glb `FA2949B2A58CBCC15467361A0D69F1C59272724FE7494F51F7B7158880B9E44F`. Apply the left arm channels only.
+
 # Filtration
 
 ## Immediate mineral pickup

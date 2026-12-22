@@ -43,7 +43,7 @@ namespace
     {
         FString From;
         FParse::Value(FCommandLine::Get(),TEXT("ReturnFrom="),From);
-        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip") && From!=TEXT("haul") && From!=TEXT("fab") && From!=TEXT("rocks") && From!=TEXT("filter");
+        return FParse::Param(FCommandLine::Get(),TEXT("ReturnTest")) && From!=TEXT("equip") && From!=TEXT("haul") && From!=TEXT("fab") && From!=TEXT("rocks") && From!=TEXT("filter") && From!=TEXT("vitals");
     }
 }
 
@@ -638,6 +638,9 @@ void AReturnDiver::ResetTrial()
     if (Haul) Haul->Restart();
     Grasp=-1;
     QueuedGrasps=0;
+    FeedClip=nullptr;
+    bFeedDue=false;
+    Vitals->bNeeds=!bEarlier;
     Shown=Tool();
     HandClip=nullptr;
     bLampOn=true;
@@ -679,12 +682,12 @@ void AReturnDiver::Afloat(const FVector& At,double Yaw)
 void AReturnDiver::End()
 {
     // For the prototypes only: a blackout ends the run and the trial restarts. Campaign recovery is D43.
-    static const TCHAR* Causes[]={TEXT("none"),TEXT("empty tank"),TEXT("cold"),TEXT("heat")};
+    static const TCHAR* Causes[]={TEXT("none"),TEXT("empty tank"),TEXT("cold"),TEXT("heat"),TEXT("starvation"),TEXT("dehydration")};
     Ended=0;
     Cause=Vitals->Collapse;
     Blackouts++;
-    UE_LOG(LogTemp,Display,TEXT("P02 vitals  blackout from %s after %.0f s: tank %.1f L, body %.2f, health %.0f"),
-        Causes[int32(Cause)],Elapsed,Vitals->Oxygen,Vitals->Body,Vitals->Health);
+    UE_LOG(LogTemp,Display,TEXT("P02 vitals  blackout from %s after %.0f s: tank %.1f L, body %.2f, health %.0f, food %.0f, hydration %.0f"),
+        Causes[int32(Cause)],Elapsed,Vitals->Oxygen,Vitals->Body,Vitals->Health,Vitals->Food,Vitals->Drink);
 }
 
 // ---------------------------------------------------------------------------------------------- hatch
@@ -1352,6 +1355,35 @@ EDeny AReturnDiver::Make(EMade What)
     return EDeny::None;
 }
 
+bool AReturnDiver::Consume(int32 Item)
+{
+    // One transaction: the ration is gone and its good is done, or neither. A full diver keeps it (FIRST_HOUR.md, one ration at a time).
+    if (!Stores.Edible(Item,Scene.bLocker) || Ended>=0) return false;
+    const bool bMeal=Stores.Items[Item].Feeds==1;
+    if (bMeal ? !Vitals->CanEat() : !Vitals->CanDrink())
+    {
+        Sound->Cue(TEXT("Item_Blocked"));
+        Pack->Tell(bMeal ? TEXT("NOT HUNGRY") : TEXT("NOT THIRSTY"));
+        return false;
+    }
+    if (!Stores.Feed(Item,Scene.bLocker)) return false;
+    // The list has closed up behind it, so the screen lets go of whatever place it remembered.
+    Pack->Carry=Pack->Menu=Pack->Inspected=-1;
+    if (bMeal) Vitals->Eat(); else Vitals->Quench();
+    UE_LOG(LogTemp,Display,TEXT("P02 vitals  %s at %.0f s: food %.0f, hydration %.0f, health %.0f, %d meals and %d drinks so far"),
+        bMeal?TEXT("ate"):TEXT("drank"),Elapsed,Vitals->Food,Vitals->Drink,Vitals->Health,Stores.Fed[1],Stores.Fed[2]);
+    const TCHAR* Clip=bMeal ? TEXT("Eat") : TEXT("Drink");
+    if (Body->Length(Clip)>0)
+    {
+        FeedClip=Clip;
+        FeedAt=0;
+        bFeedDue=true;                      // Tend sounds it as the glove comes up
+        if (!Scene.bLocker) Pack->Hide();   // so the hand is seen. At the locker the screen and its door stay as they are
+    }
+    else Sound->Ration(bMeal);
+    return true;
+}
+
 EDeny AReturnDiver::Take()
 {
     const EDeny Why=Stores.Collect();
@@ -1496,6 +1528,13 @@ void AReturnDiver::Embody(float Dt)
         UReturnBody::Blend(Pose,Body->Sample(Clip,Grasp),W,Body->Left);
         Lifted=FMath::Max(Lifted,double(W));
     }
+    if (FeedClip)
+    {
+        // Step 07: a meal or a drink, with the left hand, so a tool stays where it is.
+        const float Whole=Body->Length(FeedClip), W=FMath::Clamp(FMath::Min(FeedAt/.08f,(Whole-FeedAt)/.14f),0.f,1.f);
+        UReturnBody::Blend(Pose,Body->Sample(FeedClip,FeedAt),W,Body->Left);
+        Lifted=FMath::Max(Lifted,double(W));
+    }
     // Step 03: taking, swapping and stowing a tool, on the right arm alone (Art/Equipment/Handling). The clip shows the change and never decides it.
     const bool bHandling=HandClip && Body->Length(HandClip)>0;
     if (bHandling)
@@ -1546,7 +1585,7 @@ void AReturnDiver::Embody(float Dt)
     Body->Show(Suit,Pose);
 
     // Device lights follow states that already exist.
-    const bool bWarn=Vitals->AirStage()>0 || Vitals->Frost()>0 || Vitals->HeatWarned();
+    const bool bWarn=Vitals->AirStage()>0 || Vitals->Frost()>0 || Vitals->HeatWarned() || Vitals->FoodStage()>0 || Vitals->DrinkStage()>0 || Vitals->HealthStage()>0;
     if (Body->Status)
     {
         // Its paint is as bright as its light, so an unlit strip is darkened or it would look lit beside the screen.
@@ -1634,6 +1673,25 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
         F.Holds=Dock>=0 ? Stores.Items[Dock].Litres : 0; F.TankWhole=Vitals->TankLitres;
     }
     if (Pack->bStation && (Place!=EReturnPlace::Cabin || Seal>0 || bEarlier)) Pack->bStation=false;
+    // Step 07: what ails the diver, the gravest first, for the equipment screen.
+    {
+        TArray<FString>& Ails=Pack->Conditions;
+        Ails.Reset();
+        const int32 Air=OnTank() ? Vitals->AirStage() : 0;
+        if (Vitals->HealthStage()==2) Ails.Add(TEXT("HEALTH CRITICAL"));
+        if (Air) Ails.Add(TEXT("LOW AIR"));
+        if (Vitals->Frost()>0) Ails.Add(TEXT("COLD"));
+        if (Vitals->HeatWarned()) Ails.Add(TEXT("HOT"));
+        if (Vitals->DrinkStage()==2) Ails.Add(TEXT("DEHYDRATED"));
+        if (Vitals->FoodStage()==2) Ails.Add(TEXT("STARVING"));
+        if (Vitals->FoodStage()==1) Ails.Add(TEXT("HUNGRY"));
+        if (Vitals->DrinkStage()==1) Ails.Add(TEXT("THIRSTY"));
+        if (Vitals->HealthStage()==1) Ails.Add(TEXT("WEAK"));
+        Pack->bRecovering=Vitals->Mending() && Vitals->Health<100;
+        const TCHAR* Warmth=Vitals->Frost()>0 ? TEXT("COLD") : Vitals->HeatWarned() ? TEXT("HOT") : Vitals->Body<36 ? TEXT("COOL") : Vitals->Body>38 ? TEXT("WARM") : TEXT("STABLE");
+        const auto Whole=[](float Value){ return FMath::Clamp(FMath::CeilToInt32(Value),0,999); };
+        Pack->Readings=FString::Printf(TEXT("O2 %dL %s HP%d F%d W%d"),Whole(Vitals->Oxygen),Warmth,Whole(Vitals->Health),Whole(Vitals->Food),Whole(Vitals->Drink));
+    }
     const int32 ChosenWas=Pack->bBench ? Pack->BenchSel : -1;
     Pack->Advance(Dt,K,Stores,Scene);
     // Interactive review 03 (approved 19 December, 13:09): a tick on a change of recipe only, and a press on an accepted Craft or Collect.
@@ -1686,6 +1744,20 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
     {
         Sound->Cue(TEXT("Item_Blocked"));
         UE_LOG(LogTemp,Display,TEXT("P02 pack  refused: %s"),*Pack->Said(Stores));
+    }
+
+    // Step 07: a ration asked for in the screen. After the cues above, which compare places of the list from before.
+    if (const int32 Ask=Pack->FeedAsk; Ask>=0)
+    {
+        Pack->FeedAsk=-1;
+        if (!FeedClip) Consume(Ask);
+    }
+    if (FeedClip)
+    {
+        FeedAt+=Dt;
+        const bool bMeal=!FCString::Strcmp(FeedClip,TEXT("Eat"));
+        if (bFeedDue && Ended<0 && FeedAt>=(bMeal?EatSoundAt:DrinkSoundAt)) { Sound->Ration(bMeal); bFeedDue=false; }
+        if (FeedAt>=Body->Length(FeedClip) || Ended>=0) { FeedClip=nullptr; bFeedDue=false; }
     }
 
     // The right hand. What it owns changed with the transfer. What it shows follows under cover of the clip: a tool is attached below the
@@ -1809,6 +1881,9 @@ void AReturnDiver::Tick(float Dt)
     Frame=FMath::Lerp(Frame,Dt,.08f);
     Slowest=FMath::Max(float(FApp::GetDeltaTime()),Slowest*FMath::Exp(-float(FApp::GetDeltaTime())/4));
 
+    // A blackout that has run its time starts the next trial here, before the eye is placed. Done later in the frame, the first picture of the
+    // cabin still had the swimmer's heading and bank (Step 07 check: the top of the torso in view on one frame).
+    if (Ended>=BlackoutSeconds) ResetTrial();
     uint32 Now=0, Bit=1;
     for (const auto& Action:{PC->Use,PC->Lamp,PC->Wrist,PC->Detail,PC->Restart,PC->Sway,PC->Quit,PC->Fast,PC->Roll,PC->Trial,PC->Stow,PC->Back,PC->Skip,PC->Forth})
     {
@@ -1984,19 +2059,25 @@ void AReturnDiver::Tick(float Dt)
         TripLow=FMath::Min(TripLow,Vitals->Body);
         TripHigh=FMath::Max(TripHigh,Vitals->Body);
     }
-    const int32 Seen=Vitals->AirStage()|(Vitals->Frost()>0?4:0)|(Vitals->Chill()>0?8:0)|(Vitals->HeatWarned()?16:0)|(Vitals->Swelter()>0?32:0);
+    const int32 Seen=Vitals->AirStage()|(Vitals->Frost()>0?4:0)|(Vitals->Chill()>0?8:0)|(Vitals->HeatWarned()?16:0)|(Vitals->Swelter()>0?32:0)
+        |(Vitals->DrinkStage()<<6)|(Vitals->FoodStage()<<8)|(Vitals->HealthStage()<<10);
     if (Seen!=Signs)
     {
         // One line whenever a warning stage begins or ends, so a playtest log shows what the player was shown and when.
         static const TCHAR* Air[]={TEXT("fine"),TEXT("low"),TEXT("critical"),TEXT("empty")};
         UE_LOG(LogTemp,Display,TEXT("P02 vitals  %.0f s: air %s at %.1f L, body %.2f in %.0f degree water%s%s%s%s"),Elapsed,Air[Seen&3],Vitals->Oxygen,Vitals->Body,Vitals->Water,
             Seen&4?TEXT(", frost showing"):TEXT(""),Seen&8?TEXT(", stroke weakened by cold"):TEXT(""),Seen&16?TEXT(", heat warning"):TEXT(""),Seen&32?TEXT(", stroke weakened by heat"):TEXT(""));
+        if ((Seen^Signs)>>6)
+        {
+            static const TCHAR* Want[]={TEXT("fine"),TEXT("low"),TEXT("empty"),TEXT("empty")};
+            UE_LOG(LogTemp,Display,TEXT("P02 vitals  %.0f s: hydration %s at %.0f, food %s at %.0f, health %.0f, effort costs %.0f%%, stroke %.0f%%"),Elapsed,Want[(Seen>>6)&3],Vitals->Drink,Want[(Seen>>8)&3],Vitals->Food,
+                Vitals->Health,Vitals->Toil()*100,Vitals->Stroke()*100);
+        }
         Signs=Seen;
     }
     if (bOut)
     {
         Ended+=Real;
-        if (Ended>=BlackoutSeconds) ResetTrial();
     }
     else if (Vitals->Collapse!=EReturnCollapse::None) End();
 
@@ -2064,11 +2145,16 @@ void AReturnDiver::Tick(float Dt)
     Heard.bLamp=Beam->IsVisible();
     Heard.bWrist=bWristUp;
     Heard.bOut=Ended>=0;
-    Heard.Effort=Place==EReturnPlace::Water?Swimmer->Demand:0.f;
+    Heard.Effort=Place==EReturnPlace::Water?Swimmer->Demand*Vitals->Toil():0.f;   // a hungry diver is heard to work harder
     Heard.Fatigue=Swimmer->Fatigue;
     Heard.Breathless=Vitals->Breathless;
     Heard.Strokes=Strokes;
     Heard.Air=Stores.WornTank()<0 && Place==EReturnPlace::Cabin ? 0 : Vitals->AirStage();
+    Heard.Need=Ended>=0 ? 0 : (Vitals->FoodStage()>0?1:0)|(Vitals->FoodStage()>1?2:0)|(Vitals->DrinkStage()>0?4:0)|(Vitals->DrinkStage()>1?8:0)
+        |(Vitals->HealthStage()>0?16:0)|(Vitals->HealthStage()>1?32:0);
+    Heard.Strain=FMath::Max3(Vitals->Hunger(),Vitals->Thirst(),Vitals->Frail());
+    Heard.bRelief=Stores.Fed[1]+Stores.Fed[2]>FedWas;
+    FedWas=Stores.Fed[1]+Stores.Fed[2];
     Heard.bExposed=Vitals->Chill()>0 || Vitals->Swelter()>0;
     Heard.Call=P02::Call;
     Heard.bCall=Trial==EReturnTrial::Standard && (Inspected>0 || At.X>P02::Mineral.X+1200);
@@ -2320,7 +2406,7 @@ void AReturnHUD::DrawHUD()
         if (D->Ended>1.5f)
         {
             // The reason stays in the readout and the log, so a tester can be asked what they think happened first.
-            static const TCHAR* Causes[]={TEXT(""),TEXT("empty tank"),TEXT("cold"),TEXT("heat")};
+            static const TCHAR* Causes[]={TEXT(""),TEXT("empty tank"),TEXT("cold"),TEXT("heat"),TEXT("starvation"),TEXT("dehydration")};
             const FString Card=D->bDetail ? FString::Printf(TEXT("TRIAL ENDED   /   blackout from %s   /   restarting"),Causes[int32(D->Cause)]) : FString(TEXT("TRIAL ENDED   /   restarting"));
             GetTextSize(Card,W,H,nullptr,1.3f*Unit);
             Mark(Card,Phosphor,Size.X/2-W/2,Size.Y/2,1.3f*Unit);
@@ -2339,8 +2425,8 @@ void AReturnHUD::DrawHUD()
         Lines.Add(FString::Printf(TEXT("P02  %s   %.0f FPS, slowest %.0f ms   %02d:%02d   %s   %.2f m/s   effort %.2f   fatigue %.2f   stroke %.0f%%   helmet %.0f%%   air %s"),
             Trials[int32(D->Trial)],1.f/FMath::Max(D->Frame,.0001f),D->Slowest*1000,int32(D->Elapsed)/60,int32(D->Elapsed)%60,Places[int32(D->Place)],Speed/100.,
             D->Swimmer->Demand,D->Swimmer->Fatigue,V->Stroke()*100,D->Seal*100.f,D->OnTank()?TEXT("tank"):TEXT("cabin")));
-        Lines.Add(FString::Printf(TEXT("tank %.1f L   use %.1f L/min   %.3f L/m   breath lost %.0f%%   body %.2f toward %.2f   water %.0f   frost %.0f%%   cold %.0f%%   heat %.0f%%   health %.0f"),
-            V->Oxygen,V->Use,Speed>20?V->Use/60/(Speed/100):0.,V->Breathless*100,V->Body,V->Target,V->Water,V->Frost()*100,V->Chill()*100,V->Swelter()*100,V->Health));
+        Lines.Add(FString::Printf(TEXT("tank %.1f L   use %.1f L/min   %.3f L/m   breath lost %.0f%%   body %.2f toward %.2f   water %.0f   frost %.0f%%   cold %.0f%%   heat %.0f%%   health %.0f   food %.0f   hydration %.0f"),
+            V->Oxygen,V->Use,Speed>20?V->Use/60/(Speed/100):0.,V->Breathless*100,V->Body,V->Target,V->Water,V->Frost()*100,V->Chill()*100,V->Swelter()*100,V->Health,V->Food,V->Drink));
         Lines.Add(FString::Printf(TEXT("power %s   clock seen at %.0f%%   locker %s   known: filter %d  fabricator %d"),*D->Pod.Clock(),D->ClockSeen*100,D->bOpen?TEXT("open"):TEXT("shut"),D->Pod.bKnowsFilter,D->Pod.bKnowsFabricator));
         if (D->Pod.bCassette)
         {

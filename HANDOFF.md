@@ -1,3 +1,9 @@
+**22 December 2026 · [Team assignments](ReviewDesk/README.md#configure-the-team)** · Director request ae15e314224c41d7ba1bd3b3d507e0aa supersedes historical role splits. Use the Team names, elected coordinator and responsibilities supplied with the assignment. Participants coordinate through parent completion and ask questions on their own tasks. Stable IDs, permissions and prior credits remain intact. Restart ReviewDesk when idle for updated prompts.
+
+**P02 · 22 December 2026** · [Step 07 sound revision](P02/HANDOFF.md#survive-the-full-hour) · [External audio register](AUDIO_CREDITS.md) · [Windows package and verification](P02/Verification/Step-07/README.md)
+
+**ReviewDesk · 22 December 2026** · [Configurable Team](ReviewDesk/README.md#configure-the-team) · Task 84a8d07e3ecd4ee88dd92d3ecf379e28 and notes 1–3. Development → Team manages named GPT and Claude leads, models, aliases, responsibilities and the single coordinator for `@all`. Overview wraps cards. Shared chat uses mentions. Verified with 156 unit tests, HTTP checks and desktop and mobile Chrome using simulated workers. Live model availability remains account-dependent. Fully restart ReviewDesk after sessions finish to activate. Updated helper files may require fresh permission review.
+
 **P02 · 21 December 2026** · [Immediate mineral pickup](P02/HANDOFF.md#immediate-mineral-pickup) under the confirmed temporary programming exception. Step 06 remains closed.
 
 **P02 · 21 December 2026** · Step 06 closed by director decision 6855082fa99a4283abfbefdb672a2838. [Post-approval cassette and fabricator changes](P02/HANDOFF.md#cassette-and-fabricator-follow-up) under temporary GPT coding authorization. No new step started.

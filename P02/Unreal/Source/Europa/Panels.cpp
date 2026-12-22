@@ -117,11 +117,11 @@ void UReturnPanels::Show(const FReturnPod& Pod,EPodPart Answered)
         {
             if (Pod.bFabricating && (Pod.Job>=0 || Pod.Tray>=0))
             {
-                static const TCHAR* Parts[]={TEXT("FILTER MEDIUM"),TEXT("FILTER CASSETTE")};
+                static const TCHAR* Parts[]={TEXT("FILTER MEDIUM"),TEXT("FILTER CASSETTE"),TEXT("WATER RATION")};
                 const bool bWorks=Pod.Job>=0;
                 Nib.Meter(To,TEXT("FABRICATOR"),{448,62},72,67.68f,.5f);
                 Nib.Meter(To,bWorks?TEXT("WORKING"):TEXT("OUTPUT READY"),{448,bWorks?206.:218.},bWorks?88:64,bWorks?82.72f:60.16f,.5f,248,true);
-                Nib.Meter(To,bWorks ? FString::Printf(TEXT("%s  %02d S"),Parts[FMath::Clamp(Pod.Job,0,1)],Pod.Working()) : FString(Parts[FMath::Clamp(Pod.Tray,0,1)]),{448,379},42,39.48f,.5f,201);
+                Nib.Meter(To,bWorks ? FString::Printf(TEXT("%s  %02d S"),Parts[FMath::Clamp(Pod.Job,0,2)],Pod.Working()) : FString(Parts[FMath::Clamp(Pod.Tray,0,2)]),{448,379},42,39.48f,.5f,201);
                 return;
             }
             Nib.Plate(To,Works[Pod.bFabricating?1:0]);

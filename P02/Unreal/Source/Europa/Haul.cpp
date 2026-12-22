@@ -13,11 +13,14 @@ namespace
     // another outbound, 31 m apart from middle to middle and to either side by turns. In cm from the hatch, X outbound, Y right. The
     // first is the copper in sight of home, and what the first repairs need comes first: copper, iron, carbon. Wide is how far its
     // pieces lie from its middle, Count how many. The earlier four landmarks of mixed kinds are gone.
+    // Loose ice is excepted from the lamp's sight (director, 22 December): its group lies between the first copper and the first iron, and
+    // more is scattered along the whole route. The group keeps its place in this list, so that every draw by chance after it, and with it
+    // every ore, its bed and its turn, stays as approved.
     struct FHaulMark { EOre Kind; double X,Y; int32 Count; double Wide; };
     const FHaulMark Marks[]={
         {EOre::Copper,1000,0,5,190},{EOre::Iron,4050,-600,5,190},{EOre::Carbon,6900,600,5,190},{EOre::Copper,9750,-600,5,190},
-        {EOre::Ice,12600,600,4,110},{EOre::Iron,15450,-600,5,190},{EOre::Carbon,18300,600,5,190}};
-    struct FHaulSpot { int32 Mark; EOre Kind; double X,Y; };
+        {EOre::Ice,2550,300,4,110},{EOre::Iron,15450,-600,5,190},{EOre::Carbon,18300,600,5,190}};
+    struct FHaulSpot { int32 Mark; EOre Kind; double X,Y; };   // Mark is INDEX_NONE for the scattered ice, X and Y from the hatch
     const TCHAR* Families[]={TEXT("Copper"),TEXT("Iron"),TEXT("Carbon"),TEXT("Ice")};
     const TCHAR Variants[]=TEXT("ABC");   // Art/Deposits, Deposits 10: three of every bed and of every sample
 }
@@ -48,6 +51,15 @@ UStaticMeshComponent* UReturnHaul::Put(UWorld* World,const TCHAR* Mesh,const FTr
     return Shape;
 }
 
+// The swimmer cannot pass through a sample or a bed of rock (director, 22 December). Each is met by its own triangles, which art.py turns
+// on. Only the body meets it: the aim, the scanner, the hand and the lamp's measure go on as before.
+void UReturnHaul::Stop(UStaticMeshComponent* Shape,bool bOn)
+{
+    if (!Shape) return;
+    Shape->SetCollisionResponseToChannel(ECC_Pawn,bOn ? ECR_Block : ECR_Ignore);
+    Shape->SetCollisionEnabled(bOn ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+}
+
 bool UReturnHaul::Ceiling(UWorld* World,double X,double Y,FVector& At,FVector& Out) const
 {
     FHitResult Met;
@@ -74,14 +86,45 @@ void UReturnHaul::Begin(UWorld* World)
         // of rock about bare ice. The loose ice has no rock and stands in the ring alone.
         const int32 Middle=Marks[m].Kind!=EOre::Ice, Around=Marks[m].Count-Middle;
         const double First=Lay.FRandRange(0.f,float(2*PI));
-        if (Middle) Spots.Add({m,Marks[m].Kind,Marks[m].Wide*Lay.FRandRange(-.15f,.15f),Marks[m].Wide*Lay.FRandRange(-.15f,.15f)});
+        if (Middle) Spots.Add({m,Marks[m].Kind,Marks[m].X+Marks[m].Wide*Lay.FRandRange(-.15f,.15f),Marks[m].Y+Marks[m].Wide*Lay.FRandRange(-.15f,.15f)});
         for (int32 k=0;k<Around;k++)
         {
             const double Turned=First+k*2*PI/Around+Lay.FRandRange(-.12f,.12f), R=Marks[m].Wide*Lay.FRandRange(.85f,1.1f);
-            Spots.Add({m,Marks[m].Kind,R*FMath::Cos(Turned),R*FMath::Sin(Turned)});
+            Spots.Add({m,Marks[m].Kind,Marks[m].X+R*FMath::Cos(Turned),Marks[m].Y+R*FMath::Sin(Turned)});
         }
     }
     Clusters=UE_ARRAY_COUNT(Marks);
+    // Loose ice scattered sparsely under the crust from the first cluster to the last (director, 22 December): one piece in every IceEvery
+    // of the way out, anywhere over the width of the swimmer's water. A piece keeps clear of the ore clusters and of other ice. Of the
+    // places drawn, the first on fairly level ice that a swimmer coming from the hatch can see is taken, or else the best of them.
+    // Its own stream, and last in the list, so the clusters are drawn as before.
+    FRandomStream Strew(407);
+    const double Every=FMath::Max(double(IceEvery),100.);
+    for (double From=Marks[0].X+IceFromOre;From+Every<=Marks[UE_ARRAY_COUNT(Marks)-1].X;From+=Every)
+    {
+        double Best=-1;
+        FHaulSpot Pick={INDEX_NONE,EOre::Ice,0,0};
+        for (int32 Try=0;Try<32 && Best<1.85;Try++)
+        {
+            const double X=From+Every*Strew.FRand(), Y=IceWide*Strew.FRandRange(-1.f,1.f);
+            bool bClear=true;
+            for (const FHaulMark& M:Marks) bClear&=M.Kind==EOre::Ice || FVector2D::Distance(FVector2D(X,Y),FVector2D(M.X,M.Y))>=IceFromOre;
+            for (const FHaulSpot& S:Spots) bClear&=S.Kind!=EOre::Ice || FVector2D::Distance(FVector2D(X,Y),FVector2D(S.X,S.Y))>=IceApart;
+            FVector On, Out;
+            if (!bClear || !Ceiling(World,X,Y,On,Out)) continue;
+            FHitResult Met;
+            FCollisionQueryParams Query;
+            Query.bTraceComplex=true;
+            const bool bSeenFrom=!World->LineTraceSingleByChannel(Met,On+FVector(-300,0,-220),On+Out*12,ECC_Visibility,Query);
+            const double Worth=-Out.Z+(bSeenFrom?1:0);   // how level the ice is, and whether nothing stands before it
+            if (Worth<=Best) continue;
+            Best=Worth;
+            Pick.X=X;
+            Pick.Y=Y;
+        }
+        if (Best>=0) Spots.Add(Pick);
+        else UE_LOG(LogTemp,Warning,TEXT("P02 haul  no place for loose ice from %.0f to %.0f"),From,From+Every);
+    }
     FRandomStream Dice(404);
     int32 Nth=0, Start=0;
     for (int32 i=0;i<Spots.Num();i++)
@@ -92,7 +135,7 @@ void UReturnHaul::Begin(UWorld* World)
         P.Landmark=S.Mark;
         const bool bIce=S.Kind==EOre::Ice;
         const FString Family=Families[int32(S.Kind)];
-        const double X=Marks[S.Mark].X+S.X, Y=Marks[S.Mark].Y+S.Y;
+        const double X=S.X, Y=S.Y;
         FVector On(X,Y,0), Out(0,0,-1);
         if (!Ceiling(World,X,Y,On,Out)) UE_LOG(LogTemp,Error,TEXT("P02 haul  no ice over the %s at %.0f %.0f"),*Family,X,Y);
         // Which of the three samples: by chance for the first of a cluster and in turn after it, so that every cluster shows all three.
@@ -148,11 +191,11 @@ void UReturnHaul::Begin(UWorld* World)
             const FString Bed=FString::Printf(TEXT("Bed_%c"),Variants[Dice.RandRange(0,2)]);
             const FQuat Lain=Turned(Lie);
             P.Rock=Put(World,*Bed,FTransform(Lain,Base),Plain);
-            // Nothing in the game meets the bed: not the swimmer, the aim or the lamp's measure. One channel of its own lets the checks
-            // ask whether rock stands before a piece.
-            P.Rock->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+            // The swimmer alone meets the bed, not the aim or the lamp's measure. One channel of its own lets the checks ask whether
+            // rock stands before a piece.
             P.Rock->SetCollisionResponseToAllChannels(ECR_Ignore);
             P.Rock->SetCollisionResponseToChannel(ECC_Destructible,ECR_Block);
+            Stop(P.Rock.Get(),true);
             const FBox Rock=Art::Mesh(*Bed)->GetBoundingBox();
             P.Out=Lie;
             P.At=Base+Lie*(BedSeat-Size.Min.Z);
@@ -161,6 +204,8 @@ void UReturnHaul::Begin(UWorld* World)
         }
         P.Radius=FMath::Max(Size.GetExtent().Size2D()*.75,8.);
         P.Loose=Put(World,*Sample,FTransform(Turned(P.Out),P.At),Plain);
+        P.Loose->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Stop(P.Loose.Get(),true);
         UE_LOG(LogTemp,Display,TEXT("P02 haul  %s at landmark %d: %.0f %.0f %.0f, its middle %.0f cm out from the ice over its place%s, %.1f m from the hatch"),*Sample,P.Landmark,P.At.X,P.At.Y,P.At.Z,
             (P.At-On)|P.Out,bIce?TEXT(""):TEXT(", in its bed"),FVector::Dist(P.At,FVector(0,0,-117))/100);
     }
@@ -189,6 +234,7 @@ void UReturnHaul::Restart()
     {
         P.bTaken=false;
         if (P.Loose.IsValid()) P.Loose->SetVisibility(true);
+        Stop(P.Loose.Get(),true);
     }
     Light(-1);
     Aimed=Scanning=Noticed=-1;
@@ -261,6 +307,7 @@ void UReturnHaul::Advance(float Dt,const FHaulSight& S,FReturnStores& Stores)
             Stores.Keep(Item);
             P.bTaken=true;
             if (P.Loose.IsValid()) P.Loose->SetVisibility(false);
+            Stop(P.Loose.Get(),false);
             if (Lit==Aimed) Light(-1);
             if (Scanning==Aimed) { Scanning=-1; Progress=0; }
             Aimed=-1;

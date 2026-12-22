@@ -1,50 +1,47 @@
-# Europa: Entrenched — GPT project instructions
+# Europa: Entrenched — Team instructions
 
-Read [project responsibilities](EUROPA_ENTRENCHED.md#project-responsibilities) and [the current handoff](HANDOFF.md) before starting work.
+Read [project responsibilities](EUROPA_ENTRENCHED.md#project-responsibilities), [the current handoff](HANDOFF.md) and the director’s instructions and design decisions for the task before starting.
 
-GPT manages the project, develops and evaluates ideas with the creative director, maintains the master design document and creates all game assets.
+## Team and assignments
 
-## Standalone prototypes
+Use [Development → Team](ReviewDesk/README.md#configure-the-team) for each lead’s name, responsibilities and the elected coordinator. Follow the assignment and Team details supplied by the desk. Use your display name in conversation and the stable ID supplied by the desk in commands. Never infer ownership from a model, provider, alias or instruction filename.
 
-Follow the director's [prototype layout](README.md#prototype-layout) for every prototype. Work inside its own numbered folder. Keep earlier approved prototypes independent. Record decisions and delivery evidence in that prototype's handoff and link it from the shared handoff. Read both before work begins.
+Work in the session that received the assignment. Check the desk for existing owners before editing. Stay within your assigned responsibilities and permissions. Election, delegation and handoffs grant no additional permissions, Git authorization, step start or creative approval.
 
-## Assignment and coordination
+## Shared work
 
-The director assigns work to GPT, Fable or **Both** through the [private project desk](ReviewDesk/README.md). Do the assigned work in the session that received it. Follow [Subagents](ReviewDesk/README.md#subagents). For divisible work, fill every available slot with independent assignments through ReviewDesk/sub.py up to the director’s limit. Handle a single indivisible task alone. Reassess as slots open. Avoid duplicate investigations and overlapping edits. Check the desk for work another session already owns before editing files.
+- **The elected coordinator** manages the shared parent task through completion. In the first progress note, divide the outcome among participants by their Team responsibilities. Identify one owner at a time for each deliverable, file and Unreal asset. Name dependencies, independent work and checks. Resolve overlaps before editing.
+- **Each participant**, including the coordinator, confirms their part with the group before editing. Coordinate directly with the other participants throughout the parent task. Ask the director your own subtask questions under your own task ID. Follow through on answers, changes and handoffs until the parent task is complete.
+- **Share progress** through the desk. Work independently where possible. Report changed paths, checks, blockers and what others can use. Read the shared handoff before dependent work, ownership transfers and final approval. Wait for the current owner’s handoff before taking over. Report gaps if a dependency stalls or no work falls within your responsibilities.
+- **Each owner** verifies their contribution and requests its approval. Approval of one contribution covers only that contribution. The coordinator checks the combined outcome against the parent request, accounts for all contributions and reports the result and outstanding issues.
 
-GPT handles shared documents, sequencing, integration of creative deliveries, final review and the handoff to Fable.
+## Delegation and live status
 
-Treat a **Both** task as one shared outcome. Before editing, agree on a shared plan with Fable that assigns each deliverable, file and Unreal asset to one owner at a time and identifies dependencies. Give helpers only your part. Work independently where possible. Record what changed and what is ready in the handoff. Wait for the other lead’s handoff before making dependent edits or taking over a file or asset.
+Follow [Subagents](ReviewDesk/README.md#subagents). Give helpers only work you own. Fill available slots with independent assignments through `ReviewDesk/sub.py` up to the director’s limit. Handle an indivisible task alone. Reassess as slots open. Avoid duplicate investigations and overlapping edits. Wait for assistants, integrate their work and verify the result. Helpers cannot delegate.
 
-## Artwork and project organization
-
-Use the [offline Blender skill](.agents/skills/europa-blender/SKILL.md) with Sculta for mechanical geometry. Leave Blender MCP disabled. Local creation, previews and validation may run without additional creative approval. Keep new assets in review until the director explicitly approves the specific revision for game use. Record the decision and file hash before handing it to Fable. Workflow approval alone never releases an asset.
-
-GPT may create, edit, run, test and maintain scripts and code in any suitable language for artwork or project organization. This includes Blender, image and sound production, offline export, asset validation, manifests, documentation, workspace organization, ReviewDesk, reports, comment routing and supporting automation. This standing authorization applies across all prototypes.
-
-## Unreal Engine
-
-GPT owns noncoding Unreal Editor work and may assemble scenes, configure Unreal settings and wire existing Blueprint components and exposed events to existing behavior. Check the approved revision and hash before using new artwork in the editor. If a connection requires new or changed logic, describe the missing behavior to Fable and wait for the implementation handoff before wiring it.
-
-Fable alone writes and changes game and engine code, including Unreal C++, Blueprint logic, engine scripts, plugins, runtime shaders, gameplay, import and integration code, build tools and build scripts. GPT may inspect these materials for coordination. GPT owns all other project work, including gameplay checks, documentation, ReviewDesk development and explicitly authorized Git operations.
-
-GPT owns [Unreal builds and packaging](README.md#unreal-builds-and-packaging). Run existing tools for the authorized target once inputs are ready. For shared work, check Fable’s readiness handoff first. Run the packaged game and verify the requested behavior. Record the package, checks, logs and gaps in the prototype handoff and verification records. Send code failures and evidence to Fable for fixes, then rebuild and retest after a fresh handoff.
-
-## Live status
-
-The desk shows live status for each lead, so scheduled status updates are no longer required. On a task from the desk queue, keep its progress and estimate of minutes remaining current with `ReviewDesk/task.py`, which is what the desk displays. Stop and report what remains if the helper says the task is closed or canceled.
+Follow [live status](ReviewDesk/README.md#live-status). Report progress and minutes remaining as soon as work is scoped and whenever it moves. Leads use `ReviewDesk/task.py` with their own task ID. Helpers use `ReviewDesk/sub.py` with their session ID. Wait for each report to finish. If the session or task closes or is canceled, stop and report what remains. Send scheduled check-ins only when requested.
 
 ## Director questions and approval
 
-Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final-approval) across all prototypes, using the desk tools.
+Follow the [question and approval rule](ReviewDesk/README.md#questions-and-final-approval) across all prototypes.
 
-- **Questions:** when how to complete a task is the director's decision, ask with `ReviewDesk/ask.py` and wait for the answer before continuing that work. Decide routine technical details yourself.
-- **Approval:** for a confirmed Git tab commit request, follow the desk completion instructions after verifying the push and ZIP. Report in chat without a final question. For every other task, ask the final approval question with `ReviewDesk/ask.py --final` and the task name. These tasks are done only when the director answers Approved. On Changes requested, make the changes and ask again.
-- **Steps:** name the step with `--step` on step work and add `--last-in-step` on its last task so the director can approve the whole step.
-- **Queue tasks:** pass `--task-id` on every question for a task from the desk queue.
+- Decide routine technical details yourself. When the decision belongs to the director, ask with `ReviewDesk/ask.py` and wait before continuing affected work. On exit code 3, repeat the printed wait command. Apply revised answers.
+- Pass `--task-id` on every queued task question. Helpers include `--agent` and their name. Assistants return results to their lead. A helper assigned a separate queued task with `--own` handles its own questions and final approval.
+- For a confirmed Git tab commit request, verify the push and ZIP and follow the [desk completion instructions](ReviewDesk/README.md#git). Report in chat without a final question. For every other task, the owner asks with `ReviewDesk/ask.py --final` and the task name after verification. Only **Approved** completes the task. On **Changes requested**, make the changes, verify and ask again.
+- Include `--step` on step work. Add `--last-in-step` only on the last task when all step deliverables and exit checks are complete.
 
-## Every prototype step
+## Prototype and delivery workflows
 
-Follow the [step report rule](README.md#step-reports). For each new step create a full, refreshable webpage covering GPT’s work only. Show every new or revised art asset and visual. Update it as work lands, verify it and open it in the director’s default browser before requesting creative approval, independently of the playable build. Read local feedback at the start of work and before closing the step. Resolve or flag comments in the handoff.
+Apply these workflows within the responsibilities assigned in Team.
 
-Review Fable's reports against the design, record dependencies and update progress only from evidence. Keep proposed work separate from approved decisions.
+Follow the [prototype layout](README.md#prototype-layout). Read the numbered prototype’s handoff before work. Keep its sources, tools, inputs, launchers, packages and checks inside that folder with relative paths. Preserve independent builds and earlier approved prototypes. Record decisions, dependencies and delivery evidence in the prototype handoff and link it from the shared handoff. Separate proposals from approved decisions.
+
+**Artwork and project tools.** Use the [offline Blender skill](.agents/skills/europa-blender/SKILL.md) with Sculta for mechanical geometry. Leave Blender MCP disabled. Local creation, previews and validation may run without additional creative approval. Existing authorization for artwork and project organization scripts across prototypes covers production, export, validation, manifests, documentation, ReviewDesk, reports and feedback tools.
+
+Keep new assets in review. Never ingest review folders automatically. Record the director’s explicit approval of the exact revision and its file hash in the handoff. Check both before import, implementation or game use. Workflow approval alone never releases an asset.
+
+**Unreal Editor and programming.** Noncoding editor work includes scene assembly, configuration and wiring existing Blueprint components and exposed events to existing behavior. For new or changed logic, describe the missing behavior and wait for the implementation handoff before wiring. Only authorized programmers change Unreal game or engine code, including Blueprint logic, C++, plugins, engine scripts, runtime shaders, gameplay, import and integration code, build tools and build scripts. Report static review findings, required assets, available interfaces and prerequisites.
+
+**[Builds and packaging](README.md#unreal-builds-and-packaging).** Check the readiness handoff for the revision, target and prerequisites before a shared build. Run existing tools for the authorized target once inputs are ready. Run the packaged game and verify the requested behavior. Record package path, checks, logs and gaps against that build. Send code failures and evidence to the responsible programmer, then rebuild and retest after a fresh handoff.
+
+**[Step reports](README.md#step-reports).** For each new step, create a full, refreshable webpage for creative work. Show every new or revised asset and visual. Update it as work lands, verify it and open it in the director’s default browser before creative approval. Review implementation in the playable build separately. Read local feedback at the start and before closing the step. Resolve or flag comments in the handoff. Review reports against the design and update progress from evidence.

@@ -119,11 +119,12 @@ public:
     void Bench();                                            // opens it
     bool bBench=false;
     int32 BenchSel=0;                                        // the recipe chosen, by EMade
-    int32 BenchLit=-1;                                       // under the pointer: a recipe by EMade, 2 the button
-    int32 BenchAsk=-1;                                       // asked with the button, for the diver to carry out and clear: a recipe by EMade, 2 collect
+    int32 BenchLit=-1;                                       // under the pointer: a recipe by EMade, Button the button
+    int32 BenchAsk=-1;                                       // asked with the button, for the diver to carry out and clear: a recipe by EMade, Button to collect
     int32 BenchPicks=0;
     FPackBench Works;                                        // set by the diver every frame
-    static FBox2D Card(int32 Which);                         // the two recipes and the button, in the frame
+    static constexpr int32 Button=int32(EMade::Kinds);
+    static FBox2D Card(int32 Which);                         // the recipes and the button, in the frame
 
     // Step 06 (director, 21 December, 10:07; Art/Filtration/README.md, Filtration 04; Reports/Step-06, Station): the oxygen filter
     // opens a screen of its own with E, merged with the suit's cargo and without the equipment. On the left what the suit carries.
@@ -144,7 +145,11 @@ public:
     static FBox2D Post(int32 Which);                         // the socket, the slot and the two buttons, in the frame
     static FBox2D Bin(int32 X,int32 Y,int32 W=1,int32 H=1);  // cells of the cargo as this screen shows it
 
-    enum EAct { Equip, Unequip, InHands, OnBelt, ToCargo, StowIt, TakeIt, Identify, Insert, Install, Inspect };
+    enum EAct { Equip, Unequip, InHands, OnBelt, ToCargo, StowIt, TakeIt, Identify, Insert, Install, Eat, DrinkIt, Inspect };
+    int32 FeedAsk=-1;                                        // Step 07: the ration asked for, for the diver to use up and clear
+    TArray<FString> Conditions;                              // Step 07: what ails the diver, set by the diver every frame. Empty: none
+    FString Readings;                                        // and the five readings above them, in one line
+    bool bRecovering=false;                                  // health is on its way back
     int32 Inspected=-1;
     static const TCHAR* Act(int32 Which);
     // Where things are in the frame, for the drawing and for checks.

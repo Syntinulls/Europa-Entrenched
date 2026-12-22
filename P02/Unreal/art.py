@@ -243,6 +243,42 @@ for name in DEPOSITS:
         f.write(data)
     u.log('P02 art deposits {} {}'.format(hashlib.sha256(data).hexdigest().upper(), name))
 
+# The vitals of Step 07 (Art/Vitals, approved by the director on 22 December as Vitals 01, and as Vitals 02 with the palm turned up in
+# the two clips): nine symbols for the new dials, new pictures of the meal, the water ration and the ice in place of the earlier three,
+# and the left hand's clips. The list is held to its own sum and every file to the list. sound.py brings in its two breaths.
+VITALS = '3E9238E0E27B568313C957344259D99AEF3BE3B6AEB55CD1DCBC9F8E2B555542'
+needs = os.path.join(project, '..', 'Art', 'Vitals')
+data = open(os.path.join(needs, 'Review02.csv'), 'rb').read()
+if hashlib.sha256(data).hexdigest().upper() != VITALS:
+    raise RuntimeError('Art/Vitals/Review02.csv is not the list the director approved')
+symbols = {'Vital_{}_{}'.format(n, state): 'Dials/Masks/{}-{}.png'.format(n, state) for n in ('Health', 'Food', 'Water') for state in ('Normal', 'Low', 'Critical')}
+supplies = {'Inv_food': 'Ration.png', 'Inv_water': 'Water.png', 'Icon_Ice': 'Ice.png'}
+found_7 = {row['File']: (int(row['Bytes']), row['SHA256'].upper()) for row in csv.DictReader(data.decode('utf-8-sig').splitlines())}
+expected = set(symbols.values()) | set(supplies.values()) | {'Consume.glb', 'Exert.wav', 'Recover.wav'}
+if set(found_7) != expected:
+    raise RuntimeError('Art/Vitals/Review02.csv lists other files than expected: {}'.format(sorted(set(found_7) ^ expected)))
+checked = {}
+for name, (size, said) in found_7.items():
+    data = open(os.path.join(needs, *name.split('/')), 'rb').read()
+    found = hashlib.sha256(data).hexdigest().upper()
+    if (len(data), found) != (size, said):
+        raise RuntimeError('Art/Vitals/{} is not the approved file: it is {} bytes {}, the list says {} bytes {}. Nothing was imported'.format(name, len(data), found[:8], size, said[:8]))
+    if name.endswith('.png') and data[24:29] != bytes((8, 6, 0, 0, 0)):
+        raise RuntimeError('Art/Vitals/{} is not an 8-bit RGBA picture, so its alpha would not come in as delivered'.format(name))
+    checked[name] = data
+    u.log('P02 art vitals {} {}'.format(found, name))
+shutil.rmtree(os.path.join(kept, 'Vitals'), ignore_errors=True)
+for name, data in checked.items():
+    if not name.endswith('.wav'):
+        path = os.path.join(kept, 'Vitals', *name.split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(data)
+del checked
+for name in supplies:                                                  # the earlier pictures of the same three things are not imported
+    if plates.pop(name, None) is None and cutouts.pop(name, None) is None:
+        raise RuntimeError('{} replaces nothing'.format(name))
+
 
 # ------------------------------------------------------------------------------------------------ reading
 
@@ -850,6 +886,11 @@ if again != names or list(rest_again) != list(rest) or [(c[0], c[1]) for c in re
     raise RuntimeError('Art/Expedition/Gather/Gather.glb is not the one Gather clip of 57 frames on the diver\'s joints: {}'.format([(c[0], c[1]) for c in reach]))
 u.log('P02 art gather clip  57 frames')
 
+# Eating and drinking (Step 07): the left glove at the helmet's seal, 1.5 and 1.8 seconds, laid over the left arm alone like the pickup.
+again, rest_again, feed = clips(Glb('Vitals/Consume.glb'))
+if again != names or list(rest_again) != list(rest) or sorted((c[0], c[1]) for c in feed) != [('Drink', 109), ('Eat', 91)]:
+    raise RuntimeError('Art/Vitals/Consume.glb is not the two clips approved on the diver\'s joints: {}'.format([(c[0], c[1]) for c in feed]))
+
 # ------------------------------------------------------------------------------------------------ expedition
 
 # What the diver finds under the ice (Step 04). Each ore comes loose, with its origin at its centre, and as the bed it leaves in the
@@ -867,6 +908,7 @@ def whole(path):
 # them to their sums. In their place come three beds of rock and three variants of each ore and of the loose ice, at the delivered
 # size. A bed's origin lies on the surface of the ice with Z out into the water. A sample's origin is at its middle, and the game
 # stands it on the floor of the bed's divot by the lowest point of its shape. Each is held to the delivery's Dimensions.csv.
+# A swimmer meets every one of them by its own triangles (director, 22 December), which the import below turns on for this group.
 shapes = {}
 for name, label in DEPOSITS.items():
     glb = Glb('Deposits/' + name)
@@ -912,10 +954,10 @@ files['Seams'] = shapes
 
 u.log('P02 art mended rotations, frames baked between keys of opposite sign: {}'.format('; '.join(mended) or 'none'))
 with open(os.path.join(motion, 'Diver.clips'), 'wb') as f:
-    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]) + len(tool) + len(free) + len(reach), *screen))
+    f.write(struct.pack('<4sii12f', b'P02M', len(names), len(full) + len(other[2]) + len(tool) + len(free) + len(reach) + len(feed), *screen))
     for name in names:
         f.write(name.encode().ljust(32, b'\0'))
-    for prefix, group in (('', full), ('Empty_', other[2]), ('', tool), ('', free), ('', reach)):
+    for prefix, group in (('', full), ('Empty_', other[2]), ('', tool), ('', free), ('', reach), ('', feed)):
         for name, frames, data in group:
             f.write((prefix + name).encode().ljust(32, b'\0') + struct.pack('<i', frames) + data.tobytes())
             u.log('P02 art clip {}{}  {:.2f} s'.format(prefix, name, (frames - 1) / 60))
@@ -1049,6 +1091,10 @@ for name, path in MADE.items():                                      # the fabri
     t = loaded[name] = picture(os.path.join(source, 'Fabrication', path), name, 'Plate')
     u.log('P02 art plate {}  {} x {}  {}  sRGB {}  {}  never streamed {}'.format(name, t.blueprint_get_size_x(), t.blueprint_get_size_y(),
         *told(t, 'compression_settings', 'srgb', 'mip_gen_settings'), t.get_editor_property('never_stream')))
+for name, path in symbols.items():                                   # the new dials' symbols (Step 07): white, the ink in the alpha
+    picture(os.path.join(source, 'Vitals', *path.split('/')), name, 'Stencil')
+for name, path in supplies.items():                                  # and the pictures of the meal, the water and the ice: colour with its own alpha
+    loaded[name] = picture(os.path.join(source, 'Vitals', path), name, 'Plate')
 for name in ('Seal', 'Scuffs'):
     picture(os.path.join(source, 'Glass', name + '.png'), 'Glass_' + name, 'Glass')
 
@@ -2025,7 +2071,7 @@ for label, shapes in files.items():
         for i, slot in enumerate(slots):
             if slot != 'Solid':
                 m.set_material(i, made[slot, label == 'Diver'])
-        if name.endswith('_Solid') or name == 'Loose_Silicate':
+        if name.endswith('_Solid') or name == 'Loose_Silicate' or label == 'Geology':
             m.get_editor_property('body_setup').set_editor_property('collision_trace_flag', u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         if not assets.save_loaded_asset(m, False):
             raise RuntimeError('Save failed ' + name)
@@ -2050,5 +2096,5 @@ for path in assets.list_assets(folder, recursive=False):
 if os.path.exists(os.path.join(motion, 'Runoff.edge')):
     os.remove(os.path.join(motion, 'Runoff.edge'))
 with open(os.path.join(work, 'Imported.txt'), 'w') as f:
-    f.write('Art/Carryover, Art/Cabin, Art/Equipment, Art/Expedition, Art/Fabrication\n')     # no full path: the folder may move
+    f.write('Art/Carryover, Art/Cabin, Art/Equipment, Art/Expedition, Art/Fabrication, Art/Vitals\n')     # no full path: the folder may move
 u.log('P02 art import complete: {} materials, {} textures'.format(len(made), len(pictures)))

@@ -10,7 +10,8 @@ void FReturnStores::Reset(bool bHeld)
         return &I;
     };
     Items.Reset();
-    Changes=Refusals=Exchanges=0;
+    Changes=Refusals=Exchanges=Eaten=0;
+    for (int32& F:Fed) F=0;
     Excess=0;
     for (bool& K:Known) K=false;       // a new trial knows nothing (FIRST_HAUL.md, Blackout or manual restart)
     FReturnItem* Tank=Make(TEXT("Tank"),TEXT("Oxygen Tank"),TEXT("Oxygen Tank"),TEXT("tank"),2,3,5,0,0);
@@ -20,10 +21,10 @@ void FReturnStores::Reset(bool bHeld)
     if (bHeld) { Lamp->In=EStore::Hands; Lamp->X=Lamp->Y=0; }
     Make(TEXT("Scanner"),TEXT("Scan"),TEXT("Field scanner"),TEXT("scanner"),1,2,1,3,0)->bTool=true;
     Make(TEXT("Kit"),TEXT("Medkit"),TEXT("Medical kit"),TEXT("kit"),2,1,1,4,0);
-    Make(TEXT("Meal_1"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,4,1);
-    Make(TEXT("Meal_2"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,5,1);
-    Make(TEXT("Meal_3"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,6,0);
-    Make(TEXT("Water"),TEXT("H2O"),TEXT("Water ration"),TEXT("water"),1,1,.5f,6,1);
+    Make(TEXT("Meal_1"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,4,1)->Feeds=1;
+    Make(TEXT("Meal_2"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,5,1)->Feeds=1;
+    Make(TEXT("Meal_3"),TEXT("Meal"),TEXT("Meal ration"),TEXT("food"),1,1,.5f,6,0)->Feeds=1;
+    Make(TEXT("Water"),TEXT("H2O"),TEXT("Water ration"),TEXT("water"),1,1,.5f,6,1)->Feeds=2;
     FReturnItem* Worn=Make(TEXT("Tank"),TEXT("Oxygen Tank"),TEXT("Oxygen Tank"),TEXT("tank"),2,3,5,0,0);
     Worn->bTank=true; Worn->In=EStore::Worn; Worn->Litres=200;
 }
@@ -321,9 +322,30 @@ bool FReturnStores::Sound(FString& Why) const
     const float Parts=Mass(EStore::Locker)+Load()+Mass(EStore::Worn)+Mass(EStore::Tray)+Mass(EStore::Filter);
     int32 Own=0;
     for (const FReturnItem& I:Items) Own+=I.Ore<0 && I.Made<0;
-    if (FMath::Abs(Parts-Sum)>1e-3f || Own!=Fixed) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
+    if (FMath::Abs(Parts-Sum)>1e-3f || Own+Eaten!=Fixed) { Why=FString::Printf(TEXT("%d things weigh %.1f kg, their places hold %.1f"),Items.Num(),Sum,Parts); return false; }
     if (Load()>SuitKg+1e-3f) { Why=FString::Printf(TEXT("the diver carries %.1f kg"),Load()); return false; }
     return true;
+}
+
+// ---------------------------------------------------------------------------------------------- rations
+
+bool FReturnStores::Edible(int32 Item,bool bLocker) const
+{
+    if (!Items.IsValidIndex(Item)) return false;
+    const FReturnItem& I=Items[Item];
+    return I.Feeds>0 && !I.bPending && (Carried(I.In) || (I.In==EStore::Locker && bLocker));
+}
+
+int32 FReturnStores::Feed(int32 Item,bool bLocker)
+{
+    // The ration leaves the list here and nowhere else, so none can be used twice. Whoever holds places of the list must let go of them.
+    if (!Edible(Item,bLocker)) { Refuse(EDeny::Outside); return 0; }
+    const int32 What=Items[Item].Feeds;
+    if (Items[Item].Made<0) Eaten++;
+    Fed[What]++;
+    Items.RemoveAt(Item);
+    Changes++;
+    return What;
 }
 
 // ---------------------------------------------------------------------------------------------- the haul
@@ -430,8 +452,9 @@ const FReturnRecipe& FReturnStores::Repair()
 const FReturnRecipe& FReturnStores::Recipe(EMade What)
 {
     // The same table: two carbon give one filter medium at once, one medium and one iron give the cassette in six seconds.
-    static const FReturnRecipe R[]={{TEXT("Filter medium"),{0,0,2,0},{0,0},0},{TEXT("Filter cassette"),{0,1,0,0},{1,0},6}};
-    return R[FMath::Clamp(int32(What),0,1)];
+    static const FReturnRecipe R[]={{TEXT("Filter medium"),{0,0,2,0},{0,0},0},{TEXT("Filter cassette"),{0,1,0,0},{1,0},6},
+        {TEXT("Water ration"),{0,0,0,1},{0,0},6}};   // Step 07 (FIRST_HOUR.md, Provisioning): one ice sample, one drink
+    return R[FMath::Clamp(int32(What),0,int32(EMade::Kinds)-1)];
 }
 
 int32 FReturnStores::Has(EMade What) const
@@ -470,10 +493,12 @@ EDeny FReturnStores::Order(EMade What)
 {
     static const FReturnItem Parts[]={
         {TEXT("Medium"),TEXT("Medium"),TEXT("Filter medium"),TEXT("medium"),1,1,.5f},
-        {TEXT("Cassette"),TEXT("Cassette"),TEXT("Filter cassette"),TEXT("cassette"),2,1,2}};
+        {TEXT("Cassette"),TEXT("Cassette"),TEXT("Filter cassette"),TEXT("cassette"),2,1,2},
+        {TEXT("Ration"),TEXT("H2O"),TEXT("Water ration"),TEXT("water"),1,1,.5f}};   // as the one from the locker, so the two are told apart by nothing
     if (Output()>=0) return Refuse(EDeny::TrayFull);
     if (const EDeny Why=Pay(Recipe(What)); Why!=EDeny::None) return Why;
-    FReturnItem I=Parts[FMath::Clamp(int32(What),0,1)];
+    FReturnItem I=Parts[FMath::Clamp(int32(What),0,int32(EMade::Kinds)-1)];
+    if (What==EMade::Ration) I.Feeds=2;
     I.Made=int32(What); I.In=EStore::Tray; I.X=I.Y=0; I.bPending=true;
     Items.Add(I);
     return EDeny::None;

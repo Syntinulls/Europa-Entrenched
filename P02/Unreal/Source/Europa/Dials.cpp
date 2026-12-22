@@ -13,6 +13,9 @@
 namespace Dial
 {
     const FVector2D CornerAt(24,530), CornerSize(312,190);          // of the 1280 x 720 reference frame
+    // The right-hand group, as far from its edge as the other is from the left one. Its plate is the approved one from x 520 on, 488 x 380.
+    const FVector2D TrioSize(244,190);
+    const float TrioFrom=520, TrioEdge=24;
     const FVector2D FaceSize(320,192);
     const float CornerFine=2, FaceFine=3;                          // samples per pixel of the result, and per unit of the wrist: the plates as delivered, 624 x 380 and 960 x 576
     const float ArcFrom=243, ArcSpan=234;                          // the oxygen arc, clockwise from straight up: 153 degrees from screen right, as the delivery counts
@@ -46,6 +49,16 @@ void UReturnDials::Begin()
     Tube=Picture(TEXT("Layer_Tube"));
     Up=Picture(TEXT("Layer_TrendUp"));
     Down=Picture(TEXT("Layer_TrendDown"));
+    if (bPaged)
+    {
+        Trio=Sheet(this,int32(Dial::TrioSize.X*Dial::CornerFine),int32(Dial::TrioSize.Y*Dial::CornerFine));
+        OverTrio=UMaterialInstanceDynamic::Create(Base,this);
+        OverTrio->SetTextureParameterValue(TEXT("Marks"),Trio);
+        OverTrio->SetVectorParameterValue(TEXT("Units"),FLinearColor(Dial::TrioSize.X,Dial::TrioSize.Y,0,Pen::Crisp));
+        static const TCHAR* Plates[]={TEXT("Vital_Health_Normal"),TEXT("Vital_Health_Low"),TEXT("Vital_Health_Critical"),TEXT("Vital_Food_Normal"),TEXT("Vital_Food_Low"),TEXT("Vital_Food_Critical"),
+            TEXT("Vital_Water_Normal"),TEXT("Vital_Water_Low"),TEXT("Vital_Water_Critical")};
+        for (int32 i=0;i<9;i++) Symbols[i]=Picture(Plates[i]);
+    }
     if (bPaged) { Head[0]=Picture(TEXT("Plate_Vitals")); Head[1]=Picture(TEXT("Plate_Log")); }
 }
 
@@ -56,8 +69,36 @@ FString UReturnDials::Air() const { static const TCHAR* const Said_[]={TEXT(""),
 FString UReturnDials::Fault() const { return bRescue ? FString(TEXT("EMERGENCY SUPPLY")) : Air(); }
 FString UReturnDials::Heat() const { return bHot ? TEXT("HEAT") : bCold ? TEXT("COLD") : TEXT(""); }
 
+const TCHAR* UReturnDials::Trouble(int32 Which,int32 Grade) { return Grade<=0 ? TEXT("") : Grade==1 ? TEXT("LOW") : Which==0 ? TEXT("DANGER") : TEXT("EMPTY"); }
+
+void UReturnDials::Squeeze(UCanvas* To,const FString& Text,FVector2D At,float Tall,float Wide,float Strength,bool bReversed)
+{
+    Meter(To,Text,At,Tall,FMath::Min(Tall*.94f,Wide/FMath::Max(Text.Len(),1)),.5f,Strength,bReversed);
+}
+
+void UReturnDials::Needs(UCanvas* To,int32 Which,FVector2D Middle,float Radius,float Tall,FVector2D Symbol,float Lift)
+{
+    const auto Sweep=[&](float Part,float Strength)
+    {
+        const float End=Dial::ArcFrom+Dial::ArcSpan*Part;
+        const FVector2D Round(Radius,Radius);
+        const FLinearColor Ink=Pen::Level(Strength);
+        Arc(Middle,Round,Dial::ArcFrom,End,10,Ink);
+        Path({Middle+Pen::Turn(Dial::ArcFrom)*Radius},10,Ink);   // round ends
+        Path({Middle+Pen::Turn(End)*Radius},10,Ink);
+    };
+    Sweep(1,76);
+    if (Reserve[Which]>0) Sweep(Reserve[Which]/100.f,Dial::Lit);
+    Flush(To);
+    Stamp(To,Symbols[Which*3+Alarm[Which]],Middle-FVector2D(0,Lift)-Symbol/2,Symbol,Pen::Level(255));   // its strength is in its alpha
+    Squeeze(To,FString::FromInt(Reserve[Which]),Middle-FVector2D(0,10),Tall,Radius*1.65f,Dial::Lit);
+}
+
 void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
 {
+    const float Held[]={V.Health,V.Food,V.Drink};
+    for (int32 i=0;i<3;i++) Reserve[i]=FMath::Clamp(FMath::CeilToInt32(Held[i]),0,100);
+    Alarm[0]=V.HealthStage(); Alarm[1]=V.FoodStage(); Alarm[2]=V.DrinkStage();
     Share=FMath::Clamp(V.Oxygen/FMath::Max(V.TankLitres,1.f),0.f,1.f);
     Litres=FMath::Clamp(FMath::CeilToInt(V.Oxygen),0,999);
     Stage=V.AirStage();
@@ -99,13 +140,14 @@ void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
     if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
     const float Want=FMath::Clamp(float(Size.Y)/720.f,.5f,3.f)*Dial::CornerFine;
     const FIntPoint Fit(FMath::RoundToInt(Dial::CornerSize.X*Want),FMath::RoundToInt(Dial::CornerSize.Y*Want));
-    const FString Now=FString::Printf(TEXT("%s %s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Fault(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf+(bPaged?10:0),*Heading,*Lines);
+    const FString Now=FString::Printf(TEXT("%d%d %d%d %d%d "),Reserve[0],Alarm[0],Reserve[1],Alarm[1],Reserve[2],Alarm[2])+FString::Printf(TEXT("%s %s %s %s %s %.3f %.3f %.3f %d %.2f %.2f %.2f %d %d %s %s"),*Volume(),*Rate(),*Air(),*Fault(),*Heat(),Share,Lean,Pulse,Trend*Speed,Shine(0),Shine(1),Shine(2),Fit.X,Leaf+(bPaged?10:0),*Heading,*Lines);
     if (Now==Said) return;
     // A picture drawn in the frame its sheet changes size comes out at the old scale (the window was made larger: the tube's dark inside
     // stood twice too large beside the thermometer). So the marks are drawn again in the next frame, and the tube's inside never changes size.
     const bool bResized=Corner->SizeX!=Fit.X || Corner->SizeY!=Fit.Y;
     Said=bResized ? FString() : Now;
     if (bResized) { Corner->ResizeTarget(Fit.X,Fit.Y); Corner->UpdateResourceImmediate(true); }
+    if (bResized && Trio) { Trio->ResizeTarget(FMath::RoundToInt(Dial::TrioSize.X*Want),FMath::RoundToInt(Dial::TrioSize.Y*Want)); Trio->UpdateResourceImmediate(true); }
 
     UCanvas* To;
     FVector2D Room;
@@ -135,6 +177,21 @@ void UReturnDials::Read(const UReturnVitals& V,float Dt,bool bCalm)
     if (Stage) Meter(To,Air(),FVector2D(208,41),28,26.32f,.5f,Dial::Lit*Pulse,Stage>=2);
     if (bCold||bHot) Meter(To,Heat(),FVector2D(436,41),28,26.32f,.5f,Dial::Lit);
     UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);
+    if (Trio)
+    {
+        UKismetRenderingLibrary::ClearRenderTarget2D(this,Trio,FLinearColor::Black);
+        UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this,Trio,To,Room,Context);
+        Scale=Want; Zoom=.5f; Origin=FVector2D::ZeroVector;
+        static const TCHAR* Titles[]={TEXT("HEALTH"),TEXT("FOOD"),TEXT("WATER")};
+        for (int32 i=0;i<3;i++)
+        {
+            const double X=603+161*i-Dial::TrioFrom;
+            Needs(To,i,FVector2D(X,229),65,34,FVector2D(44,33),35);
+            Squeeze(To,Titles[i],FVector2D(X,289),24,137,Alarm[i]?Dial::Lit:Dial::Plain,Alarm[i]==2);
+            if (Alarm[i]) Squeeze(To,Trouble(i,Alarm[i]),FVector2D(X,47),23,135,Dial::Lit);
+        }
+        UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this,Context);
+    }
     Wrist();
 }
 
@@ -249,11 +306,32 @@ void UReturnDials::Wrist()
         if (Leaf==1) Notes(To);
         else
         {
-            Origin+=FVector2D(217,110)*Zoom;
-            Zoom*=845/960.f;
+            // Step 07: all five readings in the page's own 1280 x 720 (Art/Vitals/Dials/README.md, Wrist).
+            Tank(FVector2D(267,351),FVector2D(202,181),16,62);
+            Gauge(To,FVector2D(435,148),430);
+            Squeeze(To,TEXT("O2"),FVector2D(267,226),41,90,Dial::Plain);
+            Squeeze(To,Volume(),FVector2D(239,295),92,265,Dial::Lit);
+            Squeeze(To,TEXT("L"),FVector2D(414,339),48,48,Dial::Plain);
+            Squeeze(To,Rate()+TEXT(" L/MIN"),FVector2D(267,460),41,396,Dial::Plain);
+            if (bRescue)
+            {
+                Squeeze(To,TEXT("EMERGENCY"),FVector2D(267,547),40,420,Dial::Lit);
+                Squeeze(To,TEXT("SUPPLY"),FVector2D(267,598),40,420,Dial::Lit);
+            }
+            else if (Stage) Squeeze(To,Fault(),FVector2D(267,572),52,420,Dial::Lit*Pulse,Stage>=2);
+            else Squeeze(To,TEXT("SUIT 07"),FVector2D(267,572),52,420,Dial::Dim);
+            if (bCold||bHot) Squeeze(To,Heat(),FVector2D(617,605),40,160,Dial::Lit);
+            static const TCHAR* Titles[]={TEXT("HEALTH"),TEXT("FOOD"),TEXT("WATER")};
+            for (int32 i=0;i<3;i++)
+            {
+                const double Y=223+188*i;
+                Needs(To,i,FVector2D(871,Y),82,44,FVector2D(56,42),41);
+                Squeeze(To,Titles[i],FVector2D(1100,Y-47),42,250,Dial::Plain);
+                if (Alarm[i]) Squeeze(To,Trouble(i,Alarm[i]),FVector2D(1100,Y+15),37,237,Dial::Lit,Alarm[i]==2);
+            }
         }
     }
-    if (Leaf==1) { if (!bPaged) Notes(To); }
+    else if (Leaf==1) Notes(To);
     else
     {
         Tank(FVector2D(292,257),FVector2D(236,202),17,55);
@@ -281,4 +359,6 @@ void UReturnDials::Glass(UCanvas* On,float Drop,const UReturnVisor& Lens)
     const float Unit=On->SizeY/720.f;
     Lens.Lay(On,Well->GetResource(),nullptr,Dial::GaugeAt*Unit,FVector2D(100,100)*Unit,Drop,FLinearColor::White,SE_BLEND_Modulate);
     Lens.Lay(On,nullptr,Over->GetRenderProxy(),Dial::CornerAt*Unit,Dial::CornerSize*Unit,Drop);
+    // Measured from the right edge, so the group keeps to it in a wider window.
+    if (OverTrio) Lens.Lay(On,nullptr,OverTrio->GetRenderProxy(),FVector2D(On->SizeX-(Dial::TrioEdge+Dial::TrioSize.X)*Unit,Dial::CornerAt.Y*Unit),Dial::TrioSize*Unit,Drop);
 }

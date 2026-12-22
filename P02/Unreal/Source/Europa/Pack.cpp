@@ -23,13 +23,13 @@ namespace
     // Inventory/Textures.csv: the size of each plate and what of it is drawn on.
     struct FPlate { const TCHAR* Name; double W,H,X,Y,CW,CH; };
     const FPlate Plates[]={{TEXT("suit"),256,256,34,6,187,244},{TEXT("helmet"),256,256,6,10,244,235},{TEXT("tank"),256,384,71,6,113,372},{TEXT("lamp"),128,256,20,6,88,244},
-        {TEXT("scanner"),128,256,6,13,116,230},{TEXT("kit"),256,128,40,6,175,116},{TEXT("food"),128,128,15,6,98,116},{TEXT("water"),128,128,16,6,96,116}};
+        {TEXT("scanner"),128,256,6,13,116,230},{TEXT("kit"),256,128,40,6,175,116},{TEXT("food"),128,128,8,12,107,111},{TEXT("water"),128,128,10,1,109,123}};   // the last two: Art/Vitals, Step 07
     const FPlate* PlateOf(const TCHAR* Name) { for (const FPlate& P:Plates) if (!FCString::Strcmp(P.Name,Name)) return &P; return nullptr; }
 }
 
 const TCHAR* UReturnPack::Act(int32 Which)
 {
-    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Unequip"),TEXT("Put in hands"),TEXT("Put on belt"),TEXT("Put in cargo"),TEXT("Stow"),TEXT("Take"),TEXT("Scan"),TEXT("Insert"),TEXT("Install"),TEXT("Inspect")};
+    static const TCHAR* Names[]={TEXT("Equip"),TEXT("Unequip"),TEXT("Put in hands"),TEXT("Put on belt"),TEXT("Put in cargo"),TEXT("Stow"),TEXT("Take"),TEXT("Scan"),TEXT("Insert"),TEXT("Install"),TEXT("Eat"),TEXT("Drink"),TEXT("Inspect")};
     return Names[FMath::Clamp(Which,0,int32(Inspect))];
 }
 
@@ -79,7 +79,7 @@ void UReturnPack::Hide()
     bOpen=bBench=bStation=false;
     Inspected=-1;
     bStationDown=bBenchDown=bStationDrag=false;
-    BenchAsk=-1;
+    BenchAsk=FeedAsk=-1;
     StationAsk=0;
     Carry=Menu=-1;
     if (Wheel==2) Wheel=0;
@@ -93,7 +93,7 @@ void UReturnPack::Bench()
     Carry=Menu=-1;
     BenchAsk=-1;
     BenchLit=-1;
-    if (Works.Job>=0 || Works.Tray>=0) BenchSel=FMath::Clamp(FMath::Max(Works.Job,Works.Tray),0,1);   // what the machine holds is what is shown
+    if (Works.Job>=0 || Works.Tray>=0) BenchSel=FMath::Clamp(FMath::Max(Works.Job,Works.Tray),0,Button-1);   // what the machine holds is what is shown
     Cursor=FVector2D(791,560);   // in the middle panel, under its rows: nothing is under the pointer until it is brought there
     Was|=KUse|KPick;             // the press that opened it does not close it
 }
@@ -132,7 +132,7 @@ FBox2D UReturnPack::Bin(int32 X,int32 Y,int32 W,int32 H)
 FBox2D UReturnPack::Card(int32 Which)
 {
     const auto Box=[](double L,double T,double R,double B){ return FBox2D(FVector2D(L,T),FVector2D(R,B)); };
-    return Which<2 ? Box(55,194+Which*122,497,304+Which*122) : Box(1085,468,1545,532);
+    return Which<Button ? Box(55,194+Which*122,497,304+Which*122) : Box(1085,468,1545,532);
 }
 
 FBox2D UReturnPack::Slot(EStore S,int32 X,int32 Y,int32 W,int32 H)
@@ -217,6 +217,7 @@ void UReturnPack::List(const FReturnStores& Stores,int32 Item,bool bLocker)
         if (I.In!=EStore::Belt) Acts.Add(OnBelt);
         if (I.In==EStore::Hands || I.In==EStore::Belt) Acts.Add(ToCargo);
     }
+    if (Stores.Edible(Item,bLocker)) Acts.Add(I.Feeds==1 ? Eat : DrinkIt);
     if (bLocker && I.In!=EStore::Worn) Acts.Add(I.In==EStore::Locker ? TakeIt : StowIt);
     Acts.Add(Inspect);
 }
@@ -232,6 +233,7 @@ void UReturnPack::Do(int32 Which,int32 Item,FReturnStores& Stores,const FPackSce
 {
     const FReturnItem& I=Stores.Items[Item];
     if (Which==Inspect) { Inspected=Item; return; }
+    if (Which==Eat || Which==DrinkIt) { FeedAsk=Item; return; }   // the diver knows whether there is need of it
     const bool bHand=I.bTool && (Which==InHands || I.In==EStore::Hands);
     if (bHand && Scene.bSprint && Which!=OnBelt && Which!=Identify) { Refuse(EDeny::Sprint); return; }
     switch (Which)
@@ -332,23 +334,23 @@ void UReturnPack::Advance(float Dt,const FPackKeys& K,FReturnStores& Stores,cons
         if (K.bPad)
         {
             if (Works.Tray>=0 && (Hit&(KUp|KDown))) Refuse(TEXT("COLLECT THE OUTPUT FIRST"));
-            else if (Hit&KUp) BenchSel=0;
-            else if (Hit&KDown) BenchSel=1;
-            BenchLit=2;
-            Cursor=Card(2).GetCenter();
+            else if (Hit&KUp) BenchSel=FMath::Max(BenchSel-1,0);
+            else if (Hit&KDown) BenchSel=FMath::Min(BenchSel+1,Button-1);
+            BenchLit=Button;
+            Cursor=Card(Button).GetCenter();
         }
         else
         {
             Cursor=FVector2D(FMath::Clamp(Cursor.X+K.Point.X*PointerSpeed,0.,1600.),FMath::Clamp(Cursor.Y+K.Point.Y*PointerSpeed,0.,900.));
             BenchLit=-1;
-            for (int32 i=0;i<3;i++) if (Card(i).IsInside(Cursor)) BenchLit=i;
+            for (int32 i=0;i<=Button;i++) if (Card(i).IsInside(Cursor)) BenchLit=i;
         }
-        bBenchDown=BenchLit==2 && (Now&KPick);
+        bBenchDown=BenchLit==Button && (Now&KPick);
         if ((Hit&KPick) && BenchLit>=0)
         {
-            if (BenchLit<2 && Works.Tray>=0) Refuse(TEXT("COLLECT THE OUTPUT FIRST"));
-            else if (BenchLit<2) BenchSel=BenchLit;
-            else { Told=0; BenchAsk=Works.Tray>=0 ? 2 : BenchSel; BenchPicks++; }
+            if (BenchLit<Button && Works.Tray>=0) Refuse(TEXT("COLLECT THE OUTPUT FIRST"));
+            else if (BenchLit<Button) BenchSel=BenchLit;
+            else { Told=0; BenchAsk=Works.Tray>=0 ? Button : BenchSel; BenchPicks++; }
         }
         return;
     }
@@ -675,7 +677,7 @@ void UReturnPack::Thing(UCanvas* To,const FReturnStores& Stores,const FReturnIte
         Image(To,Icon(I.Picture),FBox2D(Room.GetCenter()-Half,Room.GetCenter()+Half),
             FBox2D(FVector2D(P->X/P->W,P->Y/P->H),FVector2D((P->X+P->CW)/P->W,(P->Y+P->CH)/P->H)),FLinearColor(1,1,1,Strength));
     }
-    if (I.Made>=0)
+    if (I.Made>=0 && I.Feeds==0)   // a made ration has the picture of the one from the locker, above
     {
         // A made part, on its whole delivered canvas: one cell square for the medium, two side by side for the cassette.
         const FBox2D Room(Box.Min+FVector2D(4,18),Box.Max-FVector2D(4,2));
@@ -805,6 +807,18 @@ void UReturnPack::Fabricator(UCanvas* To,const FReturnStores& Stores,const FPack
     // A part on its delivered canvas, as large as fits: the cassette's is twice as wide as the medium's.
     const auto Show=[&](int32 Which,const FBox2D& Room,float Strength)
     {
+        if (Which==int32(EMade::Ration))
+        {
+            // The ration's own approved picture, trimmed to what is drawn on it.
+            if (const FPlate* P=PlateOf(TEXT("water")))
+            {
+                const double Fill=FMath::Min(Room.GetSize().X/P->CW,Room.GetSize().Y/P->CH);
+                const FVector2D Middle(P->CW*Fill/2,P->CH*Fill/2);
+                Image(To,Icon(TEXT("water")),FBox2D(Room.GetCenter()-Middle,Room.GetCenter()+Middle),
+                    FBox2D(FVector2D(P->X/P->W,P->Y/P->H),FVector2D((P->X+P->CW)/P->W,(P->Y+P->CH)/P->H)),FLinearColor(1,1,1,Strength));
+            }
+            return;
+        }
         const double Wide=Which?2:1, Fit=FMath::Min(Room.GetSize().X/Wide,Room.GetSize().Y);
         const FVector2D Half(Wide*Fit/2,Fit/2);
         Image(To,Part(Which),FBox2D(Room.GetCenter()-Half,Room.GetCenter()+Half),Whole,FLinearColor(1,1,1,Strength));
@@ -879,8 +893,8 @@ void UReturnPack::Fabricator(UCanvas* To,const FReturnStores& Stores,const FPack
             Tile(To,Box(1085,452,1085+460*Done,460),Ice);
         }
         const bool bCan=bReady || (!bWorks && Stores.Enough(FReturnStores::Recipe(EMade(Sel))));
-        const FBox2D B=Card(2);
-        const FLinearColor& Face=!bCan ? Ice : bBenchDown ? Down : BenchLit==2 && !bPadNow ? Hot : Ice;
+        const FBox2D B=Card(Button);
+        const FLinearColor& Face=!bCan ? Ice : bBenchDown ? Down : BenchLit==Button && !bPadNow ? Hot : Ice;
         Tile(To,B,FLinearColor(Face.R,Face.G,Face.B,bCan?1:.38f));
         Words(To,bReady ? TEXT("Collect") : bWorks ? TEXT("Crafting\u2026") : TEXT("Craft"),FVector2D(B.GetCenter().X,B.Min.Y+17),22,Ink,.5f,true);
         // What the diver carries, as the equipment screen counts it: a part needs its cells and its weight there.
@@ -1087,8 +1101,12 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
         Fitted(54,572,TEXT("AUXILIARY"),nullptr);
         Fitted(207,572,TEXT("SUIT MODULE"),nullptr);
         Tile(To,Box(55,708,341,709),Rule);
-        Words(To,TEXT("CONDITIONS"),FVector2D(55,740),16,Dim,0,true);
-        Words(To,TEXT("None"),FVector2D(342,738),18,White,1);
+        // Step 07 (Vitals 01): the five readings in one line, then what ails the diver, the two gravest by name and the count of the rest.
+        Type(To,Readings,FVector2D(341,744),16,White,1);
+        FString Ails=Conditions.Num() ? Conditions[0] : bRecovering ? FString(TEXT("HEALTH RECOVERING")) : FString(TEXT("NO CONDITIONS"));
+        if (Conditions.Num()>1) Ails+=TEXT(" \u00B7 ")+Conditions[1];
+        if (Conditions.Num()>2) Ails+=FString::Printf(TEXT(" +%d"),Conditions.Num()-2);
+        Words(To,Ails,FVector2D(341,756),18,Conditions.Num() ? Accent : Good,1,true);
 
         // The grids and the single positions, then whatever lies in them.
         Title(TEXT("SUIT CARGO"),412);
@@ -1232,7 +1250,7 @@ void UReturnPack::Draw(UCanvas* To,const FReturnStores& Stores,const FPackScene&
             I.Made==int32(EMade::Cassette) ? TEXT("Fit to the pod filter to restore oxygen production.") :
             I.Made==int32(EMade::Medium) ? TEXT("Filter material for assembling a fresh cassette.") :
             !FCString::Strcmp(I.Name,TEXT("Kit")) ? TEXT("Medical supplies for treating injuries.") :
-            !FCString::Strcmp(I.Name,TEXT("Water")) ? TEXT("Sealed drinking water from the pod supplies.") : TEXT("A sealed food ration from the pod supplies.");
+            I.Feeds==2 ? (I.Made>=0 ? TEXT("Drinking water made from ice. One serving.") : TEXT("Sealed drinking water from the pod supplies. One serving.")) : TEXT("A sealed food ration from the pod supplies. One serving.");
         Tile(To,Box(0,0,1600,900),FLinearColor(0,0,0,.65f));
         Tile(To,Box(385,295,1215,605),Panel);
         Edge(To,Box(385,295,1215,605),Rule);

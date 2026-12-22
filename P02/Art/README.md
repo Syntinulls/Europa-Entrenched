@@ -1,5 +1,7 @@
 # P02 · Creative delivery register
 
+**Step 07** · [Vitals 02](Vitals/Review02.csv) and [Provisions 01](Vitals/Provisions/Import.csv) approved for game use. [Credits for external sounds](../../AUDIO_CREDITS.md) · [Review report](../Reports/Step-07/index.html) · [Implementation status](../HANDOFF.md#survive-the-full-hour)
+
 **Step 05 complete** · [Fabrication](Fabrication/README.md) · [Interaction and repair](Interaction/README.md) · [08c sound selections](../Reports/Step-05/index.html#voices) · [Deposits 10](Deposits/README.md). See [approved package and dependencies](../HANDOFF.md#step-05-closeout).
 
 **Status** — [Step 03 equipment](Equipment/README.md) R5 approved. [Step 02 R3](Cabin/Revision3/README.md) approved. See the [baseline review](Baseline/README.md). GPT owns all artwork, models, source scenes, textures, animation, UI, scene composition and sound. Fable owns runtime materials, collision, code, data binding, imports, playback and performance. New sources belong under this folder grouped by subject. Give each asset one working source and one current export.

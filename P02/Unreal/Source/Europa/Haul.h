@@ -12,7 +12,7 @@ class UStaticMeshComponent;
 struct FHaulPiece
 {
     EOre Kind=EOre::Copper;
-    int32 Landmark=0;                  // the cluster it belongs to, counted outbound from the hatch. A cluster holds one kind only
+    int32 Landmark=0;                  // the cluster it belongs to, as UReturnHaul lists them. A cluster holds one kind only. INDEX_NONE for the scattered ice
     FVector At=FVector::ZeroVector;    // its middle
     FVector Out=FVector(0,0,-1);       // the way out of the ice there, into the water
     double Radius=9;                   // cm the aim may pass from that
@@ -35,7 +35,8 @@ struct FHaulSight
     double Reach=125;                  // cm at which the left hand can take something, and the scanner reads it
 };
 
-// Step 04. The deposits under the ice, in clusters of one kind out of the lamp's sight of each other (director, 19 December), what the scanner learns there and what
+// Step 04. The deposits under the ice, the ores in clusters of one kind out of the lamp's sight of each other (director, 19 December) with loose ice
+// scattered between them (director, 22 December), what the scanner learns there and what
 // the hand takes. The scanner is held on a piece until its sweep has covered it (director, 18 December): letting go drains what was
 // done, quickly. A kind once identified is known in every piece of it, in the ice and in the pack, and is only named when looked at again.
 // Taking needs no scan. A successful press moves the fragment into cargo immediately.
@@ -70,6 +71,11 @@ public:
     UPROPERTY(Config) float BedLift=30;           // cm it is moved out at most
     UPROPERTY(Config) float BedSeat=37.8f;        // cm from the bed's origin, along its way out, to the lowest point of the mineral: 12 mm into the divot's floor
     UPROPERTY(Config) float IceSunk=1.2f;         // cm the lowest point of a loose ice sample lies in the ice it rests on
+    // The loose ice scattered between the clusters (director, 22 December).
+    UPROPERTY(Config) float IceEvery=300;         // cm of the way out that hold one piece. Less is more ice
+    UPROPERTY(Config) float IceWide=950;          // cm to either side it may lie. The swimmer's water ends at 1100
+    UPROPERTY(Config) float IceApart=400;         // cm at least from any other loose ice
+    UPROPERTY(Config) float IceFromOre=500;       // cm at least from the middle of an ore cluster, whose rocks reach about 350
 
     TArray<FHaulPiece> Pieces;
     int32 Clusters=0;                             // how many clusters they stand in
@@ -93,6 +99,7 @@ private:
     TWeakObjectPtr<UWorld> Sea;
     bool Ceiling(UWorld* World,double X,double Y,FVector& At,FVector& Out) const;   // the underside of the ice over a place, and the way out of it
     void Shine(int32 Piece,float Strength);       // the whole piece lights up and fades
+    static void Stop(UStaticMeshComponent* Shape,bool bOn);   // whether a sample or a bed is in a swimmer's way
     void Light(int32 Piece);                      // moves the overlay to a piece, or takes it away with -1
 
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glow;    // M_Scan, laid over the piece being swept or flashed
