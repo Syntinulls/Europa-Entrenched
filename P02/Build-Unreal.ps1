@@ -54,10 +54,11 @@ if ($Step -in 'All','Sound') {
         @('Refill_Start','Refill_Loop','Refill_End' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Filtration\Refill\$_.wav")}) +
         @('Exert','Recover' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Vitals\$_.wav")}) +   # Step 07
         @('Eat','Drink' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Art\Vitals\Provisions\$_.wav")}) +
+        @(Get-Listed '.' '*.wav' (Join-Path $PSScriptRoot 'Art\Audit') -column File) +   # the director's fifteen picks of the sound audit
         @('B-Cycle','A-Select','A-Press','A-Engage','A-Lock','A-Ready','A-Denied','A-Blocked' | ForEach-Object {Get-Item (Join-Path $PSScriptRoot "Reports\Step-05\$_.wav")})   # the director's picks from sound study 08c
-    if ($Step -eq 'Sound' -or !$made -or !(Test-Path (Join-Path $out 'Refill_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Recover.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or $made.LastWriteTime -lt (Get-Newest $cues)) {
+    if ($Step -eq 'Sound' -or !$made -or !(Test-Path (Join-Path $out 'Refill_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Recover.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or !(Test-Path (Join-Path $out 'Part_Pickup.uasset')) -or $made.LastWriteTime -lt (Get-Newest $cues)) {
         & $editor $project -run=pythonscript "-script=$sound" -unattended -nop4 -nullrhi -nosound -stdout -NoSplash
-        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
+        if ($LASTEXITCODE -or !(Test-Path (Join-Path $out 'Shutdown_Warning.uasset')) -or !(Test-Path (Join-Path $out 'Item_Blocked.uasset')) -or !(Test-Path (Join-Path $out 'Scan_Loop.uasset')) -or !(Test-Path (Join-Path $out 'Fab_Cycle.uasset')) -or !(Test-Path (Join-Path $out 'Item_Denied.uasset')) -or !(Test-Path (Join-Path $out 'Eat.uasset')) -or !(Test-Path (Join-Path $out 'Drink.uasset')) -or !(Test-Path (Join-Path $out 'Part_Pickup.uasset')) -or (Test-Path (Join-Path $out 'Relay_*.uasset'))) {throw 'Sound import failed'}
     }
 }
 if ($Step -in 'All','Art') {
@@ -90,7 +91,9 @@ if ($Step -in 'All','Package','Repack') {
     # EuropaP02.exe alone opens Prototype 02 as well. The launcher adds the window size.
     $play = '@echo off', 'start "" /D "%~dp0" "%~dp0EuropaP02.exe" "/Engine/Maps/Entry?game=P02" -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 120" %*'
     Copy-Item (Join-Path $kept 'Fonts\IBM-Plex-Mono\OFL.txt') (Join-Path $dest 'Windows\IBM Plex Mono license.txt')
-    Copy-Item (Join-Path $PSScriptRoot 'Art\Vitals\Provisions\Audio-Credits.txt') (Join-Path $dest 'Windows\Audio-Credits.txt')   # CC BY 4.0 asks for it wherever the sounds go
+    # CC BY 4.0 asks for the credits wherever the sounds go. One file beside the game holds those of every set.
+    $credits = 'Art\Vitals\Provisions\Audio-Credits.txt','Art\Audit\Audio-Credits.txt' | ForEach-Object {[IO.File]::ReadAllText((Join-Path $PSScriptRoot $_)).TrimEnd()}
+    [IO.File]::WriteAllText((Join-Path $dest 'Windows\Audio-Credits.txt'), ($credits -join "`n`n`n") + "`n")
     Set-Content -Path (Join-Path $dest 'Windows\Play Prototype 02.cmd') -Value $play -Encoding ascii
 }
 [IO.File]::WriteAllBytes($ini, $before)

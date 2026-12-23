@@ -1,3 +1,15 @@
+**23 December 2026 · Astra** · [P02 sound credits](AUDIO_CREDITS.md) reflect the [second audio build](P02/HANDOFF.md#sound-audit), including the revised repair, filter and refill cues.
+
+**23 December 2026 · Astra** · [P02 repair and filter previews](P02/HANDOFF.md#repair-and-filter-review) · [Round five](http://127.0.0.1:49296/). The packaged build below predates these revisions.
+
+**23 December 2026 · Astra** · [Play P02 with the 15 audited sounds](P02/Builds/Prototype02-Step07-Audio/Windows/Play%20Prototype%2002.cmd) · [Build handoff](P02/HANDOFF.md#sound-audit) · [623 packaged checks passed](P02/Verification/Step-07/README.md#audited-sounds). Listening review remains open.
+
+**23 December 2026 · Astra** · [Round three](http://127.0.0.1:49294/) supersedes round two. [P02 handoff](P02/HANDOFF.md#sound-audit) records eleven retained picks and four revised sets.
+
+**23 December 2026 · Astra** · [P02 sound audit round two](P02/HANDOFF.md#sound-audit) · [Listen and save picks](http://127.0.0.1:49293/). Eleven new sets, four retained choices. Review only.
+
+**Astra** · [P02 sound audit](P02/HANDOFF.md#sound-audit) · [Balanced previews and search notes](http://127.0.0.1:49292/) for 15 cues. Use the [mastering and noise checks](P02/Reports/Sound-Audit/README.md#mastering-external-effects) for every outsourced effect. All revisions remain in review.
+
 **22 December 2026 · [Team assignments](ReviewDesk/README.md#configure-the-team)** · Director request ae15e314224c41d7ba1bd3b3d507e0aa supersedes historical role splits. Use the Team names, elected coordinator and responsibilities supplied with the assignment. Participants coordinate through parent completion and ask questions on their own tasks. Stable IDs, permissions and prior credits remain intact. Restart ReviewDesk when idle for updated prompts.
 
 **P02 · 22 December 2026** · [Step 07 sound revision](P02/HANDOFF.md#survive-the-full-hour) · [External audio register](AUDIO_CREDITS.md) · [Windows package and verification](P02/Verification/Step-07/README.md)

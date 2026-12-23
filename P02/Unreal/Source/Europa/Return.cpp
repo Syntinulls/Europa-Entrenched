@@ -997,7 +997,6 @@ void AReturnDiver::Attend(uint32 Hit,float Dt)
         {
             Pod.Mending=0;
             Mends++;
-            Sound->Machine(TEXT("Fab_Engage"),P02::FabricatorAt,false);   // once, as the repair begins
             UE_LOG(LogTemp,Display,TEXT("P02 pod  manual repair begun at %s with %d copper and %d iron carried"),*Pod.Clock(),Pod.Copper,Pod.Iron);
         }
     }
@@ -1097,6 +1096,8 @@ void AReturnDiver::Fabricate(float Dt)
         if (Place==EReturnPlace::Cabin) Sound->Machine(TEXT("Fab_Ready"),P02::FabricatorAt,true);   // once, as a part enters the tray. Nobody hears it from the water
         UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator finished %s at %s, in the tray"),FReturnStores::Recipe(EMade(Pod.Tray)).Name,*Pod.Clock());
     }
+    Sound->Run(TEXT("Fab_Engage"),P02::FabricatorAt,Pod.Mending>=0,false);                              // for the whole of the hand repair (director, 23 December)
+    Sound->Run(TEXT("Fab_Cycle"),P02::FabricatorAt,Pod.Job>=0 && Pod.JobTime>0 && Ended<0,true);   // for the whole of an assembly, also when the diver looks away
 }
 
 // ---------------------------------------------------------------------------------------------- the filter
@@ -1111,15 +1112,18 @@ void AReturnDiver::Filtrate(float Dt)
     if (Pod.Fitting>=0)
     {
         const int32 Item=Pack->FittingItem;
+        const float Before=Pod.Fitting, Cued=FitTime-SeatLead;
         if (Ended>=0 || Place!=EReturnPlace::Cabin)
         {
             UE_LOG(LogTemp,Display,TEXT("P02 pod  cassette fitting broken off after %.1f s at %s, nothing spent"),Pod.Fitting,*Pod.Clock());
             Pod.Fitting=-1;
             Slips++;
+            Sound->Cease(TEXT("Filter_Seat"));
         }
         else if ((Pod.Fitting+=Dt)>=FitTime)
         {
             Pod.Fitting=-1;
+            if (Before<Cued) Sound->Machine(TEXT("Filter_Seat"),P02::FilterAt,false);   // one long frame went past the start of the cue
             if (Stores.Items.IsValidIndex(Item) && Stores.Items[Item].In==EStore::Suit &&
                 !Stores.Items[Item].bPending && Stores.Items[Item].Made==int32(EMade::Cassette))
             {
@@ -1132,10 +1136,12 @@ void AReturnDiver::Filtrate(float Dt)
                 Pod.Filter=Pod.FilterWhole;
                 Pod.Fits++;
                 Pod.bSpent=Pod.bFilled=false;
-                Sound->Machine(TEXT("Filter_Seat"),P02::FilterAt,false);   // the existing seat, once, on the commit (Art/Filtration/README.md)
                 UE_LOG(LogTemp,Display,TEXT("P02 pod  cassette fitted at %s: 1 cassette spent, the old one had %.0f L left, %d carried"),*Pod.Clock(),Old,Stores.Has(EMade::Cassette));
             }
+            else Sound->Cease(TEXT("Filter_Seat"));
         }
+        // The cue starts ahead of the commit by as long as its snap takes to come, so the snap is heard as the cassette seats.
+        else if (Before<Cued && Pod.Fitting>=Cued) Sound->Machine(TEXT("Filter_Seat"),P02::FilterAt,false);
     }
     const bool bPowered=!Pod.Failing() || Pod.Left>0;
     const bool bRuns=TestFeed && Ended<0;
@@ -1259,6 +1265,7 @@ void AReturnDiver::Serve(int32 Ask)
             UE_LOG(LogTemp,Display,TEXT("P02 pod  cassette fitting given up at the socket after %.1f s at %s, nothing spent"),Pod.Fitting,*Pod.Clock());
             Pod.Fitting=-1;
             Slips++;
+            Sound->Cease(TEXT("Filter_Seat"));
             Sound->Cue(TEXT("Item_Place"));
         }
         break;
@@ -1349,7 +1356,6 @@ EDeny AReturnDiver::Make(EMade What)
     Pod.JobLeft=Pod.JobTime=R.Seconds;
     Pod.Jobs++;
     Sound->Cue(TEXT("Fab_Press"));
-    if (R.Seconds>0) Sound->Machine(TEXT("Fab_Cycle"),P02::FabricatorAt,true);   // six seconds from the start of an assembly, at the machine, also when the diver looks away
     UE_LOG(LogTemp,Display,TEXT("P02 pod  fabricator began %s at %s, %.0f s"),R.Name,*Pod.Clock(),R.Seconds);
     if (R.Seconds<=0) Fabricate(0);   // refining is immediate
     return EDeny::None;
@@ -1393,7 +1399,7 @@ EDeny AReturnDiver::Take()
         Pod.Tray=-1;
         Pod.Collected++;
         Sound->Cue(TEXT("Fab_Press"));
-        Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain);
+        Sound->Soft(TEXT("Part_Pickup"),Sound->PartGain);   // the pickup of the ice is breaking rock (sound audit)
     }
     else if (Why!=EDeny::TrayEmpty)
     {
@@ -1719,6 +1725,7 @@ void AReturnDiver::Tend(AReturnController* PC,float Dt)
             UE_LOG(LogTemp,Display,TEXT("P02 pod  cassette fitting given up with the screen after %.1f s at %s, nothing spent"),Pod.Fitting,*Pod.Clock());
             Pod.Fitting=-1;
             Slips++;
+            Sound->Cease(TEXT("Filter_Seat"));
         }
     }
     if (K.bPack && !bPackKey && !bWasBusy && !Pack->Busy() && Ended<0 && Place!=EReturnPlace::Hatch) Pack->Show(Scene.bLocker);
@@ -1817,7 +1824,7 @@ void AReturnDiver::Gather(AReturnController* PC,uint32 Hit,float Dt)
     // One cue for each thing that happened, and the loop for as long as the sweep fills. Nothing sounds for a kind already known.
     Sound->Hum(Haul->bActive || Pack->Probe==2,Dt);   // Step 05: the same loop while a scan runs in the equipment screen
     if (Haul->bDone) Sound->Cue(TEXT("Scan_Complete"));
-    if (Haul->bTook) Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain);
+    if (Haul->bTook) Sound->Soft(TEXT("Item_Pickup"),Sound->PickupGain,Sound->PickupPitch);
     if (Haul->bDenied)
     {
         Sound->Cue(TEXT("Item_Blocked"));

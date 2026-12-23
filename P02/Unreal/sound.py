@@ -207,6 +207,41 @@ for name, digest in {
             raise RuntimeError('Unapproved ration sound ' + name)
     listed[name] = path
     station.append(name)
+# The director's fifteen picks of the sound audit (round three, third.json 89c40f89, asked for in the game on 23 December, Refill_Start revised at 09:42,
+# Fab_Engage and Filter_Seat replaced from round five, fifth.json 4e52ddd1, approved at 10:01).
+# Each takes the place of the cue of its name. Recordings, some under CC BY 4.0: their credits ship beside the game.
+# The earlier pickup stays for a part taken from the fabricator's tray, since the new one is breaking rock.
+listed['Part_Pickup'] = listed['Item_Pickup']
+station.append('Part_Pickup')
+AUDIT = {
+    'Fabricator_Stall': 'd76eb91be000eed4f3b01b4d3d14df2ca35bf7bfcbc2c4959dc65dc2ad5010ad',
+    'Fab_Cycle': 'edcee3770eebafcc8dd69095b50780b638b4227f059dfeeaa3cf6f7212bd8177',
+    'Fab_Engage': '4f2def3b08f9f50c56b37275df18924f5c4ac5f2cf8832197775817498160069',
+    'Fab_Lock': '33282e73f613d9254255ea5e9251fe4517d607b4b3d160052e130d1d715b1272',
+    'Item_Pickup': '59a088ea4f5179d33cc1d562f802651d1b787b5a7e9d96ebb54f39bd4a98bb6e',
+    'Locker_Open': '205ffda08eea4de09096eb848f9266ee329dcefcc3ba1539a0074bae30b27478',
+    'Locker_Close': '138fafbe5da17bef15a104f749505a6ca38db54a40948da6b7c2a29e221b276f',
+    'Tool_Draw': 'a52db9f16bbc69f5383eaa7c1bac9d468d36dc925b6faa1f5b0347d0a8dac74a',
+    'Tool_Stow': '0c5c9481602668b890bd6eb7d29fc6a407ae1eb09f21f1473755ade44b48ba42',
+    'Tool_Swap': '5ef3fbfc3cb5174727929e67e2ea75506e1489665652da43e583c4f2f4a6283c',
+    'Filter_Seat': 'e5177b539866efb7e0b1341134fb3883852b1bb369ac86343d397d493b636cba',
+    'Refill_Start': 'ffc0934f03bde8738cb51fcec73d23a4828823675e2038ec3c94c63b57a0029e',
+    'Refill_End': '11cf4535ee549c2e5146b82e00dbef39e95cc17882be1da8ccc739a860a73bce',
+    'Shutdown_Warning': '2c8d9722a2f89c65fe73233ab16a3f6472b273973fbdd61b4201a334c49b2822',
+    'Wrist_Raise_v01': '26b2e3e8ecbb04cc36dc14e782f67d06eea211cfd93615d2c03a9365279effa7',
+}
+for name, digest in AUDIT.items():
+    path = os.path.normpath(os.path.join(root, '..', '..', '..', 'Audit', name + '.wav'))
+    with open(path, 'rb') as source:
+        if hashlib.sha256(source.read()).hexdigest() != digest:
+            raise RuntimeError('Unapproved audit sound ' + name)
+    # The cabin's cues and the wrist keep the hyphens of their first files. Replace that entry, so no name is imported twice.
+    asked = [n for n in listed if n.replace('-', '_') == name]
+    if len(asked) != 1:
+        raise RuntimeError('Art/Audit/{}.wav replaces {}, one cue was expected'.format(name, asked))
+    listed[asked[0]] = path
+    u.log('P02 sound audit {} {}.wav as {}'.format(digest.upper(), name, asked[0]))
+REPEATED += ['Fab_Cycle', 'Fab_Engage']     # the motor for as long as a job runs, and the hand repair for as long as it takes. The game fades both in and out
 loops =['Depth', 'Current', 'Drift', 'Cabin-Air-v01', 'Hull']
 events = ['IceShift', 'FarStrain', 'Distant-Call']
 shorts = ['Pod-Beacon-v01', 'Inhale-v02', 'Exhale-v02', 'Inhale-B-v02', 'Exhale-B-v02', 'Helmet-Seal-v01',

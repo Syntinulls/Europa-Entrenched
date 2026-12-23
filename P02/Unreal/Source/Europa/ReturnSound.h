@@ -51,10 +51,12 @@ public:
     void Advance(float Dt,const FReturnHeard& Now);
     void Page(bool bOpen);                            // the log, dry and close, as it was delivered
     void Cue(const TCHAR* Name) { Strike(Name,1); }   // Step 03: a hand or equipment cue, close and at its delivered level. A repeat replaces itself
-    void Soft(const TCHAR* Name,float Gain) { Strike(Name,Gain); }   // Step 04: the same, quieter
+    void Soft(const TCHAR* Name,float Gain,float Pitch=1) { Strike(Name,Gain,Pitch); }   // Step 04: the same, at another level or pitch
     void Ration(bool bMeal);                          // Step 07: one meal or drink taken (Provisions 01)
     void Hum(bool bOn,float Dt);                      // Step 04: the scanner's loop, up and down over ScanFade while the sweep fills
     void Machine(const TCHAR* Name,const FVector& At,bool bFades);   // something in the cabin answers, from where it stands
+    void Run(const TCHAR* Name,const FVector& At,bool bOn,bool bFades);   // a machine's loop, for as long as it is asked for every frame
+    void Cease(const TCHAR* Name) { Drop(Name); }     // what the cue belongs to was given up
     bool Warning() const { return (Speech.IsValid() && Speech->IsPlaying()) || Live(TEXT("Wrist_Alert")); }
     int32 Heard(const TCHAR* Name) const { return Count.FindRef(Name); }
     int32 Family(const TCHAR* Name) const;            // plays so far of every take whose name begins so
@@ -68,8 +70,8 @@ public:
     UPROPERTY(Config) float BreathGain=.59f;
     UPROPERTY(Config) float SealGain=.7f;             // these two as in the hatch studies Entry-v2 and Exit-v6
     UPROPERTY(Config) float ReleaseGain=.85f;
-    UPROPERTY(Config) float LampGain=.6f;             // no preview level exists for these two
-    UPROPERTY(Config) float WristGain=.6f;
+    UPROPERTY(Config) float LampGain=.6f;             // no preview level exists for this one
+    UPROPERTY(Config) float WristGain=1;              // the audited cue carries its own level, 6 dB under the others
 
     // The hatch studies. Cabin and ocean beds are shares of their full level. The new cues play at unity, as delivered.
     UPROPERTY(Config) float GlassAir=.55f;            // cabin behind the visor as it closes
@@ -109,7 +111,12 @@ public:
     UPROPERTY(Config) float ScanGain=.8f;             // Step 04 (Art/Expedition/README.md, Audio). The loop ducks under a safety alert
     UPROPERTY(Config) float ScanFade=.035f;
     UPROPERTY(Config) float ScanDuck=.35f;
-    UPROPERTY(Config) float PickupGain=.6f;           // quiet
+    UPROPERTY(Config) float PickupGain=1;             // a mineral, at the level of the sound audit
+    UPROPERTY(Config) float PickupPitch=.8f;          // about four semitones down (director, 23 December)
+    UPROPERTY(Config) float RefillEndGain=2;          // 6 dB up (director, 23 December)
+    UPROPERTY(Config) float PartGain=.6f;             // a part from the fabricator's tray, quiet, with the earlier cue
+    UPROPERTY(Config) float MotorIn=.12f;             // seconds. A machine's loop begins and ends at full level, so it is faded at both ends
+    UPROPERTY(Config) float MotorOut=.25f;
 
     // Step 07, Provisions 01. Below unity: the drink peaks at -0.3 dB as delivered and is heard over the beds.
     UPROPERTY(Config) float RationGain=.8f;
@@ -147,6 +154,7 @@ private:
     void Hatch(float Dt,const FReturnHeard& Now);
     void Drop(const TCHAR* Family);                   // fade whatever still sounds of it
     float RefillTime=-1;
+    TSet<FName> Turning;                              // the machines' loops that sound
     UAudioComponent* Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon,bool bFilter=false);
     void Breathe(float Dt,const FReturnHeard& Now);
     void Point(const FReturnHeard& Now);

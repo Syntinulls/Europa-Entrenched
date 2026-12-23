@@ -99,6 +99,7 @@ void UReturnSound::Restart()
         if (Playing.Value.IsValid()) Playing.Value->FadeOut(.1f,0);
     Last.Reset();
     RefillTime=-1;
+    Turning.Reset();
     Speech.Reset();
     SweepLevel=0;
     bSweeping=false;
@@ -201,6 +202,22 @@ void UReturnSound::Machine(const TCHAR* Name,const FVector& At,bool bFades)
     Side(Name,float(Loud*(1-FMath::Max(Lean,0.))),float(Loud*(1+FMath::Min(Lean,0.))),Was);
 }
 
+void UReturnSound::Run(const TCHAR* Name,const FVector& At,bool bOn,bool bFades)
+{
+    if (bOn==Turning.Contains(Name)) return;
+    if (bOn)
+    {
+        Turning.Add(Name);
+        Machine(Name,At,bFades);
+    }
+    else Turning.Remove(Name);
+    if (auto* Loop=Last.Find(Name); Loop && Loop->IsValid())
+    {
+        if (bOn) (*Loop)->FadeIn(MotorIn);
+        else (*Loop)->FadeOut(MotorOut,0);
+    }
+}
+
 UAudioComponent* UReturnSound::Strike(const TCHAR* Name,float Gain,float Pitch,float From)
 {
     USoundWave* W=Wave(Name);
@@ -243,7 +260,7 @@ void UReturnSound::Refill(float Dt,const FVector& At,bool bRunning,bool bFull)
             if (auto* Voice=Last.Find(Name); Voice && Voice->IsValid()) (*Voice)->FadeOut(.009f,0);
         RefillTime=-1;
     }
-    if (bFull) Place(TEXT("Refill_End"),1,At,false,true);
+    if (bFull) Place(TEXT("Refill_End"),RefillEndGain,At,false,true);
 }
 
 UAudioComponent* UReturnSound::Place(const TCHAR* Name,float Gain,const FVector& At,bool bBeacon,bool bFilter)

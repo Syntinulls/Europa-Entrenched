@@ -222,6 +222,7 @@ public:
     UPROPERTY(Config) float StoreStart=100;       // and what is in it at waking
     UPROPERTY(Config) float ReserveFloor=.15f;    // share of a tank the emergency supply lifts the connected tank to in the cabin, whatever the cassette
     UPROPERTY(Config) float ReserveRate=2;        // litres a second it gives up to there
+    UPROPERTY(Config) float SeatLead=.0416f;      // seconds into Filter_Seat at which the cassette snaps home. The cue starts that much early
     UPROPERTY(Config) float FitTime=2;            // seconds to fit a carried cassette, standing still
     // Light and water, fitted to the approved lamp on and lamp off frames.
     UPROPERTY(Config) float FogWet=1;             // 1 takes about 5% of the light away every metre. Clear sea under ice

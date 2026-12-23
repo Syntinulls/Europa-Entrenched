@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Europa · Sound audit</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#09141c;color:#ecf5f6;font:16px system-ui;margin:0 auto;padding:4vw;max-width:1160px}
+small,code{color:#8ddfd9;letter-spacing:.09em}h1{font-size:clamp(38px,6vw,76px);letter-spacing:-.055em;margin:10px 0}p{color:#acbfcd;line-height:1.55;max-width:710px}
+nav,article,label{display:flex;align-items:center;gap:14px}nav{position:sticky;top:0;z-index:2;background:#09141cf7;padding:14px 0;flex-wrap:wrap;border-bottom:1px solid #436074}
+input,select,button{background:#18303e;color:inherit;font:inherit;border:1px solid #436074;border-radius:6px;padding:10px;min-width:0}
+button,label,select{cursor:pointer}button{background:#8ddfd9;color:#08242a;font-weight:bold;margin-left:auto}
+input[type=checkbox]{width:20px;height:20px;accent-color:#ffbd73}article{padding:15px;background:#10212c;border-radius:8px;margin:5px 0;flex-wrap:wrap}
+article:has(:checked){box-shadow:inset 4px 0 #ffbd73;background:#2c2926}article div{flex:1;min-width:200px}code{display:block;margin-top:5px;letter-spacing:0}
+audio{width:min(100%,400px);height:38px;color-scheme:dark}h2{margin-top:34px;font-size:21px}output{color:#ffbd73;font-size:14px}
+@media(max-width:720px){nav{gap:6px;font-size:14px}nav input[type=search],select{width:48%}article audio{order:3;width:100%}article{gap:6px}article div{min-width:155px}code{font-size:12px}}
+</style>
+<small>EUROPA / ENTRENCHED &nbsp; • &nbsp; P02 &nbsp; / &nbsp; AUDIO</small>
+<h1>Sound audit</h1>
+<p>Listen to each original file in isolation. Game volume, layering and distance effects are absent. Check <b>Replace</b> for each take you want changed, then submit the whole list for Freesound alternatives. Your choices stay on this PC. No game files change here.</p>
+<nav><input id="search" type="search" placeholder="Find a sound or ID" aria-label="Search"><select id="group" aria-label="Group"><option value="">All groups</option></select>
+<label><input id="only" type="checkbox">Selected only</label><button id="send">Submit</button><output id="status" aria-live="polite">Loading…</output></nav>
+<main></main>
+<script type="module">
+const $=id=>document.getElementById(id), main=document.querySelector('main'), status=$('status')
+try{
+const {catalog,groups,ids,test}=await (await fetch('/catalog')).json()
+const draft=test?null:localStorage.getItem('audit-p02')
+const picks=new Set((draft?JSON.parse(draft):ids).filter(k=>catalog[k]))
+let active
+function count(){ $('send').textContent='Submit '+picks.size+' of '+Object.keys(catalog).length }
+function render(){
+ if(active)active.pause()
+ main.replaceChildren()
+ const filter=$('search').value.toLowerCase().replaceAll('_',' ')
+ for(const g of groups){
+ if($('group').value && g!==$('group').value)continue
+ const section=document.createElement('section')
+ for(const [id,item] of Object.entries(catalog)){
+ const title=id.replaceAll('_',' ').replace(/^Fab /,'Fabricator ').replace('Locker','Locker / container').replace(/ v0\d$/,'')
+ if(item.group!==g || ($('only').checked&&!picks.has(id)) || !(title+' '+id.replaceAll('_',' ')+' '+g).toLowerCase().includes(filter))continue
+ const row=document.createElement('article')
+ row.innerHTML='<div><b></b><code></code></div><audio controls preload="none"></audio><label><input type="checkbox">Replace</label>'
+ row.querySelector('b').textContent=title
+ row.querySelector('code').textContent=id
+ const a=row.querySelector('audio'),box=row.querySelector('input')
+ a.src='/wav/'+id
+ a.setAttribute('aria-label',title)
+ a.onplay=()=>{if(active&&active!==a)active.pause();active=a}
+ a.onerror=()=>status.textContent='Playback failed for '+id
+ box.checked=picks.has(id)
+ box.setAttribute('aria-label','Replace '+id)
+ box.onchange=()=>{
+ box.checked?picks.add(id):picks.delete(id)
+ if(!test)localStorage.setItem('audit-p02',JSON.stringify([...picks]))
+ status.textContent='Unsubmitted changes'
+ count()
+ if($('only').checked)render()
+ }
+ section.append(row)
+ }
+ if(section.childElementCount){
+ const h=document.createElement('h2')
+ h.textContent=g+'  ·  '+section.childElementCount
+ section.prepend(h)
+ main.append(section)
+ }
+ }
+ if(!main.children.length)main.textContent='No matches. Try clearing your filters.'
+ count()
+}
+for(const g of groups)$('group').add(new Option(g,g))
+for(const key of ['search','group','only'])$(key).oninput=render
+$('send').onclick=async()=>{
+ const body=JSON.stringify([...picks])
+ $('send').disabled=true
+ try{
+ const r=await fetch('/submit',{method:'POST',headers:{'Content-Type':'application/json'},body})
+ if(!r.ok||JSON.stringify((await r.json()).ids)!==body)throw Error()
+ if(body===JSON.stringify([...picks])){
+ if(!test)localStorage.removeItem('audit-p02')
+ status.textContent='Submitted · '+picks.size+' selected'
+ }
+ }catch{status.textContent='Submission failed. Retry.'}
+ finally{$('send').disabled=false}
+}
+status.textContent=draft?'Unsubmitted changes':ids.length?'Submitted':''
+render()
+if(test){
+ const rows=[...document.querySelectorAll('article')]
+ for(const row of rows.slice(0,2))row.querySelector('input').click()
+ await $('send').onclick()
+ const result=await (await fetch('/catalog')).json()
+ if(result.ids.join()!=rows.slice(0,2).map(r=>r.querySelector('code').textContent).join())throw Error('submit')
+ const ctx=new AudioContext()
+ for(const row of rows){
+ const a=row.querySelector('audio')
+ const buffer=await ctx.decodeAudioData(await (await fetch(a.src)).arrayBuffer())
+ if(!buffer.duration)throw Error(a.src)
+ }
+ const player=rows[0].querySelector('audio')
+ await player.play()
+ await fetch('/result/pass'+rows.length,{method:'POST'})
+}
+}catch(e){status.textContent='Open via audit.py · '+e;document.title='Error '+e;if(location.port==='49291')fetch('/result/'+encodeURIComponent(e),{method:'POST'})}
+</script></html>

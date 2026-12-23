@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound comparison · Europa Entrenched</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#08141c;color:#eaf5fa;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
+header,main,.bar {width:min(1350px,94%);margin:auto}
+header {padding:36px 0 22px}
+small {font:bold 12px monospace;letter-spacing:.12em;color:#69ded2;text-transform:uppercase}
+h1,h2,p {margin:4px 0}
+h1 {font-size:clamp(30px,5vw,52px);letter-spacing:-.04em}
+h2 {font-size:23px;overflow-wrap:anywhere}
+p,.meta {color:#b1c8d4}
+nav {position:sticky;top:0;background:#0e222e;z-index:1;border-block:1px solid #315061}
+.bar,.heading {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0}
+#status,.heading button {margin-left:auto}
+button,label {cursor:pointer;border-radius:7px;padding:9px 14px;background:#213a49;border:1px solid #446070;font:inherit;font-weight:600;color:inherit}
+button:hover,label:hover {border-color:#81e7de}
+#save,label:has(:checked) {background:#74e3d7;color:#062027;border-color:transparent}
+button:disabled {opacity:.55;cursor:default}
+input {accent-color:#196961;margin:0 8px 0 0}
+label:focus-within {outline:2px solid white;outline-offset:3px}
+section {padding:18px 0 30px;border-bottom:1px solid #315061;scroll-margin-top:135px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:10px 0 16px}
+article {display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #294656;border-radius:12px;background:#112531;overflow-wrap:anywhere}
+article:has(:checked) {border-color:#74e3d7;background:#123436}
+article:first-child small {color:#f5c889}
+article label {text-align:center}
+.meta {font-size:14px;margin-bottom:auto}
+a {color:#a5d8fa}
+audio {width:100%;height:46px}
+.error {color:#ffb499}
+main {padding-bottom:20vh}
+@media(max-width:680px){
+ .bar {font-size:14px;gap:6px}
+ #status {order:4;width:100%}
+ button {padding:8px}
+ .heading button {margin-left:0}
+}
+</style>
+<header>
+  <small>Europa Entrenched / P02</small>
+  <h1>Sound comparison</h1>
+  <p>Listen outside the game mix. Choose one recording per cue or request another search.</p>
+  <p>Save any time and resume here. Your picks are for review only.</p>
+</header>
+<nav aria-label="Review progress">
+  <div class="bar">
+    <strong id="count"></strong>
+    <button id="next" disabled>Next open ↓</button>
+    <span id="status" role="status">Loading recordings…</span>
+    <button id="save" disabled>Save picks</button>
+  </div>
+</nav>
+<main></main>
+<script>
+"use strict";
+const main = document.querySelector("main");
+const count = document.querySelector("#count");
+const next = document.querySelector("#next");
+const message = document.querySelector("#status");
+const save = document.querySelector("#save");
+const picks = Object.create(null);
+const panels = [];
+let saved, saving = false;
+
+function append(parent, tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+
+function update(error = "") {
+  const total = Object.keys(picks).length;
+  count.textContent = total + " / " + panels.length + " reviewed";
+  next.disabled = total === panels.length;
+  const dirty = JSON.stringify(picks) !== saved;
+  save.disabled = saving || !dirty;
+  message.className = error ? "error" : "";
+  message.textContent = error || (saving ? "Saving…" : dirty ? "Unsaved changes" :
+    total ? "Picks saved" : "No picks yet");
+}
+
+function render({cue, intent, current, options}, index, previous) {
+  const panel = append(main, "section");
+  panels.push(panel);
+  panel.tabIndex = -1;
+  const heading = append(panel, "div", "", "heading");
+  append(heading, "small", String(index + 1).padStart(2,"0"));
+  append(heading, "h2", cue);
+  append(heading, "button", "Clear pick").onclick = () => {
+    delete picks[cue];
+    for (const input of panel.querySelectorAll("input")) input.checked = false;
+    update();
+  };
+  append(panel, "p", intent);
+  function choice(parent, value, text) {
+    const label = append(parent, "label");
+    const radio = append(label, "input");
+    radio.type = "radio";
+    radio.name = "cue-" + index;
+    radio.value = value;
+    radio.setAttribute("aria-label", cue + " · " + text);
+    label.append(text);
+    if (previous[cue] === value) {
+      picks[cue] = value;
+      radio.checked = true;
+    }
+    radio.onchange = () => {
+      picks[cue] = value;
+      update();
+    };
+  }
+  const grid = append(panel, "div", "", "grid");
+  [{audio:current, name:cue}, ...options].forEach((item, i) => {
+    const card = append(grid, "article");
+    const title = i ? "Option " + String.fromCharCode(64+i) : "Current";
+    append(card, "small", title);
+    append(card, "strong", item.name);
+    const meta = append(card, "div", i ? item.username + " · " + item.license + " · " : "Game source", "meta");
+    for (const source of item.sources || []) {
+      if (!/^https?:\/\//i.test(source.url)) continue;
+      const link = append(meta, "a", " #" + source.id + " ↗");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const license = append(meta, "a", " " + source.label);
+      license.href = source.license;
+      license.target = "_blank";
+      license.rel = "noopener noreferrer";
+    }
+    if (!item.audio) {
+      append(card, "span", "Recording unavailable", "error");
+      return;
+    }
+    const player = append(card, "audio");
+    player.controls = true;
+    player.preload = "none";
+    player.setAttribute("aria-label", cue + " · " + title);
+    player.onplay = () => {
+      for (const other of main.querySelectorAll("audio")) {
+        if (other !== player && !other.paused) other.pause();
+      }
+    };
+    player.onerror = () => append(card, "span", "Playback failed. Check the local audio file.", "error");
+    player.src = item.audio;
+    choice(card, i ? Number(item.id) : "keep", i ? "Pick " + title.slice(-1) : "Keep current");
+  });
+  choice(panel, "redo", "Find other sounds");
+}
+
+next.onclick = () => {
+  const open = panels.filter(panel => !panel.querySelector(":checked"));
+  const target = open.find(panel => panel.getBoundingClientRect().top > 145) || open[0];
+  target.focus({preventScroll:true});
+  target.scrollIntoView();
+};
+window.addEventListener("beforeunload", event => {
+  if (saved && (saving || saved !== JSON.stringify(picks))) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+save.onclick = async () => {
+  const body = JSON.stringify(picks);
+  saving = true;
+  update();
+  let error = "";
+  try {
+    const response = await fetch("/picks", {method:"POST", headers:{"Content-Type":"application/json"}, body});
+    if (!response.ok) throw Error();
+    saved = body;
+  } catch {
+    error = "Save failed. Check the server and retry.";
+  }
+  saving = false;
+  update(error);
+};
+async function get(path) {
+  const response = await fetch(path, {cache:"no-store"});
+  if (!response.ok) throw Error();
+  return response.json();
+}
+async function load() {
+  try {
+    const [rows, previous] = await Promise.all([get("/choices"), get("/picks")]);
+    if (!rows.length) {
+      message.textContent = "No cues available. Refresh when recordings are ready.";
+      return;
+    }
+    rows.forEach((row,index) => render(row, index, previous));
+    saved = JSON.stringify(picks);
+    update();
+    if (Object.keys(previous).some(key => !(key in picks))) {
+      update("Some saved picks are unavailable. Check before saving.");
+    }
+  } catch {
+    main.replaceChildren();
+    message.className = "error";
+    message.textContent = "Could not load the review. Check the local server and refresh.";
+  }
+}
+load();
+</script>
+</html>

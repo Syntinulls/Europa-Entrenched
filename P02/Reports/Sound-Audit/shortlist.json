@@ -1,0 +1,335 @@
+{
+  "rows": [
+    [
+      "Fabricator_Stall",
+      "Motor stops under load",
+      551504,
+      236321,
+      418013
+    ],
+    [
+      "Fab_Cycle",
+      "Keep a full travel pass with a change of direction",
+      545642,
+      734176,
+      523912
+    ],
+    [
+      "Fab_Engage",
+      "Isolate the first movement as power comes on",
+      165861,
+      520514,
+      418013
+    ],
+    [
+      "Fab_Lock",
+      "Finish with a single mechanical catch",
+      397595,
+      128430,
+      94127
+    ],
+    [
+      "Item_Pickup",
+      "Keep the initial lift and remove the set-down",
+      383103,
+      556647,
+      425247
+    ],
+    [
+      "Locker_Open",
+      "Use the opening movement and pair it with the same letter below",
+      508383,
+      522043,
+      317334
+    ],
+    [
+      "Locker_Close",
+      "Isolate the door settling and latch catching",
+      508383,
+      522043,
+      317334
+    ],
+    [
+      "Tool_Draw",
+      "Use the slide out of the holster",
+      412263,
+      239959,
+      412264
+    ],
+    [
+      "Tool_Stow",
+      "Seat the tool with a short friction sound or catch",
+      350461,
+      397602,
+      778444
+    ],
+    [
+      "Tool_Swap",
+      "Combine a release with a second tool sliding free",
+      "778444+412264",
+      "397595+239959",
+      "350461+412263"
+    ],
+    [
+      "Filter_Seat",
+      "Use the cartridge catch followed by a pressure seal",
+      "397595+416080",
+      "128430+555745",
+      "778444+457294"
+    ],
+    [
+      "Refill_Start",
+      "Take the leading edge of the air burst",
+      25709,
+      457294,
+      555745
+    ],
+    [
+      "Refill_End",
+      "Keep the pressure drop and let it trail away",
+      416080,
+      555745,
+      25709
+    ],
+    [
+      "Shutdown_Warning",
+      "Try a distinct short warning within the current one-second slot",
+      667365,
+      467882,
+      882941
+    ],
+    [
+      "Wrist_Raise_v01",
+      "Use a sleeve shift alone or with a small hardware click",
+      399588,
+      481075,
+      "399588+778444"
+    ]
+  ],
+  "sources": {
+    "25709": {
+      "title": "20061111AirCompressorRelease.wav",
+      "url": "https://freesound.org/people/daveincamas/sounds/25709/",
+      "user": "daveincamas",
+      "duration": "0:08.669",
+      "lic": "Attribution 4.0"
+    },
+    "94127": {
+      "title": "Clank1.wav",
+      "url": "https://freesound.org/people/BMacZero/sounds/94127/",
+      "user": "BMacZero",
+      "duration": "0:00.673",
+      "lic": "Creative Commons 0"
+    },
+    "128430": {
+      "title": "CLUNKY SWITCH.wav",
+      "url": "https://freesound.org/people/StevenBrown/sounds/128430/",
+      "user": "StevenBrown",
+      "duration": "0:10.320",
+      "lic": "Attribution 3.0"
+    },
+    "165861": {
+      "title": "servo motors",
+      "url": "https://freesound.org/people/tlwmdbt/sounds/165861/",
+      "user": "tlwmdbt",
+      "duration": "0:03.775",
+      "lic": "Attribution 4.0"
+    },
+    "236321": {
+      "title": "Battery Powered Drill.wav",
+      "url": "https://freesound.org/people/18hiltc/sounds/236321/",
+      "user": "18hiltc",
+      "duration": "0:04.633",
+      "lic": "Attribution 4.0"
+    },
+    "239959": {
+      "title": "Gun draw holster.wav",
+      "url": "https://freesound.org/people/huddwink/sounds/239959/",
+      "user": "huddwink",
+      "duration": "0:01.724",
+      "lic": "Creative Commons 0"
+    },
+    "317334": {
+      "title": "metal_locker.wav",
+      "url": "https://freesound.org/people/Peacewaves/sounds/317334/",
+      "user": "Peacewaves",
+      "duration": "0:06.000",
+      "lic": "Attribution 4.0"
+    },
+    "350461": {
+      "title": "holster.wav",
+      "url": "https://freesound.org/people/isbeorn/sounds/350461/",
+      "user": "isbeorn",
+      "duration": "0:43.235",
+      "lic": "Creative Commons 0"
+    },
+    "383103": {
+      "title": "picking up something metal.wav",
+      "url": "https://freesound.org/people/ChrisReierson/sounds/383103/",
+      "user": "ChrisReierson",
+      "duration": "0:00.343",
+      "lic": "Attribution 4.0"
+    },
+    "397595": {
+      "title": "Latch Clicks 2",
+      "url": "https://freesound.org/people/Nightflame/sounds/397595/",
+      "user": "Nightflame",
+      "duration": "0:17.486",
+      "lic": "Creative Commons 0"
+    },
+    "397602": {
+      "title": "Latch Clicks",
+      "url": "https://freesound.org/people/Nightflame/sounds/397602/",
+      "user": "Nightflame",
+      "duration": "0:38.601",
+      "lic": "Creative Commons 0"
+    },
+    "399588": {
+      "title": "Clothes Movement",
+      "url": "https://freesound.org/people/WolffVisuals/sounds/399588/",
+      "user": "WolffVisuals",
+      "duration": "0:04.599",
+      "lic": "Creative Commons 0"
+    },
+    "412263": {
+      "title": "Drawing gun 4",
+      "url": "https://freesound.org/people/JakLocke/sounds/412263/",
+      "user": "JakLocke",
+      "duration": "0:01.712",
+      "lic": "Attribution 4.0"
+    },
+    "412264": {
+      "title": "Drawing gun 3",
+      "url": "https://freesound.org/people/JakLocke/sounds/412264/",
+      "user": "JakLocke",
+      "duration": "0:01.659",
+      "lic": "Attribution 4.0"
+    },
+    "416080": {
+      "title": "Air release",
+      "url": "https://freesound.org/people/davidlay1/sounds/416080/",
+      "user": "davidlay1",
+      "duration": "0:05.955",
+      "lic": "Creative Commons 0"
+    },
+    "418013": {
+      "title": "Small electronic motor",
+      "url": "https://freesound.org/people/derjuli/sounds/418013/",
+      "user": "derjuli",
+      "duration": "0:15.276",
+      "lic": "Creative Commons 0"
+    },
+    "425247": {
+      "title": "Metal Can. pick up and put down.wav",
+      "url": "https://freesound.org/people/TOMRORYPARSONS/sounds/425247/",
+      "user": "TOMRORYPARSONS",
+      "duration": "0:24.923",
+      "lic": "Creative Commons 0"
+    },
+    "457294": {
+      "title": "Air (or steam) pressure release",
+      "url": "https://freesound.org/people/brunoboselli/sounds/457294/",
+      "user": "brunoboselli",
+      "duration": "0:17.830",
+      "lic": "Creative Commons 0"
+    },
+    "467882": {
+      "title": "Beep warning",
+      "url": "https://freesound.org/people/SamsterBirdies/sounds/467882/",
+      "user": "SamsterBirdies",
+      "duration": "0:01.716",
+      "lic": "Creative Commons 0"
+    },
+    "481075": {
+      "title": "Foley - Cotton clothes rustling - Fabric movement sound.wav",
+      "url": "https://freesound.org/people/khenshom/sounds/481075/",
+      "user": "khenshom",
+      "duration": "0:38.452",
+      "lic": "Creative Commons 0"
+    },
+    "508383": {
+      "title": "locker opening:closing.mp3",
+      "url": "https://freesound.org/people/Pr3tzelz/sounds/508383/",
+      "user": "Pr3tzelz",
+      "duration": "0:08.477",
+      "lic": "Creative Commons 0"
+    },
+    "520514": {
+      "title": "Small servo (arduino)",
+      "url": "https://freesound.org/people/gpag1/sounds/520514/",
+      "user": "gpag1",
+      "duration": "0:55.927",
+      "lic": "Creative Commons 0"
+    },
+    "522043": {
+      "title": "metal locker",
+      "url": "https://freesound.org/people/Garuda1982/sounds/522043/",
+      "user": "Garuda1982",
+      "duration": "0:22.136",
+      "lic": "Creative Commons 0"
+    },
+    "523912": {
+      "title": "3D Printer",
+      "url": "https://freesound.org/people/iainmccurdy/sounds/523912/",
+      "user": "iainmccurdy",
+      "duration": "2:04.561",
+      "lic": "Attribution 4.0"
+    },
+    "545642": {
+      "title": "3D Printer",
+      "url": "https://freesound.org/people/johnchu/sounds/545642/",
+      "user": "johnchu",
+      "duration": "1:03.310",
+      "lic": "Creative Commons 0"
+    },
+    "551504": {
+      "title": "power drill",
+      "url": "https://freesound.org/people/AlaskaRobotics/sounds/551504/",
+      "user": "AlaskaRobotics",
+      "duration": "0:01.068",
+      "lic": "Creative Commons 0"
+    },
+    "555745": {
+      "title": "Gas Pressure Release.wav",
+      "url": "https://freesound.org/people/MGA95/sounds/555745/",
+      "user": "MGA95",
+      "duration": "0:09.898",
+      "lic": "Attribution 4.0"
+    },
+    "556647": {
+      "title": "Foley_Object_Toolbox_Metal_PickUp_Mono.wav",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/556647/",
+      "user": "Nox_Sound",
+      "duration": "0:16.264",
+      "lic": "Creative Commons 0"
+    },
+    "667365": {
+      "title": "alarm4.wav",
+      "url": "https://freesound.org/people/Krokulator/sounds/667365/",
+      "user": "Krokulator",
+      "duration": "0:00.444",
+      "lic": "Creative Commons 0"
+    },
+    "734176": {
+      "title": "Prusa I3mkII 3d-Printer printing 2 - slow and melodical",
+      "url": "https://freesound.org/people/mcweigert/sounds/734176/",
+      "user": "mcweigert",
+      "duration": "0:51.146",
+      "lic": "Attribution 4.0"
+    },
+    "778444": {
+      "title": "Metallic_Click",
+      "url": "https://freesound.org/people/BlondPanda/sounds/778444/",
+      "user": "BlondPanda",
+      "duration": "0:00.606",
+      "lic": "Creative Commons 0"
+    },
+    "882941": {
+      "title": "Warning Beep",
+      "url": "https://freesound.org/people/Qvantor/sounds/882941/",
+      "user": "Qvantor",
+      "duration": "0:02.572",
+      "lic": "Creative Commons 0"
+    }
+  }
+}

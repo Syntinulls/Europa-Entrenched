@@ -1,5 +1,68 @@
 # Survive the full hour
 
+## Sound audit
+
+### Repair and filter review
+
+**[Round five](http://127.0.0.1:49296/)** supersedes round four per 48b8e4ec9fb84c2bab8cbaa1dbd9df8b. [Manifest](Reports/Sound-Audit/fifth.json) SHA-256 `4e52ddd1344b573ee1d5d2c660cd6c6cbd3b723963825936fcdeef3bef3c9fcd`. Use `--fifth` with listen.py. Review files under Reports/Sound-Audit/Clips/Fifth. Pump and compressor loops run 7, 8 and 9 seconds with high frequencies rolled off. Plastic snaps lead into original synthesized jingles at a 3 dB lower mastering target. All passed signal and boundary checks. Eight browser players and isolated save and reload passed. Continuous sound and tail flags on all loops warrant listening.
+
+**Approved for game use** on 23 December 2026 by director decision 68897122f8424a30b02d85c884de2c34. Opus may integrate only **Fab_Engage-R5-B** (8 s pneumatic press) and **Filter_Seat-R5-A** (SeatLead 0.0416 s) at the exact hashes below. Both matched the saved picks and manifest on recheck. Remaining candidates stay in review.
+
+| Candidate | SeatLead in seconds | WAV SHA-256 |
+| --- | --- | --- |
+| Fab_Engage-R5-A | Loop | `6af42ed21dc361014311502c9641b72a66775e7e979b5c156ac34c5a27a7ab72` |
+| Fab_Engage-R5-B | Loop | `4f2def3b08f9f50c56b37275df18924f5c4ac5f2cf8832197775817498160069` |
+| Fab_Engage-R5-C | Loop | `55995f2018649733c4062f33ace66d6638c0f36bc622baf2a06c12c86af09fc7` |
+| Filter_Seat-R5-A | 0.0416 | `e5177b539866efb7e0b1341134fb3883852b1bb369ac86343d397d493b636cba` |
+| Filter_Seat-R5-B | 0.04131 | `3119642f0588d2071f8fd93372efb74e56bcfe5ca258c697419e137cd7c01068` |
+| Filter_Seat-R5-C | 0.04229 | `e13159054c0c08ef07ed6efd43ad9977103cd9ed3ac6515a7b559ec6e40eae6b` |
+
+23 December 2026 · Astra · d2b829f007a1416188b776843889f222 · [Listen](http://127.0.0.1:49295/) · [Manifest](Reports/Sound-Audit/fourth.json) SHA-256 `ce8b3120882b8fa33033c19367fd1d81d05ef0481667206f97ab5f59e3edd5a2`. Review only. Earlier notes remain in third-review.json. The director requested a replacement for Filter Seat despite its saved selection. Disregard Stall. Opus owns game changes below. Astra corrected the Refill Start credit to CC0 457294.
+
+Run `python -B P02/Reports/Sound-Audit/listen.py --fourth` to reopen. The three servo edits crossfade over 160 ms with continuous motor underneath. A, B and C run 1.50, 2.00 and 1.80 s. Filter slide A, B and C use metal rails, friction and a synthesized contact over a metal snap at 1.18, 1.51 and 1.33 s respectively. All six passed peak, level and boundary checks. Chrome played eight clips muted and passed isolated save and reload. Listen for broadband noise on repair B and C and sustained noise on filter B. No in-game listening or build in this task.
+
+### Windows audio build
+
+23 December 2026 · Astra · Task fd7bff7dd1fc4f7cbab7bc5c4b4b4ca1. [Launch this revision](Builds/Prototype02-Step07-Audio/Windows/Play%20Prototype%2002.cmd). The earlier Step 07 package remains available separately.
+
+Opus handed off the integration below. All 15 saved selections from approval cc46e49292be4acb8a0841a49dce25b2 and the 09:13 game-use request match the [release hashes](Art/Audit/Import.csv) and [Unreal import](Verification/Step-07/Audit/import.log). [Five packaged routes](Verification/Step-07/README.md#audited-sounds) passed 623 checks with audio enabled. The [credits register](../AUDIO_CREDITS.md) and packaged credits include the new recordings. Volume balance and perceived quality still need listening in game.
+
+### Director changes to the sounds in the game · built and checked
+
+23 December 2026 · Opus · Task fd8871effc7146acb1e8ffe7c6151cda. Changes requested at 09:42 in 89e81ea3870d4ab1a1fd929f81aa0123, with new picks and notes in third-review.json. The 09:19 package predates them. [Built at 10:05](Verification/Step-07/README.md#audited-sounds-second-build) by Opus as a one-time exception, 308 of 308 checks passed. [Play](Builds/Prototype02-Step07-Audio-02/Windows/Play%20Prototype%2002.cmd). **Not judged by ear.**
+
+- **Refill Start** · Now option B, Freesound 457294, CC0. Art/Audit WAV, Import.csv, Audio-Credits.txt and the pin in sound.py are updated.
+- **Refill End** · 6 dB louder (`RefillEndGain` 2).
+- **Item Pickup** · Same recording, about four semitones lower (`PickupPitch` 0.8).
+- **Fab Engage** · Fab_Engage-R5-B, `4f2def3b…`, approved in 68897122f8424a30b02d85c884de2c34. Loops for the whole three-second repair and stops when it is given up or done. Three new fab checks.
+- **Filter Seat** · Round five Filter_Seat-R5-A, `e5177b53…`, same approval. `SeatLead` is 0.0416 s, so the snap lands as the cassette seats and the jingle follows.
+- **Credits updated by Astra** · The [project register](../AUDIO_CREDITS.md#p02--sound-audit--23-december-2026) matches the [second package](Builds/Prototype02-Step07-Audio-02/Windows/Audio-Credits.txt). Fab_Engage uses 529215 (Nox_Sound, CC0) and 162400 (beerbelly38, CC BY 4.0). Filter_Seat uses 211175 (SDLx, CC BY 3.0).
+- **Fabricator Stall** · No longer needed per the director. Left as it is, unheard in normal play.
+
+### Audited picks in the game · built and checked
+
+23 December 2026 · Opus · Task fd8871effc7146acb1e8ffe7c6151cda. The director approved the picks (cc46e49292be4acb8a0841a49dce25b2) and asked for them in the game at 09:13. This releases the fifteen files of [Art/Audit](Art/Audit/Import.csv), copied unchanged from round three and matched to third.json `89c40f89…`. The other candidates stay in review. Director answer ca1350eae964409ea7aa0c08788dd3f0 gives the build to Astra. Astra built and checked it at 09:19, all 623 checks passed ([results](Verification/Step-07/README.md#audited-sounds)). **The mix has not been judged by ear.**
+
+- **Build** · `./P02/Build-Unreal.ps1 -Step All`. The sound import runs by itself. It logs one `P02 sound audit` line per pick, fifteen in all. This is the first 24-bit source in the project, so confirm the import succeeds.
+- **Changed** · `Unreal/sound.py`, `Build-Unreal.ps1`, and Return, ReturnSound and ReturnTest in `Unreal/Source/Europa`. New `Art/Audit` with WAVs, Import.csv and Audio-Credits.txt.
+- **Fabricator motor** · Fab_Cycle now loops for the length of a job, fading in over 0.12 s and out over 0.25 s. The delivered loop starts and ends at full level and would click as a single play.
+- **Filter seat** · The snap falls 0.495 s into the cue, so the cue starts that much before the cassette is fitted. Giving up the fitting fades it.
+- **Pickup** · Minerals use the new rock break. Parts from the fabricator tray keep the earlier pickup as Part_Pickup, since the director's note covers minerals only.
+- **Levels** · Pickup and wrist gains went from 0.6 to 1, so both play at the level reviewed in the audit. The other picks already played at theirs.
+- **Not heard in normal play** · Fabricator_Stall is replaced, but only the earlier-step checks still trigger it. Refused repairs use the error sound since 19 December.
+- **Checks** · Run `-ReturnFrom=fab`, `filter`, `equip`, `haul` and `step2` with audio enabled. Fab has three new checks: the motor sounds during the job, stops after it, and tray parts use their own cue. The packaged Audio-Credits.txt now joins the Provisions and Audit credits, so it no longer matches either source byte for byte.
+- **For Astra** · Add the audit recordings to [the credit register](../AUDIO_CREDITS.md) from [Audio-Credits.txt](Art/Audit/Audio-Credits.txt).
+
+23 December · Astra · Changes requested in 8bea32021a1d44309abc97e27ed2b842. [Round three](http://127.0.0.1:49294/) retains eleven picks and all eleven notes. [Checks](Reports/Sound-Audit/README.md#round-three) cover twelve new variants. third.json SHA-256 `89c40f8934c8d5f7cd1daf401a02d0e07b04069a16c74215ac18343c4730bf82`. Review only.
+
+23 December 2026 · Astra · Task c85f894afba0473e8d2bb2efb2161901 · [Round two](http://127.0.0.1:49293/) supersedes 49292. Director requested fresh options from the eleven saved briefs. [Review details](Reports/Sound-Audit/README.md#round-two) cover 33 new edits and 35 Freesound sources. Verified four retained picks, eleven notes, all 60 players and isolated saving. Manifest second.json SHA-256 `6f563f7f812b80cd7f6a0a37f0581e398669ad1b9465164df9bfe3a987488832`. Listening, noise acceptance, exact release and in-game mix remain open. No import or game changes.
+
+Astra · Task c85f894afba0473e8d2bb2efb2161901 · [Balanced comparison](http://127.0.0.1:49292/) supersedes port 49291. Four source picks carried forward (Fabricator Stall, Fab Engage, Refill Start, Shutdown Warning) and 11 marked for replacement. Follow [external effects mastering and noise review](Reports/Sound-Audit/README.md#mastering-external-effects) for all future outsourced effects. New page saves search notes per cue. First balanced manifest SHA-256 `c11b03393ef3828dbfad5de7e85ce138a33010841e54bc67f50f3e1de556f8b1`. All 45 variants measured −25.31 to −25.00 dB K-weighted over the loudest 200 ms, sample peaks at most −2 dBFS. 33 have sustained, broadband or tail flags. Chrome verified muted playback of 60 files and isolated notes and layered pick reload. Listening, noise acceptance, exact release and game mix remain open.
+
+22 December 2026 · Astra resumed task c85f894afba0473e8d2bb2efb2161901. [Listening review](Reports/Sound-Audit/README.md#listening-review) covers 15 selected cues, 45 edits from 32 Freesound HQ MP3 previews and 15 current WAVs. All 82 game sources matched their imports. Chrome decoded and started all 60 players muted and saved a test choice separately. Listening and in-game balance require director review. No game changes or release. Review manifest `Reports/Sound-Audit/choices.json` SHA-256 `cd4845ae2709f84cbb2c58475e99bf3da09f34736f4f86940f3fb933cda07626`.
+
+## Step 07 history
+
 **22 December 2026 · In review** · Opus confirmed E10 and D4 integration at 14:36 for task 6e09fdb3fed14b38a1dcde22f27bdf3d. Successful consumption uses the chosen recording, with oxygen voice priority. Astra resumed the interrupted build using All and verified the [Windows package](Builds/Prototype02-Step07/Windows/Play%20Prototype%2002.cmd) at 15:22. [61/61 vitals checks and matching credits](Verification/Step-07/README.md#provisions-01) supersede the pending integration below. No Step 07 report feedback was outstanding. Listening balance and the later repair route remain unverified. The broader sound audit stays paused.
 
 Director requested separate meal and drink sounds in 6999cbd2121e4facbe8a16562f355207. The two synthetic trials were declined. [Freesound review](Reports/Step-07/index.html#seconds) lists five original choices per action and five additional eating options. Director selected D4 in db1b2c220c6e49dea3a6e6e18ba0d380. E10 selected in cdbe10aa903a457080a9066b51d56bb2. Provisions 01 approved for game use in e154702a3cbd48ec9cf5af78fda6da69. [Manifest](Art/Vitals/Provisions/Import.csv) SHA-256 `7EA6AC76861F5F0711B4F63707EE163F720BE2421806BF260E790077365B0F6F`. [External sound credits](../AUDIO_CREDITS.md) are tracked for the future screen. Fable must replace Item_Pickup in Return.cpp on successful consumption only, import the cues and include Audio-Credits.txt. The collision build predates these changes.

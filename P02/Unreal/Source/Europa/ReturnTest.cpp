@@ -5947,6 +5947,7 @@ void FReturnRoute::Fab()
     Do([this,Carries]
     {
         Check(D->Pod.Mending>.7f && D->Mends==MendsWas+1 && Carries(2,2,2,0,0) && D->Cues->Offer==EReturnOffer::None && D->bService,TEXT("one press, key released: the repair runs on by itself, nothing is spent yet, nothing is offered and its bar is shown"));
+        Check(D->Sound->Live(TEXT("Fab_Engage")) || !D->GetWorld()->GetAudioDeviceRaw(),TEXT("the repair is heard for as long as it runs"));
         StoodAt=D->GetActorLocation();
         Key(EKeys::S,true);
     });
@@ -5958,6 +5959,7 @@ void FReturnRoute::Fab()
             FString::Printf(TEXT("a step back after 1 s: the diver moves (%.1f cm), the repair is given up, no lock is heard and every fragment is still carried"),FVector::Dist2D(D->GetActorLocation(),StoodAt)));
     });
     Wait(3.2f);
+    Do([this]{ Check(!D->Sound->Live(TEXT("Fab_Engage")),TEXT("the repair falls silent when it is given up")); });
     Do([this,Carries]{ Check(D->Pod.Mending<0 && !D->Pod.bFabricating && Carries(2,2,2,0,0),TEXT("standing still afterwards repairs nothing: a given-up repair needs a new press")); Put(Spot(EPodPart::Fabricator),0,0); });
     Look();
     Do([this]{ FabAt=D->Elapsed; Tap(EKeys::E); });
@@ -5975,7 +5977,8 @@ void FReturnRoute::Fab()
     Until(TEXT("the manual repair completes"),5,[this]{ return D->Pod.bFabricating; });
     Do([this,Carries,Sane]
     {
-        Check(D->Sound->Heard(TEXT("Fab_Lock"))==CueWas[1]+1 && D->Sound->Heard(TEXT("Fab_Engage"))==CueWas[0]+2 && D->Breaks==BreaksWas+1,TEXT("one lock for the one repair, and one catch for each of the two presses"));
+        Check(D->Sound->Heard(TEXT("Fab_Lock"))==CueWas[1]+1 && D->Sound->Heard(TEXT("Fab_Engage"))==CueWas[0]+2 && D->Breaks==BreaksWas+1,TEXT("one lock for the one repair, and the repair loop begun once for each of the two presses"));
+        Check(!D->Sound->Live(TEXT("Fab_Engage")),TEXT("the repair loop is let go as the lock is heard"));
         Check(FMath::Abs(D->Elapsed-FabAt-3)<.25 && D->Pod.Repairs==1 && Carries(0,1,2,0,0) && Sane(),
             FString::Printf(TEXT("repaired %.2f s after the second press for exactly 2 copper and 1 iron, leaving 1 iron and 2 carbon"),D->Elapsed-FabAt));
     });
@@ -6061,6 +6064,7 @@ void FReturnRoute::Fab()
     {
         Check(Said()==TEXT("FABRICATOR BUSY") && D->Sound->Heard(TEXT("Item_Blocked"))==BlockWas+2 && D->Sound->Heard(TEXT("Item_Denied"))==DeniedWas+1 && D->Pod.Jobs==2 && D->Pod.Collected==1 && Carries(0,0,0,0,0) && Sane(),TEXT("pressed twice more while it works: FABRICATOR BUSY, nothing spent, and nothing to collect yet"));
         Check(Screen()<=-1100 && Screen()>-1200,TEXT("the machine's own screen reads WORKING with the cassette and its seconds"));
+        Check(D->Sound->Live(TEXT("Fab_Cycle")) || !D->GetWorld()->GetAudioDeviceRaw(),TEXT("the motor turns while the job runs"));   // nothing turns in a run with -nosound
         Shot(TEXT("Fab-07-working"));
         Tap(EKeys::Tab);
     });
@@ -6075,6 +6079,7 @@ void FReturnRoute::Fab()
     {
         Check(D->bWristUp && D->Pod.Job<0 && FMath::Abs(D->Elapsed-FabAt-6)<.25,FString::Printf(TEXT("the cassette was finished after %.2f s with the wrist raised"),D->Elapsed-FabAt));
         Check(D->Sound->Heard(TEXT("Fab_Cycle"))==CueWas[0]+1 && D->Sound->Heard(TEXT("Fab_Ready"))==CueWas[1]+2,TEXT("one cycle for the assembly, started once, and a second ready cue as the cassette enters the tray"));
+        Check(!D->Sound->Live(TEXT("Fab_Cycle")),TEXT("the motor is let go as the job ends"));
         Tap(EKeys::E);
     });
     Wait(.4f);
@@ -6094,6 +6099,7 @@ void FReturnRoute::Fab()
     Do([this,Carries,Sane]
     {
         Check(Carries(0,0,0,0,1) && D->Pod.Collected==2 && D->Stores.Items.Num()==FReturnStores::Fixed+1 && Sane(),TEXT("A collects: exactly one cassette, and no fragment or medium of the exact haul is left"));
+        Check(D->Sound->Heard(TEXT("Part_Pickup"))==2 && D->Sound->Heard(TEXT("Item_Pickup"))==0,TEXT("each part from the tray has its own quiet cue, not the breaking rock of a mineral"));
         Tap(EKeys::Gamepad_DPad_Up);
     });
     Wait(.4f);
